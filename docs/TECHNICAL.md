@@ -164,6 +164,10 @@ player found the first case boring.
 
 **Sessions of `case-play`** store the actions, not the state, and repeat them on every run.
 
+**Pictures.** `renderImage` in `tools/case-builder/render.ts` draws HTML in Edge through Playwright, with
+the network blocked, and adds the look of a photo, a scan or a security camera. The grain comes from a
+seed, so the same source gives the same file on the same computer.
+
 ## Reactions
 
 `react` in `src/services/evidence/log.ts` runs after each player action, in the same transaction, and

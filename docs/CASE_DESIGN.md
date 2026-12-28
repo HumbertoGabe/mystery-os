@@ -31,6 +31,35 @@ number instead of a person, find another case.
 - Let the player combine two sources to find something out. Do not write the conclusion in a file.
 - Files that serve nothing must be few and quick to dismiss.
 
+## Pictures
+
+The player found the drawn pictures ugly, and stopped believing in them. A picture must pass for what it
+claims to be, or it does not go in.
+
+| What it shows | How to make it |
+|---|---|
+| Receipt, note, letter, ticket, label | HTML with `renderImage`, finish `photo` or `scan` |
+| Chat, bank app, map, web page | HTML with `renderImage`, finish `screen` |
+| Place, object, person | A real photograph as the base. Never shapes drawn with code |
+| Security camera | A real photograph under finish `camera`, with the time written over it |
+
+```ts
+import { dataUrl, renderImage } from "file:///C:/.../misterio/tools/case-builder/render.ts";
+const note = await renderImage({ html: "<style>...</style><div>...</div>", width: 1200, height: 1600, finish: "photo" });
+```
+
+- Real photographs must be in the public domain or CC0. Keep the file, its address and its license in the
+  author's folder. Search with generic words: a search leaves the computer, so it must not tell the plot.
+- Nobody recognizable: backs, hands, distance or shadow. A real face must not become a suspect.
+- Add the metadata after rendering, with `withMetadata`.
+- Windows has believable handwriting: `Ink Free`, `Segoe Print`, `Segoe Script`.
+- **Look at every finished picture**, whole and at the detail that matters. Redo what looks like a drawing.
+
+**Details to search for.** The viewer shows the whole picture, and the player zooms with the wheel and
+drags. Use it: a reflection, a clock in the background, a name on a label. Make the picture large, at
+least 2000 pixels on its longer side, so that the detail is sharp when zoomed and easy to miss when
+whole. The case must give a reason to look closer, and the detail must be readable at 300%.
+
 ## Things happen
 
 Rules make the case answer the player: a new device, a new question, or a notice such as a call from

@@ -76,6 +76,11 @@ accent. If that fails too, the problem is in the platform: run `npm test`.
 Builder and game must turn an answer into the same text. After changing
 `src/services/crypto/canonical.ts`, every case built before the change must be built again.
 
+## `renderImage` does not start
+
+It needs Microsoft Edge, like the browser tests. A picture that comes out blank usually points to an
+address on the internet: the network is blocked, so pass it with `dataUrl`.
+
 ## The builder says "Nothing was written"
 
 Each `failure:` line names the ID and the problem.

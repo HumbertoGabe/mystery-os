@@ -223,3 +223,30 @@ test("a window explains when its file no longer exists", async ({ page }) => {
   await page.getByRole("alertdialog").getByRole("button", { name: "Excluir" }).click();
   await expect(page.getByText("Este arquivo não existe mais.")).toBeVisible();
 });
+
+test("a tall image fits the window, and zoom reveals details by wheel and drag", async ({ page }) => {
+  await writeNote(
+    page,
+    '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="3000"><rect width="900" height="3000" fill="red"/></svg>',
+    "alta.svg",
+  );
+  await item(page, "alta.svg").dblclick();
+  const image = appWindow(page, "alta.svg").getByRole("img", { name: "alta.svg" });
+  await expect(image).toBeInViewport({ ratio: 1 });
+
+  const before = await image.boundingBox();
+  if (!before) throw new Error("no image");
+  const center = [before.x + before.width / 2, before.y + before.height / 2] as const;
+  await page.mouse.move(...center);
+  for (let step = 0; step < 6; step += 1) await page.mouse.wheel(0, -100);
+  await expect.poll(async () => (await image.boundingBox())?.height).toBeGreaterThan(before.height * 3);
+
+  const zoomed = await image.boundingBox();
+  await page.mouse.down();
+  await page.mouse.move(center[0], center[1] - 80);
+  await page.mouse.up();
+  await expect.poll(async () => (await image.boundingBox())?.y).toBeCloseTo((zoomed?.y ?? 0) - 80, 0);
+
+  await appWindow(page, "alta.svg").getByRole("button", { name: "Ajustar" }).click();
+  await expect(image).toBeInViewport({ ratio: 1 });
+});

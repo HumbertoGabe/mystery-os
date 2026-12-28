@@ -26,7 +26,7 @@ Installed versions. `package-lock.json` is authoritative. Requires Node.js 22.18
 | tailwindcss, @tailwindcss/vite | 4.3.5 | Styling |
 | typescript | 6.0.3 | Type checking |
 | vitest | 5.1.2 | Unit tests |
-| @playwright/test | 1.66.1 | Browser tests |
+| @playwright/test | 1.66.1 | Browser tests, and `renderImage` for case pictures |
 | fake-indexeddb | 6.2.9 | IndexedDB for unit tests and `case-play` |
 | fast-check | 5.0.1 | Randomized (property) tests |
 | piexifjs | 1.0.6 | Writes photo metadata when building a case |
