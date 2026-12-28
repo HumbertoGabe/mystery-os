@@ -165,6 +165,7 @@ describe("updating", () => {
         ...source,
         manifest: { ...source.manifest, version: "10.0.0" },
         questions: [],
+        rules: [],
         endings: [],
         devices: [
           { ...laptop, volumes: laptop.volumes.map((volume) => ({ ...volume, children: [] })) },
@@ -238,6 +239,11 @@ describe("database upgrade", () => {
       investigationMs: 0,
       lastSequence: 0,
       lastEvidenceNumber: 0,
+      firedRuleIds: [],
+      flags: {},
+      openedIds: [],
+      unlockedIds: [],
+      notices: [],
     });
     await upgraded.delete();
   });

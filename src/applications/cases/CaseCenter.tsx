@@ -56,7 +56,7 @@ function ImportButton({ onOutcome }: { onOutcome: (outcome: ImportOutcome) => vo
 
 function Details({ details, onReset }: { details: CaseDetails; onReset: () => void }) {
   const open = useDesktop((state) => state.open);
-  const { id, title, summary, status, isActive, briefing, people, devices, folderId } = details;
+  const { id, title, summary, status, isActive, briefing, people, devices, folderId, notices } = details;
   const showFolder = (directoryId: string) => {
     open(applicationIds.explorer, { params: { directoryId } });
   };
@@ -92,6 +92,19 @@ function Details({ details, onReset }: { details: CaseDetails; onReset: () => vo
         <p className="p-4 text-sm leading-6 select-text">{summary}</p>
       ) : (
         <div className="min-h-0 flex-1 overflow-auto">
+          {notices.length > 0 && (
+            <section aria-label="Novidades" className="border-b border-border p-4 text-sm select-text">
+              <h4 className="mb-2 font-medium">Novidades</h4>
+              <ul className="flex flex-col gap-2">
+                {notices.toReversed().map(({ title: heading, body }, index) => (
+                  <li key={notices.length - index}>
+                    <p>{heading}</p>
+                    <p className="text-text-secondary">{body}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <MarkdownView text={briefing.body} />
           {isActive && (
             <section className="border-t border-border p-4">

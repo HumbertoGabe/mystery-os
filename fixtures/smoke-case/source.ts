@@ -9,7 +9,7 @@ const TIME = "2026-03-02T12:00:00Z";
 const source: CaseSource = {
   manifest: {
     id: "smoke-case",
-    version: "1.1.0",
+    version: "1.2.0",
     title: "Caso de teste",
     summary: "Dados técnicos para testar a plataforma. Não tem história.",
     estimatedMinutes: 5,
@@ -95,14 +95,27 @@ const source: CaseSource = {
           id: "vol-0002",
           name: "Pen drive de teste",
           time: TIME,
-          children: [{ id: "f-0100", name: "vazio.txt", content: "" }],
+          children: [
+            { id: "f-0100", name: "vazio.txt", content: "" },
+            { id: "f-0101", name: "etiqueta.txt", content: "Etiqueta: PD-55.\n" },
+          ],
         },
       ],
     },
   ],
   mail: [],
   conversations: [],
-  rules: [],
+  rules: [
+    {
+      id: "r-0001",
+      when: { type: "unlocked", lockId: "lock-0001" },
+      then: [
+        { type: "notify", title: "Aviso de teste", body: "O arquivo protegido foi aberto." },
+        { type: "addDevice", deviceId: "dev-0002" },
+        { type: "revealQuestion", questionId: "q-0004" },
+      ],
+    },
+  ],
   hints: [],
   facts: [
     {
@@ -151,6 +164,17 @@ const source: CaseSource = {
         { item: "f-0006", needsFacts: [], proof: { check: "visual", note: "Formas simples." } },
       ],
     },
+    {
+      id: "k-0005",
+      requiredFor: ["q-0004"],
+      sources: [
+        {
+          item: "f-0101",
+          needsFacts: [],
+          proof: { check: "textContains", value: "PD-55" },
+        },
+      ],
+    },
   ],
   questions: [
     {
@@ -183,6 +207,15 @@ const source: CaseSource = {
       timeZone: "America/Manaus",
       accepted: ["2026-02-27T22:41"],
       acceptedEvidence: ["f-0006"],
+      minimumEvidence: 1,
+    },
+    {
+      id: "q-0004",
+      text: "O que está escrito na etiqueta do pen drive?",
+      type: "code",
+      startsHidden: true,
+      accepted: ["PD-55"],
+      acceptedEvidence: ["f-0101"],
       minimumEvidence: 1,
     },
   ],

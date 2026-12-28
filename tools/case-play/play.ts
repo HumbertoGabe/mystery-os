@@ -100,6 +100,11 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
     return need(await vfs.volumes()).find(({ id }) => id === entry.volumeId)?.timeZone;
   }
 
+  async function noticesFrom(start: number): Promise<string[]> {
+    const details = await cases.get(caseId);
+    return (details?.notices ?? []).slice(start).map(({ title, body }) => `[${title}] ${body}`);
+  }
+
   async function draft() {
     const current = await reports.draft(caseId);
     if (!current) throw new PlayFailure("O caso está encerrado.");
@@ -143,6 +148,7 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
           briefing.body,
           "Pessoas:",
           ...list,
+          ...(await noticesFrom(0)),
         ].join("\n"),
       );
     },
@@ -173,15 +179,18 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
     },
 
     cat: async ([path]) => {
-      const bytes = need(await vfs.read((await findFile(path)).id));
-      if (bytes.includes(0)) return reply("Este arquivo não é texto.");
-      return reply(decodeText(bytes));
+      const file = await findFile(path);
+      const bytes = need(await vfs.read(file.id));
+      await investigation.opened(file.id);
+      if (bytes.includes(0)) return changed("Este arquivo não é texto.");
+      return changed(decodeText(bytes));
     },
 
     view: async ([path]) => {
       const file = await findFile(path);
       const bytes = need(await vfs.read(file.id));
-      return { ...reply(file.name), file: { name: file.name, bytes } };
+      await investigation.opened(file.id);
+      return { ...changed(file.name), file: { name: file.name, bytes } };
     },
 
     meta: async ([path]) => {
@@ -312,7 +321,10 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
       const command = Object.hasOwn(commands, name) ? commands[name] : undefined;
       if (!command) return reply(HELP);
       try {
-        return await command(args);
+        const { length } = await noticesFrom(0);
+        const result = await command(args);
+        const news = result.isChange ? await noticesFrom(length) : [];
+        return { ...result, output: [result.output, ...news].join("\n") };
       } catch (error) {
         if (error instanceof PlayFailure) return reply(error.message);
         throw error;

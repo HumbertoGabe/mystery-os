@@ -153,12 +153,22 @@ imported by address, such as `file:///C:/.../misterio/tools/case-builder/exif.ts
 `k` (fact) or `lock`, such as `f-0142`.
 
 **What the verifier checks today:** IDs, clues against the packaged bytes, reachable facts, locks,
-questions, endings in every combination and version, and passwords or answers in the manifest. Hints,
-rules and devices added during play are not checked yet: a case that depends on a rule fails, because
-nothing reveals the question or the device. Clues that need the tools of M7 (signatures and decoders)
-cannot be declared yet.
+questions, endings in every combination and version, passwords or answers in the manifest, rules, and
+the variety and reactions that `docs/CASE_DESIGN.md` asks for. It plays the rules with the game's own
+`fireRules`, so devices and questions that arrive later are covered. Hints are not checked yet, and
+`deliverToInbox` fails until M6. Clues that need the tools of M7 (signatures and decoders) cannot be
+declared yet.
+
+**Read `docs/CASE_DESIGN.md` first.** Rules came earlier than the blueprint planned (M8), because the
+player found the first case boring.
 
 **Sessions of `case-play`** store the actions, not the state, and repeat them on every run.
+
+## Reactions
+
+`react` in `src/services/evidence/log.ts` runs after each player action, in the same transaction, and
+applies what `fireRules` returns. What the case says is kept in `progress.notices`: Central de casos
+lists it, and `CaseNotices` shows only what arrives while the game is open. A closed case does not react.
 
 ## Decisions
 

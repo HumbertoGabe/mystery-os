@@ -38,14 +38,33 @@ export type CaseProgress = {
   investigationMs: number;
   lastSequence: number;
   lastEvidenceNumber: number;
+  firedRuleIds: string[];
+  flags: Record<string, boolean>;
+  /** What rules may ask about and the custody log does not hold. */
+  openedIds: string[];
+  unlockedIds: string[];
+  /** What the case told the player, oldest first. */
+  notices: Notice[];
 };
 
-export const newProgress = {
+export type Notice = { title: string; body: string };
+
+const countersOfVersion3 = {
   revealedQuestionIds: [],
   investigationMs: 0,
   lastSequence: 0,
   lastEvidenceNumber: 0,
 } satisfies Partial<CaseProgress>;
+
+const reactionsOfVersion4 = {
+  firedRuleIds: [],
+  flags: {},
+  openedIds: [],
+  unlockedIds: [],
+  notices: [],
+} satisfies Partial<CaseProgress>;
+
+export const newProgress = { ...countersOfVersion3, ...reactionsOfVersion4 };
 
 export type Setting = { key: "activeCaseId"; value: string };
 
@@ -137,7 +156,12 @@ export function openDatabase(name = "mystery-os"): MysteryDatabase {
       reports: "id, caseId",
     })
     .upgrade(async (transaction) => {
-      await transaction.table("progress").toCollection().modify(newProgress);
+      await transaction.table("progress").toCollection().modify(countersOfVersion3);
+    });
+  db.version(4)
+    .stores({})
+    .upgrade(async (transaction) => {
+      await transaction.table("progress").toCollection().modify(reactionsOfVersion4);
     });
   db.on("populate", () => {
     createWorkstation(db);

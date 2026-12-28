@@ -14,6 +14,7 @@ import {
   WORKSTATION,
   type CaseProgress,
   type MysteryDatabase,
+  type Notice,
   type StoredCase,
 } from "../storage/database.ts";
 import { DERIVED_ID, splitStoredId, storedId } from "./ids.ts";
@@ -44,6 +45,8 @@ export type CaseDetails = CaseSummary & {
   /** Only the devices the player already received. */
   devices: (Pick<Device, "id" | "name" | "kind"> & { rootIds: string[] })[];
   folderId: string;
+  /** What the case told the player, oldest first. */
+  notices: Notice[];
 };
 
 export const caseFolderId = (caseId: string) => `${CASE_FOLDER_PREFIX}${caseId}`;
@@ -238,7 +241,8 @@ export function createCases(db: MysteryDatabase): Cases {
   async function describe(caseId: string): Promise<CaseDetails | null> {
     const stored = await db.cases.get(caseId);
     if (!stored) return null;
-    const revealed = (await db.progress.get(caseId))?.revealedDeviceIds ?? [];
+    const progress = await db.progress.get(caseId);
+    const revealed = progress?.revealedDeviceIds ?? [];
     const devices: CaseDetails["devices"] = [];
     for (const { id, name, kind, volumeIds } of stored.content.devices) {
       if (!revealed.includes(id)) continue;
@@ -251,6 +255,7 @@ export function createCases(db: MysteryDatabase): Cases {
       people: stored.content.people,
       devices,
       folderId: caseFolderId(caseId),
+      notices: progress?.notices ?? [],
     };
   }
 
@@ -316,7 +321,7 @@ export function createCases(db: MysteryDatabase): Cases {
             caseId,
             status: "active",
             revealedDeviceIds: initial.map(({ id }) => id),
-            ...newProgress,
+            ...structuredClone(newProgress),
           });
           const siblings = await childrenOf(db, WORKSTATION.casesId);
           const createdAt = new Date().toISOString();

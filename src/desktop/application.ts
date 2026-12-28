@@ -23,4 +23,6 @@ export const applicationIds = {
   explorer: "explorer",
   properties: "properties",
   report: "report",
+  viewer: "viewer",
+  notepad: "notepad",
 } as const;

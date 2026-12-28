@@ -19,7 +19,7 @@ import type {
   VirtualFile,
 } from "../vfs/types.ts";
 import type { NewFileOrigin, Vfs } from "../vfs/vfs.ts";
-import { chainOf, custodyOf, deviceOf, openProgress, record, type TimeSource } from "./log.ts";
+import { chainOf, custodyOf, deviceOf, openProgress, react, record, type TimeSource } from "./log.ts";
 import type { Custody, DerivedItem, EvidenceItem, Finding } from "./types.ts";
 
 export type InvestigationErrorCode =
@@ -55,6 +55,8 @@ export interface Investigation {
   custody(evidenceId: string): Promise<Custody | null>;
   /** Records the first use of a tool on an item. Does nothing for files without an origin. */
   analyzed(fileId: string, tool: ToolId): Promise<void>;
+  /** The player looked at the content. */
+  opened(fileId: string): Promise<void>;
   /** Copies like the file system does, and records it when the source is a device. */
   copy(entryId: string, directoryId: string, name: string): InvestigationResult<VirtualEntry>;
   /** Into a new folder: beside the archive or, for a device, in the case folder. */
@@ -156,6 +158,7 @@ export function createInvestigation(
     };
     await db.evidence.add(evidence);
     await record(db, progress, itemId, "hashed");
+    await react(db, progress);
     return { evidence, isNew: true, isModified };
   }
 
@@ -303,7 +306,20 @@ export function createInvestigation(
           .equals([caseId, itemId])
           .filter((line) => line.action === "analyzed" && line.tool === tool)
           .count();
-        if (progress && done === 0) await record(db, progress, itemId, "analyzed", tool);
+        if (!progress || done > 0) return;
+        await record(db, progress, itemId, "analyzed", tool);
+        await react(db, progress);
+      }),
+
+    opened: (fileId) =>
+      transact("rw", async () => {
+        const entry = await db.entries.get(fileId);
+        const identity = entry?.kind === "file" ? identify(entry) : null;
+        if (!identity || identity.isModified) return;
+        const progress = await progressIfOpen(identity);
+        if (!progress || progress.openedIds.includes(identity.itemId)) return;
+        progress.openedIds.push(identity.itemId);
+        await react(db, progress);
       }),
 
     copy: (entryId, directoryId, name) =>
@@ -362,7 +378,8 @@ export function createInvestigation(
       attempt(async () => {
         const file = await needFile(fileId);
         const bytes = await need(vfs.read(fileId));
-        if (!readLock(bytes)) throw new InvestigationFailure("NOT_PROTECTED");
+        const lockId = readLock(bytes)?.header.lockId;
+        if (lockId === undefined) throw new InvestigationFailure("NOT_PROTECTED");
         const content = await openLock(bytes, password);
         if (!content) throw new InvestigationFailure("WRONG_PASSWORD");
         const identity = identify(file);
@@ -374,7 +391,11 @@ export function createInvestigation(
           const opened = await saveDerived(progress, directoryId, name, content.bytes, derived);
           // The item keeps its own name even if the file needed a numbered one.
           if (derived) await db.derived.put({ ...derived.item, name: content.name });
-          if (progress) await db.passwords.put({ caseId: progress.caseId, text: password });
+          if (progress) {
+            await db.passwords.put({ caseId: progress.caseId, text: password });
+            if (derived) progress.unlockedIds.push(lockId);
+            await react(db, progress);
+          }
           return opened;
         });
       }),

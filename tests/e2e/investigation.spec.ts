@@ -95,7 +95,7 @@ test("solves the fixture, from import to the proven ending", async ({ page }) =>
   await submit(page);
   await expect(conclusion(page)).toContainText("Versão comprovada do final certo.");
   await expect(report(page).getByText("Comprovado", { exact: true })).toHaveCount(2);
-  await expect(report(page).getByText("Não confirmado", { exact: true })).toHaveCount(1);
+  await expect(report(page).getByText("Não confirmado", { exact: true })).toHaveCount(2);
 });
 
 test("the right answers without evidence reach the not proven version", async ({ page }) => {
@@ -165,4 +165,27 @@ test("prints only the report", async ({ page }) => {
   await page.emulateMedia({ media: "print" });
   await expect(page.getByRole("navigation", { name: "Barra de tarefas" })).toBeHidden();
   await expect(page.getByRole("heading", { name: "Laudo pericial: Caso de teste" })).toBeVisible();
+});
+
+test("opening the protected file brings a device and a question", async ({ page }) => {
+  await startCase(page);
+  await choose(page, "imagem.jpg", "Extrair para a pasta do caso");
+  await item(page, "interno").dblclick();
+  await item(page, "segredo.cofre").dblclick();
+  const vault = appWindow(page, "segredo.cofre");
+  await vault.getByLabel("Senha", { exact: true }).fill("aguia 7");
+  await vault.getByRole("button", { name: "Abrir arquivo" }).click();
+  await expect(page.getByRole("status")).toContainText("Novo dispositivo");
+  await expect(page.getByRole("status")).toContainText("Novo quesito no laudo");
+
+  await page.reload();
+  await expect(vault).toBeVisible();
+  await openApp(page, "Central de casos");
+  const center = appWindow(page, "Central de casos");
+  await expect(center.getByRole("region", { name: "Novidades" })).toContainText("Aviso de teste");
+  await expect(page.getByRole("status")).not.toContainText("Novo dispositivo");
+  await center.getByRole("button", { name: "Pen drive de teste (Pen drive)" }).click();
+  await expect(item(page, "etiqueta.txt")).toBeVisible();
+  await openApp(page, "Laudo pericial");
+  await expect(question(page, /etiqueta do pen drive/)).toBeVisible();
 });

@@ -1,6 +1,7 @@
 import { splitStoredId, storedId } from "../../case-engine/ids.ts";
-import type { ToolId } from "../../case-engine/schemas.ts";
-import type { CaseProgress, MysteryDatabase } from "../../storage/database.ts";
+import { fireRules } from "../../case-engine/rules.ts";
+import type { Action, ToolId } from "../../case-engine/schemas.ts";
+import type { CaseProgress, MysteryDatabase, Notice } from "../../storage/database.ts";
 import type { Custody, CustodyAction, ChainLink, CustodyLine, EvidenceItem } from "./types.ts";
 
 // Building blocks that must run inside a transaction started by the caller.
@@ -43,6 +44,51 @@ export async function record(
     investigationMs: progress.investigationMs,
     ...(tool && { tool }),
   });
+}
+
+/**
+ * Fires the rules that the last action made possible, in the same transaction as the action.
+ * Updates `progress`, which must be the current one.
+ */
+export async function react(db: MysteryDatabase, progress: CaseProgress): Promise<void> {
+  const { caseId } = progress;
+  const stored = await db.cases.get(caseId);
+  if (!stored) return;
+  const { rules, devices, report } = stored.content;
+  const log = await db.actions.where("caseId").equals(caseId).toArray();
+  const actions = fireRules(rules, progress, {
+    opened: (id) => progress.openedIds.includes(id),
+    analyzed: (id, tool) =>
+      log.some((line) => line.action === "analyzed" && line.itemId === id && line.tool === tool),
+    unlocked: (id) => progress.unlockedIds.includes(id),
+    evidenceSaved: (id) => log.some((line) => line.action === "collected" && line.itemId === id),
+  });
+
+  const apply = async (action: Action): Promise<Notice | undefined> => {
+    if (action.type === "notify") return { title: action.title, body: action.body };
+    if (action.type === "addDevice") {
+      const device = devices.find(({ id }) => id === action.deviceId);
+      if (!device || progress.revealedDeviceIds.includes(device.id)) return undefined;
+      progress.revealedDeviceIds.push(device.id);
+      for (const id of device.volumeIds) {
+        await db.volumes.update(storedId(caseId, id), { isMounted: true });
+      }
+      return { title: "Novo dispositivo", body: device.name };
+    }
+    if (action.type === "revealQuestion") {
+      const question = report.questions.find(({ id }) => id === action.questionId);
+      const isNew = question?.startsHidden && !progress.revealedQuestionIds.includes(question.id);
+      if (!isNew) return undefined;
+      progress.revealedQuestionIds.push(question.id);
+      return { title: "Novo quesito no laudo", body: question.text };
+    }
+    return undefined;
+  };
+  for (const action of actions) {
+    const notice = await apply(action);
+    if (notice) progress.notices.push(notice);
+  }
+  await db.progress.put(progress);
 }
 
 /** From the original on the device down to the item. */

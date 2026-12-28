@@ -43,13 +43,15 @@ describe("verifyCase", () => {
     expect(formatSummary(result)).toBe(
       [
         "Case smoke-case: PASS",
-        "Clues checked against bytes: 5/5 (visual: 1)",
-        "Required facts reachable: 4/4",
+        "Clues checked against bytes: 6/6 (visual: 1)",
+        "Required facts reachable: 5/5",
         "Locks verified: 1/1",
-        "Questions verified: 3/3",
+        "Questions verified: 4/4",
         "Endings verified: 2/2",
+        "Reactions verified: 1/1",
+        "Ways of finding things out: 6",
         "Blind playthrough: pending",
-        "Warnings: 3",
+        "Warnings: 4",
       ].join("\n"),
     );
   });
@@ -65,6 +67,7 @@ describe("verifyCase", () => {
     [
       "a fact on a device the player never receives",
       (copy) => {
+        copy.rules = [];
         const fact = required(copy.facts[0]);
         fact.sources = [{ item: "f-0100", needsFacts: [], proof: { check: "visual", note: "" } }];
       },
@@ -99,7 +102,7 @@ describe("verifyCase", () => {
       "q-0001 cannot be proven",
     ],
     [
-      "a hidden question, which nothing can reveal yet",
+      "a hidden question that nothing reveals",
       (copy) => {
         required(copy.questions[2]).startsHidden = true;
       },
@@ -119,6 +122,83 @@ describe("verifyCase", () => {
         required(copy.endings[1]).body.whenProven = "Nunca aparece.";
       },
       "e-0002 never shows its proven version",
+    ],
+    [
+      "a case where nothing happens",
+      (copy) => {
+        copy.rules = [];
+      },
+      "too little happens: 0 reactions, needs 1",
+    ],
+    [
+      "a long case with a single reaction",
+      (copy) => {
+        copy.manifest.estimatedMinutes = 15;
+      },
+      "too little happens: 1 reactions, needs 3",
+    ],
+    [
+      "a rule that waits for a missing lock",
+      (copy) => {
+        required(copy.rules[0]).when = { type: "unlocked", lockId: "lock-0009" };
+      },
+      "r-0001 waits for something that does not exist",
+    ],
+    [
+      "a rule that depends on what only it gives",
+      (copy) => {
+        required(copy.rules[0]).when = { type: "opened", targetId: "f-0101" };
+      },
+      "r-0001 can never fire",
+    ],
+    [
+      "a message to the inbox, which arrives in M6",
+      (copy) => {
+        copy.mail = [
+          {
+            id: "m-0001",
+            deviceId: "dev-0001",
+            folder: "Entrada",
+            threadId: "m-0001",
+            from: "a@teste.example",
+            to: [],
+            cc: [],
+            subject: "",
+            body: "",
+            sentAt: "2026-03-02T12:00:00Z",
+            isRead: true,
+            attachmentIds: [],
+          },
+        ];
+        required(copy.rules[0]).then.push({ type: "deliverToInbox", messageId: "m-0001" });
+      },
+      "r-0001 uses the inbox, which does not exist yet",
+    ],
+    [
+      "a case that is only reading",
+      (copy) => {
+        for (const { sources } of copy.facts) {
+          sources.splice(0, sources.length, {
+            item: "f-0002",
+            needsFacts: [],
+            proof: { check: "textContains", value: "teste" },
+          });
+        }
+      },
+      "too little variety: 1 ways, needs 3",
+    ],
+    [
+      "a case that is mostly reading",
+      (copy) => {
+        for (const { sources } of copy.facts.slice(0, 3)) {
+          sources.push({
+            item: "f-0002",
+            needsFacts: [],
+            proof: { check: "textContains", value: "teste" },
+          });
+        }
+      },
+      "more than half of the facts are found by plain reading",
     ],
     [
       "a password in the summary",
@@ -145,7 +225,7 @@ describe("verifyCase", () => {
     });
     const { failures, clues } = await verify(source, built);
     expect(failures).toContain("k-0001 source 1 does not show in the file");
-    expect(clues).toMatchObject({ passed: 4, total: 5 });
+    expect(clues).toMatchObject({ passed: 5, total: 6 });
   });
 
   it("fails metadata and hashes that do not match", async () => {

@@ -85,6 +85,8 @@ Each `failure:` line names the ID and the problem.
 | `does not show in the file` | The clue was declared but the file does not contain it exactly |
 | `has a source that does not exist` | Wrong ID, or wrong path inside a ZIP |
 | `cannot be reached` | Facts that depend on each other, or a device the player never receives |
+| `too little happens`, `too little variety`, `plain reading` | The case would be boring. See `CASE_DESIGN.md` |
+| `can never fire`, `can never be revealed` | The rule waits for something out of reach, or that only it gives |
 | `cannot be proven` | Fewer reachable accepted items than `minimumEvidence` |
 | `does not open` | An earlier ending already accepts the same answers |
 | `never shows its proven version` | `whenProven` on a wrong answer |

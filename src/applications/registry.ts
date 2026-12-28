@@ -84,7 +84,7 @@ export const applications: Application[] = [
     isListed: true,
   },
   {
-    id: "viewer",
+    id: applicationIds.viewer,
     title: "Visualizador",
     icon: ImageIcon,
     component: Viewer,
@@ -95,7 +95,7 @@ export const applications: Application[] = [
     opens: viewerExtensions,
   },
   {
-    id: "notepad",
+    id: applicationIds.notepad,
     title: "Bloco de notas",
     icon: NoteIcon,
     component: Notepad,

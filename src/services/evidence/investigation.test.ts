@@ -279,6 +279,7 @@ describe("reporting", () => {
       "proven",
       "proven",
       "unconfirmed",
+      "unconfirmed",
     ]);
     expect(report.method.filter(({ action }) => action === "reported")).toHaveLength(2);
     expect(await cases.list()).toMatchObject([{ status: "closed" }]);
@@ -305,7 +306,7 @@ describe("reporting", () => {
     expect((await reports.draft(CASE))?.questions).toHaveLength(2);
     await answer("q-0001", "o-0001");
     const report = ok(await reports.submit(CASE));
-    expect(report).toMatchObject({ hiddenQuestions: 1, ending: { title: "Fim do teste" } });
+    expect(report).toMatchObject({ hiddenQuestions: 2, ending: { title: "Fim do teste" } });
     expect(report.questions).toHaveLength(2);
   });
 });
@@ -318,4 +319,51 @@ it("adds investigation time only to the open case", async () => {
   pendingMs = 1000;
   await investigation.saveTime();
   expect(await db.progress.count()).toBe(0);
+});
+
+describe("reactions", () => {
+  const usb = item("vol-0002");
+  const isMounted = async () => ok(await vfs.volumes()).some(({ id }) => id === usb);
+
+  it("gives a device and a question once the protected file opens, only once", async () => {
+    expect(await isMounted()).toBe(false);
+    await openSecret();
+    expect(await isMounted()).toBe(true);
+    expect((await reports.draft(CASE))?.questions).toHaveLength(4);
+    const notices = [
+      { title: "Aviso de teste", body: "O arquivo protegido foi aberto." },
+      { title: "Novo dispositivo", body: "Pen drive de teste" },
+      { title: "Novo quesito no laudo", body: "O que está escrito na etiqueta do pen drive?" },
+    ];
+    expect(await cases.active()).toMatchObject({ notices });
+    ok(await investigation.unlock(await inFolder("imagem/interno/segredo.cofre"), "aguia 7"));
+    expect(await cases.active()).toMatchObject({ notices });
+
+    await cases.reset(CASE);
+    await cases.open(CASE);
+    expect(await isMounted()).toBe(false);
+    expect(await cases.active()).toMatchObject({ notices: [] });
+  });
+
+  it.each([
+    ["opened", { type: "opened", targetId: "f-0002" }, () => investigation.opened(item("f-0002"))],
+    [
+      "analyzed",
+      { type: "analyzed", targetId: "f-0006", tool: "metadata" },
+      () => investigation.analyzed(item("f-0006"), "metadata"),
+    ],
+    [
+      "saved",
+      { type: "evidenceSaved", targetId: "f-0002" },
+      () => investigation.collect(item("f-0002")),
+    ],
+  ] as const)("reacts to an item that was %s", async (_name, when, act) => {
+    await db.cases.toCollection().modify(({ content }) => {
+      content.rules = [{ id: "r-0009", when, then: [{ type: "notify", title: "Oi", body: "" }] }];
+    });
+    await investigation.opened(item("f-0003"));
+    expect((await cases.active())?.notices).toEqual([]);
+    await act();
+    expect((await cases.active())?.notices).toEqual([{ title: "Oi", body: "" }]);
+  });
 });

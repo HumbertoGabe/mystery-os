@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import { investigation } from "../case-engine/workspace.ts";
 import { extensionOf } from "../services/vfs/names.ts";
 import type { VirtualEntry } from "../services/vfs/types.ts";
 import { vfs } from "../services/vfs/workspace.ts";
@@ -16,7 +17,7 @@ import { applicationIds } from "./application.ts";
 import { findAssociation } from "./associations.ts";
 import type { MenuItem } from "./Menu.tsx";
 import { notify } from "./notifications.tsx";
-import { reportVfsError } from "./report-error.ts";
+import { reportStorageFailure, reportVfsError } from "./report-error.ts";
 import { useDesktop } from "./store.ts";
 
 type FileType = { label: string; icon: ComponentType<IconProps> };
@@ -46,7 +47,11 @@ export function typeOf(entry: VirtualEntry): FileType {
   return fileTypes[extension] ?? { label, icon: FileIcon };
 }
 
+/** Other applications examine the file without showing its content. */
+const readers: string[] = [applicationIds.viewer, applicationIds.notepad];
+
 function openWith(appId: string, entry: VirtualEntry): void {
+  if (readers.includes(appId)) investigation.opened(entry.id).catch(reportStorageFailure);
   useDesktop.getState().open(appId, { title: entry.name, params: { fileId: entry.id } });
 }
 

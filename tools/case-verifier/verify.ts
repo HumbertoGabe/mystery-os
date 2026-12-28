@@ -1,6 +1,7 @@
 import { gradeReport, MAX_EVIDENCE, type GivenAnswer } from "../../src/case-engine/report.ts";
 import { readPackage } from "../../src/case-engine/package.ts";
-import type { CasePackage } from "../../src/case-engine/schemas.ts";
+import { fireRules, type RuleState } from "../../src/case-engine/rules.ts";
+import type { CasePackage, Condition } from "../../src/case-engine/schemas.ts";
 import {
   canonicalAnswer,
   normalizePassword,
@@ -31,6 +32,10 @@ export type Verification = {
   locks: Count;
   questions: Count;
   endings: Count;
+  /** Different ways of finding things out, among those the game offers. */
+  variety: number;
+  /** Rules that fire while the player investigates. */
+  reactions: Count;
   failures: string[];
   warnings: string[];
 };
@@ -45,7 +50,8 @@ type DeclaredLock = {
 /** A file the player can get, on a device or out of another file. */
 type Item = {
   bytes: Uint8Array;
-  isOnInitialDevice: boolean;
+  name: string;
+  volumeId: string;
   parentId?: string;
   /** Set when the item comes out of a protected file. */
   lock?: DeclaredLock;
@@ -54,6 +60,9 @@ type Item = {
 const NEUTRAL_ID = /^(f|d|dev|vol|p|m|c|r|q|o|e|k|lock)-\d{3,5}(-root)?$/;
 /** Shorter texts, such as "7", would be found everywhere. */
 const SHORTEST_SECRET = 3;
+/** A case that is only reading, or where nothing happens, was boring to play. */
+const LEAST_VARIETY = 3;
+const MINUTES_PER_REACTION = 5;
 
 function declaredLocks(source: CaseSource): DeclaredLock[] {
   const locks: DeclaredLock[] = [];
@@ -85,12 +94,12 @@ async function collectItems(opened: CasePackage, locks: DeclaredLock[], failures
 
   const add = async (id: string, item: Item): Promise<void> => {
     items.set(id, item);
-    const { bytes, isOnInitialDevice } = item;
+    const { bytes, volumeId } = item;
     const archive = extractZip(bytes);
     if (archive.ok) {
       for (const { path, bytes: inner } of archive.value) {
         const childId = await derivedItemId(id, "extract", path);
-        await add(childId, { bytes: inner, isOnInitialDevice, parentId: id });
+        await add(childId, { bytes: inner, name: path, volumeId, parentId: id });
       }
     }
     const header = readLock(bytes)?.header;
@@ -103,17 +112,19 @@ async function collectItems(opened: CasePackage, locks: DeclaredLock[], failures
     }
     openedLocks.add(lock.id);
     const childId = await derivedItemId(id, "decrypt");
-    await add(childId, { bytes: content.bytes, isOnInitialDevice, parentId: id, lock });
+    await add(childId, {
+      bytes: content.bytes,
+      name: content.name,
+      volumeId,
+      parentId: id,
+      lock,
+    });
   };
 
-  const { devices, entries } = opened.content;
-  const initialVolumes = new Set(
-    devices.filter(({ isInitial }) => isInitial).flatMap(({ volumeIds }) => volumeIds),
-  );
-  for (const entry of entries) {
+  for (const entry of opened.content.entries) {
     if (entry.kind !== "file") continue;
     const bytes = opened.blobs.get(entry.blobId) ?? new Uint8Array();
-    await add(entry.id, { bytes, isOnInitialDevice: initialVolumes.has(entry.volumeId) });
+    await add(entry.id, { bytes, name: entry.name, volumeId: entry.volumeId });
   }
   return { items, openedLocks };
 }
@@ -132,17 +143,36 @@ async function passes(proof: Exclude<Proof, { check: "visual" }>, bytes: Uint8Ar
   }
 }
 
-/** Repeats until nothing new appears: files give facts, and facts open files. */
-function reach(items: Map<string, Item>, facts: { id: string; sources: ResolvedSource[] }[]) {
+/** Repeats until nothing new appears: files give facts, facts open files, and rules react. */
+function reach(
+  { devices, rules }: CasePackage["content"],
+  items: Map<string, Item>,
+  facts: { id: string; sources: ResolvedSource[] }[],
+) {
   const reachedItems = new Set<string>();
   const reachedFacts = new Set<string>();
-  let size = -1;
-  while (size !== reachedItems.size + reachedFacts.size) {
-    size = reachedItems.size + reachedFacts.size;
-    for (const [id, { isOnInitialDevice, parentId, lock }] of items) {
+  const revealedQuestions = new Set<string>();
+  const received = new Set(devices.filter(({ isInitial }) => isInitial).map(({ id }) => id));
+  const state: RuleState = { firedRuleIds: [], flags: {} };
+  const has = (id: string) => reachedItems.has(id);
+  const deeds = {
+    opened: has,
+    evidenceSaved: has,
+    // The other tools arrive in M7.
+    analyzed: (id: string, tool: string) => tool === "metadata" && has(id),
+    unlocked: (lockId: string) => [...reachedItems].some((id) => items.get(id)?.lock?.id === lockId),
+  };
+  const progress = () => reachedItems.size + reachedFacts.size + state.firedRuleIds.length;
+  let before = -1;
+  while (before !== progress()) {
+    before = progress();
+    const volumes = new Set(
+      devices.filter(({ id }) => received.has(id)).flatMap(({ volumeIds }) => volumeIds),
+    );
+    for (const [id, { volumeId, parentId, lock }] of items) {
       const hasParent = parentId === undefined || reachedItems.has(parentId);
       const hasPassword = !lock || reachedFacts.has(lock.passwordFact);
-      if (isOnInitialDevice && hasParent && hasPassword) reachedItems.add(id);
+      if (volumes.has(volumeId) && hasParent && hasPassword) reachedItems.add(id);
     }
     for (const { id, sources } of facts) {
       const isReached = sources.some(
@@ -151,8 +181,38 @@ function reach(items: Map<string, Item>, facts: { id: string; sources: ResolvedS
       );
       if (isReached) reachedFacts.add(id);
     }
+    for (const action of fireRules(rules, state, deeds)) {
+      if (action.type === "addDevice") received.add(action.deviceId);
+      if (action.type === "revealQuestion") revealedQuestions.add(action.questionId);
+    }
   }
-  return { reachedItems, reachedFacts };
+  return { reachedItems, reachedFacts, revealedQuestions, firedRuleIds: state.firedRuleIds };
+}
+
+/** How the player finds a clue out. Plain reading is one way among others. */
+function waysToFind(item: Item, proof: Proof, isOnInitialDevice: boolean): string[] {
+  const ways: string[] = [];
+  if (item.lock) ways.push("password");
+  else if (item.parentId !== undefined) ways.push("archive");
+  if (!isOnInitialDevice) ways.push("later device");
+  if (proof.check === "visual") ways.push("image");
+  else if (proof.check !== "textContains") ways.push(proof.check);
+  else if (/\.[ct]sv$/i.test(item.name)) ways.push("table");
+  return ways.length > 0 ? ways : ["reading"];
+}
+
+function targetsOf(condition: Condition): { itemIds: string[]; lockIds: string[] } {
+  if ("of" in condition) {
+    const parts = condition.of.map(targetsOf);
+    return {
+      itemIds: parts.flatMap(({ itemIds }) => itemIds),
+      lockIds: parts.flatMap(({ lockIds }) => lockIds),
+    };
+  }
+  return {
+    itemIds: "targetId" in condition ? [condition.targetId] : [],
+    lockIds: "lockId" in condition ? [condition.lockId] : [],
+  };
 }
 
 type ResolvedSource = { itemId: string; needsFacts: string[]; isShown: boolean };
@@ -189,6 +249,8 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
     locks: { passed: 0, total: 0 },
     questions: { passed: 0, total: source.questions.length },
     endings: { passed: 0, total: source.endings.length },
+    variety: 0,
+    reactions: { passed: 0, total: source.rules.length },
     failures,
     warnings,
   };
@@ -224,12 +286,24 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
 
   // 2. Clues, against the bytes of the package.
   const { items, openedLocks } = await collectItems(opened, locks, failures);
+  const initialVolumes = new Set(
+    content.devices.filter(({ isInitial }) => isInitial).flatMap(({ volumeIds }) => volumeIds),
+  );
+  const ways = new Set<string>();
+  let factsOnlyRead = 0;
   const facts: { id: string; sources: ResolvedSource[] }[] = [];
   for (const { id, sources, requiredFor } of source.facts) {
     const resolved: ResolvedSource[] = [];
+    const waysHere = new Set<string>();
     for (const [index, { item, needsFacts, proof }] of sources.entries()) {
       const itemId = await resolveItem(item);
-      const bytes = items.get(itemId)?.bytes;
+      const found = items.get(itemId);
+      const bytes = found?.bytes;
+      if (found) {
+        for (const way of waysToFind(found, proof, initialVolumes.has(found.volumeId))) {
+          waysHere.add(way);
+        }
+      }
       let isShown = bytes !== undefined;
       if (!bytes) failures.push(`${id} has a source that does not exist`);
       if (proof.check === "visual") {
@@ -245,6 +319,8 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
       }
       resolved.push({ itemId, needsFacts, isShown });
     }
+    for (const way of waysHere) ways.add(way);
+    if (waysHere.has("reading")) factsOnlyRead += 1;
     if (new Set(resolved.map(({ itemId }) => itemId)).size < 2) {
       warnings.push(`${id} has only one source`);
     }
@@ -257,10 +333,45 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
   }
 
   // 3. Reachability.
-  const { reachedItems, reachedFacts } = reach(items, facts);
+  const { reachedItems, reachedFacts, revealedQuestions, firedRuleIds } = reach(
+    content,
+    items,
+    facts,
+  );
   for (const { id } of facts) {
     if (reachedFacts.has(id)) result.facts.passed += 1;
     else failures.push(`${id} cannot be reached`);
+  }
+
+  // What keeps the player going: things happen, and not always by reading.
+  const lockIds = new Set(locks.map(({ id }) => id));
+  for (const { id, when, then } of content.rules) {
+    const targets = targetsOf(when);
+    const isKnown =
+      targets.itemIds.every((itemId) => items.has(itemId)) &&
+      targets.lockIds.every((lockId) => lockIds.has(lockId));
+    if (!isKnown) failures.push(`${id} waits for something that does not exist`);
+    else if (firedRuleIds.includes(id)) result.reactions.passed += 1;
+    else failures.push(`${id} can never fire`);
+    if (then.some(({ type }) => type === "deliverToInbox")) {
+      failures.push(`${id} uses the inbox, which does not exist yet`);
+    }
+  }
+  const visibleReactions = content.rules.filter(
+    ({ id, then }) => firedRuleIds.includes(id) && then.some(({ type }) => type !== "setFlag"),
+  ).length;
+  const neededReactions = Math.max(1, Math.floor(manifest.estimatedMinutes / MINUTES_PER_REACTION));
+  if (visibleReactions < neededReactions) {
+    failures.push(
+      `too little happens: ${String(visibleReactions)} reactions, needs ${String(neededReactions)}`,
+    );
+  }
+  result.variety = ways.size;
+  if (ways.size < LEAST_VARIETY) {
+    failures.push(`too little variety: ${String(ways.size)} ways, needs ${String(LEAST_VARIETY)}`);
+  }
+  if (factsOnlyRead > source.facts.length / 2) {
+    failures.push("more than half of the facts are found by plain reading");
   }
 
   // 4. Locks.
@@ -308,8 +419,7 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
       question.id,
       acceptedIds.filter((id) => reachedItems.has(id)).slice(0, MAX_EVIDENCE),
     );
-    // Rules that reveal questions arrive in M8.
-    if (question.startsHidden) problems.add("can never be revealed");
+    if (question.startsHidden && !revealedQuestions.has(question.id)) problems.add("can never be revealed");
     if (!source.facts.some(({ requiredFor }) => requiredFor.includes(question.id))) {
       problems.add("has no required fact");
     }
@@ -351,7 +461,7 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
 
 export function formatSummary(result: Verification, playthrough = "pending"): string {
   const count = ({ passed, total }: Count) => `${String(passed)}/${String(total)}`;
-  const { caseId, clues, facts, locks, questions, endings, failures, warnings } = result;
+  const { caseId, clues, facts, locks, questions, endings, reactions, failures, warnings } = result;
   return [
     `Case ${caseId}: ${failures.length === 0 ? "PASS" : "FAIL"}`,
     `Clues checked against bytes: ${count(clues)} (visual: ${String(clues.visual)})`,
@@ -359,6 +469,8 @@ export function formatSummary(result: Verification, playthrough = "pending"): st
     `Locks verified: ${count(locks)}`,
     `Questions verified: ${count(questions)}`,
     `Endings verified: ${count(endings)}`,
+    `Reactions verified: ${count(reactions)}`,
+    `Ways of finding things out: ${String(result.variety)}`,
     `Blind playthrough: ${playthrough}`,
     `Warnings: ${String(warnings.length)}`,
   ].join("\n");

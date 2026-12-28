@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from "react";
+import { CaseNotices } from "./CaseNotices.tsx";
 import { ContextMenu, openContextMenu } from "./ContextMenu.tsx";
 import { DesktopIcons } from "./DesktopIcons.tsx";
 import { Menu } from "./Menu.tsx";
@@ -69,6 +70,7 @@ export function Desktop() {
         }}
       />
       <div style={{ bottom: TASKBAR_HEIGHT }} className="pointer-events-none absolute inset-x-0 top-0">
+        <CaseNotices />
         <Notifications />
         {isStartOpen && (
           <div className="pointer-events-auto absolute bottom-2 left-2 w-72">

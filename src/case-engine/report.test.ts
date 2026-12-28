@@ -40,7 +40,7 @@ describe("grading", () => {
         "q-0002": ["ab 1234", "f-0001", secret],
         "q-0003": ["2026-02-27T22:41", "f-0006"],
       }),
-    ).toEqual({ "q-0001": "proven", "q-0002": "proven", "q-0003": "proven", ending: proven });
+    ).toEqual({ "q-0001": "proven", "q-0002": "proven", "q-0003": "proven", "q-0004": "unconfirmed", ending: proven });
   });
 
   it.each(["AB-1234", "1234"])("opens the same ending with the answer %s", async (code) => {
@@ -75,6 +75,7 @@ describe("grading", () => {
       "q-0001": "unconfirmed",
       "q-0002": "proven",
       "q-0003": "unconfirmed",
+      "q-0004": "unconfirmed",
       ending: { title: "Final errado", text: "A opção A foi escolhida.", isProven: false },
     });
   });
@@ -88,6 +89,7 @@ describe("grading", () => {
   it("accepts multiple choices in any order", async () => {
     const changed = await reportOf({
       ...source,
+      rules: [],
       questions: [
         {
           id: "q-1",

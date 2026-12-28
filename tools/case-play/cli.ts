@@ -34,7 +34,6 @@ if (packagePath === undefined || session === undefined) {
     const path = join(folder, basename(file.name));
     await writeFile(path, file.bytes);
     console.log(`Saved to ${path}`);
-  } else {
-    console.log(output);
   }
+  console.log(output);
 }

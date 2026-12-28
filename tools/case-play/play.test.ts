@@ -68,11 +68,21 @@ describe("solving", () => {
     const player = await createPlayer(fixture);
     await play(player, ...solution);
     expect(await play(player, ["evidence"])).toContain("imagem.jpg → segredo.cofre → codigo.txt");
-    expect(await play(player, ["check"])).toBe("Quesito 3: sem resposta.");
+    expect(await play(player, ["check"])).toBe(
+      "Quesito 3: sem resposta.\nQuesito 4: sem resposta.",
+    );
     const output = await play(player, ["submit"]);
     expect(output).toContain("Versão comprovada do final certo.");
     expect(output).toContain("Quesito 1: Comprovado");
     expect(output).toContain("Quesito 3: Não confirmado");
+  });
+
+  it("tells what the case answers to an action", async () => {
+    const player = await createPlayer(fixture);
+    const output = await play(player, ...solution.slice(0, 2));
+    expect(output).toContain("[Novo dispositivo] Pen drive de teste");
+    expect(await play(player, ["ls"])).toContain("Pen drive");
+    expect(await play(player, ["questions"])).toContain("4. O que está escrito");
   });
 
   it("says only that a wrong password did not work, and does not save the attempt", async () => {
