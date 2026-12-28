@@ -2,7 +2,7 @@
 
 Installed versions. `package-lock.json` is authoritative. Requires Node.js 22.18 or newer.
 
-**Updated at:** M8
+**Updated at:** N1, the first round of improvements after M8
 
 ## Runtime
 

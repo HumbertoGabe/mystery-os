@@ -3,7 +3,7 @@
 Describes what exists today. The full design is in
 [`Mystery_OS_Blueprint_v2.1.md`](Mystery_OS_Blueprint_v2.1.md).
 
-**Updated at:** M8
+**Updated at:** N1, the first round of improvements after M8
 
 ## Layout
 
@@ -21,7 +21,8 @@ Describes what exists today. The full design is in
 | `src/services/forensics/` | ZIP extraction and embedded metadata |
 | `src/services/evidence/` | Evidence, custody log, extraction, protected files |
 | `src/services/clock/` | Investigation time |
-| `src/services/settings/` | Player preferences |
+| `src/services/search/` | One search over files, e-mails, conversations and notes |
+| `src/services/settings/` | Player preferences and the backup reminder |
 | `src/services/diagnostics/` | Error log and the diagnostics file |
 | `src/case-engine/` | Package format, validation, installed cases, grading, reports |
 | `tools/case-builder/` | Turns a case source into a `.mystery` file, and packs the author archive |
@@ -228,6 +229,7 @@ the manifest, only so that nobody reads a case by opening the file.
 - Version 6 of the database is the first with backups. A later version that changes stored rows must also
   upgrade the rows of older backups in `readBackup`.
 - Open windows are not part of it.
+- The reminder comes when the game opens, a week after the last backup or reminder, if some case was started.
 
 ## Errors and diagnostics
 
@@ -242,6 +244,24 @@ recorded events. A test checks that names, texts, passwords and answers stay out
 `createCommunications` in `src/case-engine/communications.ts` reads the open case and leaves out devices
 that did not arrive. A thread shows only one folder and names the others, so that a message in the trash is
 found but not handed over. Attachments open through `openEntry`, like any file.
+
+## Search
+
+`createSearch` reads only what the player can already reach. It skips hidden items and files whose extension is not
+text, so that it never gives away a hidden or disguised file. Showing an excerpt does not count as `opened`;
+opening the result does.
+
+`useDesktop.showIn` opens an application that has a single window at a place inside it, even if it was open.
+
+## Pictures in evidence
+
+"Salvar recorte" in the viewer saves the part of the image that is on screen, turned and with the chosen light.
+Zooming is how the player selects. The crop is a JPEG data address inside the evidence, up to 1600 pixels, so
+backups and closed reports carry it without counting references to bytes. Turning re-encodes the picture only
+for display; the file and its hash never change.
+
+Evidence keeps the IDs of its notes. The notes are common files, so one that was deleted just disappears from
+the list, and comes back if restored.
 
 ## Forensic tools
 

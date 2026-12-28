@@ -11,6 +11,8 @@ const schema = z.object({
   hasSound: z.boolean().catch(true),
   /** Applications whose card the player already closed. */
   seenCards: z.array(z.string()).catch([]),
+  lastBackupAt: z.iso.datetime().nullable().catch(null),
+  lastReminderAt: z.iso.datetime().nullable().catch(null),
 });
 
 export type Preferences = z.infer<typeof schema>;

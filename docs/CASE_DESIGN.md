@@ -33,6 +33,8 @@ number instead of a person, find another case.
 - Codes must be short and leave a trace of how to open them: a key said in a chat, a habit of the author.
   A code without a clue is a wall, not a puzzle. Write them with `encodeSteps` and prove them with `decodes`.
 - Let the player combine two sources to find something out. Do not write the conclusion in a file.
+- The player can search every visible text at once. A name or number that solves the case by being typed there is
+  too easy: hide it in a picture, a table to cross-check, a protected or an encoded file.
 - Files that serve nothing must be few and quick to dismiss.
 
 ## Pictures
@@ -62,7 +64,8 @@ const note = await renderImage({ html: "<style>...</style><div>...</div>", width
 **Details to search for.** The viewer shows the whole picture, and the player zooms with the wheel and
 drags. Use it: a reflection, a clock in the background, a name on a label. Make the picture large, at
 least 2000 pixels on its longer side, so that the detail is sharp when zoomed and easy to miss when
-whole. The case must give a reason to look closer, and the detail must be readable at 300%.
+whole. The viewer also turns the picture and changes brightness and contrast, so a detail may be in the dark or
+upside down. The case must give a reason to look closer, and the detail must be readable at 300%.
 
 ## Things happen
 

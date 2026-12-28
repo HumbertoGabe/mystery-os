@@ -1,6 +1,6 @@
 # Guia do Mystery OS
 
-**Atualizado no:** M8
+**Atualizado no:** N1, primeiras melhorias depois do M8
 
 Você é perito digital. A tela é o seu computador de trabalho, e cada caso traz dispositivos de outras
 pessoas para examinar.
@@ -19,10 +19,24 @@ Depois de uma atualização, feche a janela do jogo e abra de novo para receber 
 |---|---|
 | Ver os arquivos de um dispositivo | Central de casos, ou Explorador de arquivos |
 | Ver arquivos ocultos | Botão "Mostrar itens ocultos" no Explorador |
+| Achar um nome ou número em tudo | Busca |
 | Olhar um detalhe de uma foto | Visualizador: roda do mouse para aproximar, arrastar para mover |
 | Ler e-mails e conversas | E-mail e Mensagens |
 | Anotar | Bloco de notas. Ele salva sozinho |
 | Guardar uma prova | Botão direito no item, **Salvar como evidência** |
+
+A **Busca** procura em arquivos, e-mails, conversas e nas suas notas. O que está oculto, protegido ou compactado
+fica de fora: isso é com você.
+
+### Fotos
+
+- **Girar** vira a foto, e **Luz** muda o brilho e o contraste. A foto original não muda.
+- **Salvar recorte** guarda na evidência o que está na tela. Aproxime o detalhe antes. O recorte aparece no laudo.
+
+### Evidências
+
+- Escreva etiquetas para separar as evidências, e use o filtro no alto da lista.
+- **Nova nota** cria uma anotação ligada à evidência. Também dá para ligar uma que já existe.
 
 Você não consegue estragar um dispositivo: nele tudo é só para leitura. Para mexer em um arquivo, faça uma
 cópia para a estação de trabalho.
@@ -76,7 +90,7 @@ Também dá para mudar o papel de parede, a cor de destaque, o tamanho da interf
 ## Backup
 
 Tudo fica guardado no navegador. Limpar os dados do navegador apaga o jogo, então faça backup de vez em
-quando.
+quando. O jogo lembra você depois de uma semana.
 
 - **Fazer:** Configurações, **Fazer backup**. O arquivo vai para os downloads. O botão também aparece no laudo
   entregue.

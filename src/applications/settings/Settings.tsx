@@ -146,7 +146,7 @@ function StorageStatus() {
 }
 
 export function Settings() {
-  const { wallpaper, accent, scale, hasSound, difficulty } = usePreferences();
+  const { wallpaper, accent, scale, hasSound, difficulty, lastBackupAt } = usePreferences();
   return (
     <div className="relative h-full">
       <div className="h-full overflow-auto text-sm">
@@ -208,6 +208,11 @@ export function Settings() {
         </Section>
         <Section title="Seus dados">
           <StorageStatus />
+          <p className="text-text-secondary">
+            {lastBackupAt === null
+              ? "Nenhum backup feito até agora."
+              : `Último backup: ${formatDateTime(lastBackupAt)}.`}
+          </p>
           <BackupButton />
           <RestoreButton />
         </Section>

@@ -9,6 +9,7 @@ import type { Answer } from "../../src/services/crypto/canonical.ts";
 import { createInvestigation } from "../../src/services/evidence/investigation.ts";
 import { codecs, decodeSteps, type CodecStep } from "../../src/services/forensics/codecs.ts";
 import { readMetadata } from "../../src/services/forensics/metadata.ts";
+import { createSearch } from "../../src/services/search/search.ts";
 import { createTerminal } from "../../src/services/terminal/terminal.ts";
 import type { Result, VirtualEntry, VirtualFile } from "../../src/services/vfs/types.ts";
 import { createVfs } from "../../src/services/vfs/vfs.ts";
@@ -23,7 +24,7 @@ const HELP = `Commands:
   cat <file>                    read text
   view <file>                   save the file to look at it as an image
   meta <file>                   embedded and file system metadata
-  search <text>                 find files by name
+  search <text>                 find in names, texts, e-mails and conversations; not in hidden items
   extract <file>                extract a ZIP, whatever its name
   unlock <file> <password>      open a protected file
   passwords                     passwords that worked
@@ -75,6 +76,7 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
   const reports = createReports(db, clock);
   const hints = createHints(db, clock);
   const communications = createCommunications(db);
+  const search = createSearch(db, communications);
 
   const terminal = createTerminal({ vfs, investigation });
 
@@ -246,10 +248,18 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
     },
 
     search: async ([text]) => {
-      const volumes = need(await vfs.volumes());
-      const ids = volumes.map(({ id }) => id);
-      const found = need(await vfs.search(ids, text ?? usage()));
-      return reply((await Promise.all(found.map(pathOf))).join("\n") || "Nada encontrado.");
+      const { files, mails: found, chats } = await search.find(text ?? usage());
+      const position = new Map((await mails()).map(({ message }, index) => [message.id, index + 1]));
+      const all = (await communications.chats())?.chats ?? [];
+      const lines = [
+        ...files.map(({ path, excerpt }) => (excerpt === undefined ? path : `${path}: ${excerpt}`)),
+        ...found.map(({ mail, excerpt }) => `mail ${String(position.get(mail.id))}: ${excerpt}`),
+        ...chats.map(({ chat, excerpt }) => {
+          const number = all.findIndex(({ id }) => id === chat.id) + 1;
+          return `chats ${String(number)}: ${excerpt}`;
+        }),
+      ];
+      return reply(lines.join("\n") || "Nada encontrado.");
     },
 
     extract: async ([path]) => {

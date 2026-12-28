@@ -1,4 +1,5 @@
 import { notify } from "../../desktop/notifications.tsx";
+import { setPreferences } from "../../desktop/preferences.ts";
 import { reportStorageFailure } from "../../desktop/report-error.ts";
 import { useDesktop } from "../../desktop/store.ts";
 import { emptyWindowManager } from "../../desktop/window-manager.ts";
@@ -18,6 +19,7 @@ export async function exportBackup(hasCases: boolean): Promise<void> {
     await investigation.saveTime();
     const data = await writeBackup(database, { hasCases });
     saveFile(`mystery-os-${today()}.mystery-backup`, data, "application/octet-stream");
+    setPreferences({ lastBackupAt: new Date().toISOString() });
     notify("Backup criado", "O arquivo foi para a pasta de downloads do navegador.");
   } catch (error) {
     reportStorageFailure(error);

@@ -1,6 +1,6 @@
 # Troubleshooting
 
-**Updated at:** M8
+**Updated at:** N1, the first round of improvements after M8
 
 ## "A porta 4190 já está em uso" (or 5190)
 
@@ -63,6 +63,11 @@ case content, so it can be read and shared.
 ## "Este aplicativo parou de funcionar"
 
 "Abrir de novo" starts that window again. If it fails again, export the diagnostics and look for `APP_CRASH`.
+
+## The search does not find something
+
+It leaves out, on purpose, hidden items, protected or compressed content, files whose name says they are not
+text, and text files over 2 MB. It shows up to 100 results of each kind.
 
 ## A backup cannot be restored
 

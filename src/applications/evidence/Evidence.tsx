@@ -1,13 +1,16 @@
 import { useState } from "react";
 import { cases, investigation } from "../../case-engine/workspace.ts";
 import type { ApplicationProps } from "../../desktop/application.ts";
+import { openEntry } from "../../desktop/entries.tsx";
+import { reportStorageFailure } from "../../desktop/report-error.ts";
 import { useDesktop } from "../../desktop/store.ts";
 import { useLive } from "../../desktop/use-live.ts";
-import type { EvidenceItem } from "../../services/evidence/types.ts";
+import type { Crop, EvidenceItem } from "../../services/evidence/types.ts";
 import { ConfirmDialog } from "../../shared/components/ConfirmDialog.tsx";
 import { Button, IconButton, inputStyle, Message } from "../../shared/components/controls.tsx";
 import { CloseIcon } from "../../shared/components/icons.tsx";
 import { NoCase } from "../NoCase.tsx";
+import { createNote } from "../notepad/autosave.ts";
 import { CustodyLog, toolLabels } from "./CustodyLog.tsx";
 
 const parseTags = (text: string) => [
@@ -18,6 +21,126 @@ const parseTags = (text: string) => [
       .filter((tag) => tag !== ""),
   ),
 ];
+
+/** Notes of the player about this evidence. The evidence keeps only which files they are. */
+function Notes({ item, isClosed }: { item: EvidenceItem; isClosed: boolean }) {
+  const all = useLive("notes", () => investigation.notes()) ?? [];
+  const noteIds = item.noteIds ?? [];
+  const linked = all.filter(({ id }) => noteIds.includes(id));
+  const others = all.filter(({ id }) => !noteIds.includes(id));
+  const setNotes = (next: string[]) => {
+    investigation.annotate(item.id, { noteIds: next }).catch(reportStorageFailure);
+  };
+  const addNote = async () => {
+    const name = `Nota da evidência ${String(item.number)}.txt`;
+    const note = await createNote(new Uint8Array(), name);
+    if (!note) return;
+    setNotes([...noteIds, note.id]);
+    openEntry(note);
+  };
+  return (
+    <section aria-label="Notas">
+      <h4 className="mb-1 font-medium">Notas</h4>
+      <ul>
+        {linked.map((note) => (
+          <li key={note.id} className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                openEntry(note);
+              }}
+              className="min-w-0 truncate text-accent hover:underline"
+            >
+              {note.name}
+            </button>
+            {!isClosed && (
+              <IconButton
+                label={`Desligar nota: ${note.name}`}
+                onClick={() => {
+                  setNotes(noteIds.filter((id) => id !== note.id));
+                }}
+              >
+                <CloseIcon />
+              </IconButton>
+            )}
+          </li>
+        ))}
+      </ul>
+      {!isClosed && (
+        <div className="mt-1 flex flex-wrap gap-2">
+          <Button onClick={() => void addNote()}>Nova nota</Button>
+          {others.length > 0 && (
+            <select
+              aria-label="Ligar uma nota que já existe"
+              value=""
+              onChange={(event) => {
+                setNotes([...noteIds, event.target.value]);
+              }}
+              className={`${inputStyle} max-w-56`}
+            >
+              <option value="">Ligar nota existente…</option>
+              {others.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+      )}
+      {isClosed && linked.length === 0 && <p className="text-text-secondary">Nenhuma nota.</p>}
+    </section>
+  );
+}
+
+function Crops({ item, isClosed }: { item: EvidenceItem; isClosed: boolean }) {
+  // Typed text lives here: reading it back from the database would move the cursor.
+  const [labels, setLabels] = useState<Record<string, string>>({});
+  const { crops = [] } = item;
+  if (crops.length === 0) return null;
+  const setCrops = (next: Crop[]) => {
+    investigation.annotate(item.id, { crops: next }).catch(reportStorageFailure);
+  };
+  return (
+    <section aria-label="Recortes">
+      <h4 className="mb-2 font-medium">Recortes</h4>
+      <ul className="flex flex-wrap gap-3">
+        {crops.map(({ label, image }) => (
+          <li key={image} className="w-56">
+            <img
+              src={image}
+              alt={label}
+              className="h-36 w-full rounded border border-border bg-background object-contain"
+            />
+            <div className="mt-1 flex items-center gap-1">
+              <input
+                aria-label="Legenda do recorte"
+                disabled={isClosed}
+                value={labels[image] ?? label}
+                onChange={(event) => {
+                  const { value } = event.target;
+                  setLabels({ ...labels, [image]: value });
+                  setCrops(crops.map((crop) => (crop.image === image ? { image, label: value } : crop)));
+                }}
+                className={`${inputStyle} min-w-0 flex-1`}
+              />
+              {!isClosed && (
+                <IconButton
+                  label={`Remover recorte: ${label}`}
+                  onClick={() => {
+                    setCrops(crops.filter((crop) => crop.image !== image));
+                  }}
+                >
+                  <CloseIcon />
+                </IconButton>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 function Details(props: { item: EvidenceItem; isClosed: boolean; onRemove: () => void }) {
   const { item, isClosed, onRemove } = props;
@@ -98,6 +221,8 @@ function Details(props: { item: EvidenceItem; isClosed: boolean; onRemove: () =>
           ))}
         </ul>
       </section>
+      <Crops item={item} isClosed={isClosed} />
+      <Notes item={item} isClosed={isClosed} />
       <section aria-label="Cadeia de custódia">
         <h4 className="mb-2 font-medium">Cadeia de custódia</h4>
         {custody && <CustodyLog log={custody.log} />}
@@ -114,6 +239,7 @@ async function load() {
 export function Evidence({ windowId }: ApplicationProps) {
   const chosenId = useDesktop((state) => state.windows[windowId]?.params?.evidenceId);
   const { setDetails } = useDesktop.getState();
+  const [tag, setTag] = useState("");
   const [removing, setRemoving] = useState<EvidenceItem | null>(null);
   const data = useLive("evidence", load);
 
@@ -122,7 +248,13 @@ export function Evidence({ windowId }: ApplicationProps) {
     return <NoCase>Abra um caso para reunir evidências.</NoCase>;
   }
   const { active, items } = data;
-  const selected = items.find(({ id }) => id === chosenId) ?? items[0];
+  const tags = [...new Set(items.flatMap((item) => item.tags))].sort((a, b) =>
+    a.localeCompare(b, "pt-BR"),
+  );
+  // A tag may be gone, such as after its last evidence was removed.
+  const isFiltering = tag !== "" && tags.includes(tag);
+  const listed = isFiltering ? items.filter((item) => item.tags.includes(tag)) : items;
+  const selected = listed.find(({ id }) => id === chosenId) ?? listed[0];
   if (!selected) {
     return (
       <Message>
@@ -135,11 +267,28 @@ export function Evidence({ windowId }: ApplicationProps) {
   }
   return (
     <div className="relative flex h-full">
-      <ul
-        aria-label="Lista de evidências"
-        className="w-52 shrink-0 overflow-auto border-r border-border p-2"
-      >
-        {items.map((item) => (
+      <div className="flex w-52 shrink-0 flex-col border-r border-border">
+        {tags.length > 0 && (
+          <div className="border-b border-border p-2">
+            <select
+              aria-label="Filtrar por etiqueta"
+              value={isFiltering ? tag : ""}
+              onChange={(event) => {
+                setTag(event.target.value);
+              }}
+              className={`${inputStyle} w-full`}
+            >
+              <option value="">Todas as etiquetas</option>
+              {tags.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        <ul aria-label="Lista de evidências" className="min-h-0 flex-1 overflow-auto p-2">
+        {listed.map((item) => (
           <li key={item.id}>
             <button
               type="button"
@@ -160,7 +309,8 @@ export function Evidence({ windowId }: ApplicationProps) {
             </button>
           </li>
         ))}
-      </ul>
+        </ul>
+      </div>
       <Details
         key={selected.id}
         item={selected}

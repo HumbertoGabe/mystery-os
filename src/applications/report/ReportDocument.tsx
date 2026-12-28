@@ -58,7 +58,7 @@ export function ReportDocument({ report }: { report: ClosedReport }) {
                 <p className="whitespace-pre-line text-text-secondary">{explanation}</p>
               )}
               <ul className="mt-1 border-l border-border pl-3">
-                {evidence.map(({ number, title, sha256, findings }) => (
+                {evidence.map(({ number, title, sha256, findings, crops = [] }) => (
                   <li key={number} className="mt-1 wrap-anywhere">
                     Evidência {number}: {title}
                     <span className="block font-mono text-xs text-text-secondary">{sha256}</span>
@@ -66,6 +66,12 @@ export function ReportDocument({ report }: { report: ClosedReport }) {
                       <span key={`${tool}:${label}:${value}`} className="block text-xs">
                         {label}: {value} ({toolLabels[tool]})
                       </span>
+                    ))}
+                    {crops.map(({ label, image }, position) => (
+                      <figure key={position} className="mt-2 break-inside-avoid">
+                        <img src={image} alt={label} className="max-h-72 max-w-full rounded" />
+                        <figcaption className="text-xs text-text-secondary">{label}</figcaption>
+                      </figure>
                     ))}
                   </li>
                 ))}

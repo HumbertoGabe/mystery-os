@@ -2,13 +2,14 @@ import { splitStoredId, storedId } from "../../case-engine/ids.ts";
 import type { ToolId } from "../../case-engine/schemas.ts";
 import {
   CASE_FOLDER_PREFIX,
+  WORKSTATION,
   type CaseProgress,
   type MysteryDatabase,
 } from "../../storage/database.ts";
 import { derivedItemId, sha256 } from "../crypto/hash.ts";
 import { openLock, readLock } from "../crypto/locks.ts";
 import { extractZip, type ArchiveErrorCode } from "../forensics/archives.ts";
-import { freeName } from "../vfs/names.ts";
+import { extensionOf, freeName } from "../vfs/names.ts";
 import { childrenOf, isQuotaError, withDescendants } from "../vfs/tree.ts";
 import type {
   Result,
@@ -20,7 +21,7 @@ import type {
 } from "../vfs/types.ts";
 import type { NewFileOrigin, Vfs } from "../vfs/vfs.ts";
 import { chainOf, custodyOf, deviceOf, findRecord, openProgress, react, record, type TimeSource } from "./log.ts";
-import type { Custody, DerivedItem, EvidenceItem, Finding } from "./types.ts";
+import type { Crop, Custody, DerivedItem, EvidenceItem, Finding } from "./types.ts";
 
 export type InvestigationErrorCode =
   | VfsErrorCode
@@ -47,15 +48,19 @@ export interface Investigation {
   collectMessage(caseId: string, itemId: string): InvestigationResult<Collected>;
   /** Collects the item first if needed. */
   addFinding(fileId: string, finding: Finding): InvestigationResult<Collected>;
+  /** Collects the item first if needed. */
+  addCrop(fileId: string, image: string): InvestigationResult<Collected>;
   /** For what is not a file, such as a message, and was already collected. */
   addFindingTo(evidenceId: string, finding: Finding): InvestigationResult<Collected>;
   removeFinding(evidenceId: string, index: number): Promise<void>;
   annotate(
     evidenceId: string,
-    changes: Partial<Pick<EvidenceItem, "description" | "tags">>,
+    changes: Partial<Pick<EvidenceItem, "description" | "tags" | "crops" | "noteIds">>,
   ): Promise<void>;
   remove(evidenceId: string): Promise<void>;
   list(caseId: string): Promise<EvidenceItem[]>;
+  /** Text files the player wrote, outside the trash. */
+  notes(): Promise<VirtualFile[]>;
   custody(evidenceId: string): Promise<Custody | null>;
   /** Records the first use of a tool on an item. Does nothing for files without an origin. */
   analyzed(fileId: string, tool: ToolId): Promise<void>;
@@ -299,6 +304,20 @@ export function createInvestigation(
         });
       }),
 
+    addCrop: (fileId, image) =>
+      attempt(async () => {
+        const { identity, hash } = await prepareCollect(fileId);
+        return transact("rw", async () => {
+          const collected = await collectInside(identity, hash);
+          const { evidence } = collected;
+          const crops: Crop[] = evidence.crops ?? [];
+          if (crops.some((crop) => crop.image === image)) return collected;
+          evidence.crops = [...crops, { label: `Recorte ${String(crops.length + 1)}`, image }];
+          await db.evidence.put(evidence);
+          return collected;
+        });
+      }),
+
     addFindingTo: (evidenceId, finding) =>
       attempt(() =>
         transact("rw", async () => {
@@ -333,6 +352,16 @@ export function createInvestigation(
       }),
 
     list: (caseId) => db.evidence.where("caseId").equals(caseId).sortBy("number"),
+
+    notes: () =>
+      transact("r", async () => {
+        const root = await db.entries.get(WORKSTATION.rootId);
+        const entries = root ? await withDescendants(db, root) : [];
+        return entries
+          .flatMap((entry) => (entry.kind === "file" && !entry.origin ? [entry] : []))
+          .filter(({ name }) => ["txt", "md"].includes(extensionOf(name)))
+          .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+      }),
 
     custody: (evidenceId) =>
       transact("r", async () => {

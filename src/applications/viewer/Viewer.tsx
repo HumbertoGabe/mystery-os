@@ -5,6 +5,7 @@ import { extensionOf } from "../../services/vfs/names.ts";
 import { Button, Message } from "../../shared/components/controls.tsx";
 import { errorMessages } from "../../shared/errors.ts";
 import { decodeText } from "../../shared/text.ts";
+import { saveCrop } from "../investigation-actions.ts";
 import { ImageView } from "./ImageView.tsx";
 import { MarkdownView } from "../../shared/markdown/MarkdownView.tsx";
 import { TableView } from "./TableView.tsx";
@@ -37,7 +38,14 @@ export function Viewer({ windowId }: ApplicationProps) {
   const { file, bytes } = source;
   const extension = extensionOf(file.name);
   if (imageExtensions.includes(extension)) {
-    return <ImageView key={file.blobId} bytes={bytes} name={file.name} />;
+    return (
+      <ImageView
+        key={file.blobId}
+        bytes={bytes}
+        name={file.name}
+        onCrop={(image) => void saveCrop(file.id, image)}
+      />
+    );
   }
   const text = decodeText(bytes);
   if (extension === "md") {

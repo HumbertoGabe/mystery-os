@@ -157,11 +157,12 @@ export function createReports(db: MysteryDatabase, clock: TimeSource): Reports {
                 explanation,
                 result: results.get(question.id) ?? "unconfirmed",
                 evidence: (attachedTo.get(question.id) ?? []).map(
-                  ({ number, title, sha256, findings }) => ({
+                  ({ number, title, sha256, findings, crops }) => ({
                     number,
                     title,
                     findings,
                     ...(sha256 !== undefined && { sha256 }),
+                    ...(crops && { crops }),
                   }),
                 ),
                 ...(answer !== undefined && { answer }),

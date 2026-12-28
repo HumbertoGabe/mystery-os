@@ -30,7 +30,7 @@ export function Button({ tone = "quiet", className = "", ...props }: ButtonProps
   return (
     <button
       type="button"
-      className={`rounded px-3 py-1.5 text-sm font-medium disabled:opacity-40 ${tones[tone]} ${className}`}
+      className={`rounded px-3 py-1.5 text-sm font-medium disabled:opacity-40 aria-pressed:border-accent ${tones[tone]} ${className}`}
       {...props}
     />
   );

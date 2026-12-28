@@ -15,11 +15,14 @@ const pending = new Map<string, Pending>();
 const running = new Map<string, Promise<string | undefined>>();
 
 /** In Documentos. Null when it could not be saved, which the player is told. */
-export async function createNote(data: Uint8Array): Promise<VirtualFile | null> {
+export async function createNote(
+  data: Uint8Array,
+  name = NEW_NOTE_NAME,
+): Promise<VirtualFile | null> {
   const directoryId = WORKSTATION.documentsId;
   const siblings = await vfs.list(directoryId);
   const taken = new Set(siblings.ok ? siblings.value.map(({ name }) => name) : []);
-  const created = await vfs.createFile(directoryId, freeName(NEW_NOTE_NAME, taken), data);
+  const created = await vfs.createFile(directoryId, freeName(name, taken), data);
   if (created.ok) return created.value;
   reportVfsError(created.error);
   return null;

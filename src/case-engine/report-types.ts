@@ -1,4 +1,4 @@
-import type { CustodyLine, Finding } from "../services/evidence/types.ts";
+import type { Crop, CustodyLine, Finding } from "../services/evidence/types.ts";
 import type { Answer } from "../services/crypto/canonical.ts";
 import type { Difficulty } from "../services/settings/preferences.ts";
 import type { Question } from "./schemas.ts";
@@ -25,6 +25,7 @@ export type ReportedEvidence = {
   title: string;
   sha256?: string;
   findings: Finding[];
+  crops?: Crop[];
 };
 
 /** Complete on its own, since the case may be reset or updated later. */

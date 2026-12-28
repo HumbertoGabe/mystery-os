@@ -13,6 +13,8 @@ type DesktopState = DesktopSession & { applications: Application[]; area: manage
 
 type DesktopActions = {
   open: (appId: string, details?: manager.WindowDetails) => void;
+  /** Opens an application that has a single window, at a place inside it. */
+  showIn: (appId: string, params: Record<string, string>) => void;
   setDetails: (id: string, details: manager.WindowDetails) => void;
   focus: (id: string) => void;
   unfocus: () => void;
@@ -46,6 +48,13 @@ export const useDesktop = create<DesktopState & DesktopActions>()((set) => ({
       if (!application) return state;
       return manager.openWindow(state, application, state.area, crypto.randomUUID(), details);
     });
+  },
+  showIn: (appId, params) => {
+    const { open, setDetails } = useDesktop.getState();
+    open(appId, { params });
+    const window = Object.values(useDesktop.getState().windows).find((one) => one.appId === appId);
+    // One that was already open keeps its own place otherwise.
+    if (window) setDetails(window.id, { params });
   },
   setDetails: (id, details) => {
     set((state) => manager.setWindowDetails(state, id, details));

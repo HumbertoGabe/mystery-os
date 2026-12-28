@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { applications } from "./applications/registry.ts";
 import { startInvestigationClock } from "./case-engine/workspace.ts";
+import { remindOfBackup } from "./desktop/backup-reminder.ts";
 import { Desktop } from "./desktop/Desktop.tsx";
 import { reportStorageFailure } from "./desktop/report-error.ts";
 import { startPreferences } from "./desktop/preferences.ts";
@@ -18,6 +19,7 @@ await startPreferences();
 startInvestigationClock(reportStorageFailure);
 // Settings shows the answer.
 void navigator.storage.persist();
+void remindOfBackup();
 createRoot(root).render(
   <StrictMode>
     <Desktop />

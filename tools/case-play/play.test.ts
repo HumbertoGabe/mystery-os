@@ -29,6 +29,8 @@ describe("looking around", () => {
     [["cat", `${laptop}/leia-me.txt`], "Arquivo de texto de teste."],
     [["cat", `${laptop}/foto.jpg`], "não é texto"],
     [["search", "TABELA"], `${laptop}/tabela.csv`],
+    [["search", "7788"], /^mail \d+: .*7788/],
+    [["search", "portao azul"], /^chats 1: .*portão azul/],
     [["meta", `${laptop}/foto.jpg`], "DateTimeOriginal: 2026:02:27 22:41:09"],
     [["questions"], "2. Qual é o código do arquivo protegido?"],
     [["mail"], "2. [Notebook de teste, Enviados] Pessoa Dois <dois@teste.example>: Re: Planilha"],

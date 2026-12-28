@@ -382,3 +382,32 @@ describe("reactions", () => {
     expect((await cases.active())?.notices).toEqual([{ title: "Oi", body: "" }]);
   });
 });
+
+describe("crops and notes", () => {
+  it("keeps a crop once, and carries it into the report", async () => {
+    const image = "data:image/jpeg;base64,AAAA";
+    const { evidence } = ok(await investigation.addCrop(item("f-0006"), image));
+    await investigation.addCrop(item("f-0006"), image);
+    await investigation.annotate(evidence.id, { crops: [{ label: "A placa", image }] });
+    await reports.saveAnswer({
+      caseId: CASE,
+      questionId: "q-0003",
+      explanation: "",
+      evidenceIds: [evidence.id],
+    });
+    const report = ok(await reports.submit(CASE));
+    const reported = report.questions.flatMap((question) => question.evidence);
+    expect(reported).toMatchObject([{ crops: [{ label: "A placa", image }] }]);
+    expect(await investigation.addCrop(item("f-0006"), "other")).toMatchObject({ ok: false });
+  });
+
+  it("lists the notes of the player, without device files or trash", async () => {
+    const text = new TextEncoder().encode("x");
+    const note = ok(await vfs.createFile(WORKSTATION.documentsId, "nota.txt", text));
+    ok(await vfs.createFile(WORKSTATION.documentsId, "dados.bin", text));
+    ok(await investigation.copy(item("f-0002"), WORKSTATION.documentsId, "copia.txt"));
+    expect(await investigation.notes()).toMatchObject([{ id: note.id }]);
+    await vfs.trash(note.id);
+    expect(await investigation.notes()).toEqual([]);
+  });
+});

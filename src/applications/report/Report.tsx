@@ -23,6 +23,13 @@ async function load() {
   };
 }
 
+/** A picture that is still loading would print as a blank. */
+async function printWhenReady(): Promise<void> {
+  const images = document.querySelectorAll<HTMLImageElement>(".print-only img");
+  await Promise.allSettled([...images].map((image) => image.decode()));
+  window.print();
+}
+
 export function Report({ windowId }: ApplicationProps) {
   const chosenId = useDesktop((state) => state.windows[windowId]?.params?.reportId);
   const { setDetails } = useDesktop.getState();
@@ -87,7 +94,7 @@ export function Report({ windowId }: ApplicationProps) {
                 onClick={() => {
                   setPrintCount(printCount + 1);
                   setTimeout(() => {
-                    window.print();
+                    void printWhenReady();
                   });
                 }}
               >

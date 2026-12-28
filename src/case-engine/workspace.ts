@@ -1,6 +1,7 @@
 import { createInvestigationClock } from "../services/clock/investigation-clock.ts";
 import { createInvestigation } from "../services/evidence/investigation.ts";
 import { createTerminal } from "../services/terminal/terminal.ts";
+import { createSearch } from "../services/search/search.ts";
 import { database, vfs } from "../services/vfs/workspace.ts";
 import { createCases } from "./cases.ts";
 import { createCommunications } from "./communications.ts";
@@ -12,6 +13,7 @@ const clock = createInvestigationClock(() => performance.now());
 export const cases = createCases(database);
 export const investigation = createInvestigation(database, vfs, clock);
 export const communications = createCommunications(database);
+export const search = createSearch(database, communications);
 export const hints = createHints(database, clock);
 export const reports = createReports(database, clock);
 

@@ -14,6 +14,7 @@ import {
   MetadataIcon,
   NoteIcon,
   ReportIcon,
+  SearchIcon,
   SettingsIcon,
   TerminalIcon,
 } from "../shared/components/icons.tsx";
@@ -29,6 +30,7 @@ import { Metadata } from "./metadata/Metadata.tsx";
 import { Notepad } from "./notepad/Notepad.tsx";
 import { Properties } from "./properties/Properties.tsx";
 import { Report } from "./report/Report.tsx";
+import { SearchApp } from "./search/SearchApp.tsx";
 import { Settings } from "./settings/Settings.tsx";
 import { TerminalApp } from "./terminal/TerminalApp.tsx";
 import { Vault } from "./vault/Vault.tsx";
@@ -53,6 +55,16 @@ export const applications: Application[] = [
     defaultSize: { width: 860, height: 520 },
     minSize: { width: 560, height: 300 },
     allowsMultiple: true,
+    isListed: true,
+  },
+  {
+    id: "search",
+    title: "Busca",
+    icon: SearchIcon,
+    component: SearchApp,
+    defaultSize: { width: 640, height: 520 },
+    minSize: { width: 400, height: 280 },
+    allowsMultiple: false,
     isListed: true,
   },
   {
@@ -208,7 +220,7 @@ export const applications: Application[] = [
     help: {
       does: "Abre fotos, textos e tabelas.",
       when: "Em uma foto, use a roda do mouse para aproximar e arraste para olhar em volta. Em uma tabela, clique no título de uma coluna para ordenar.",
-      example: "um detalhe pequeno no fundo de uma foto pode importar.",
+      example: "em uma foto escura, use Luz para clarear, aproxime o detalhe e salve o recorte.",
     },
   },
   {

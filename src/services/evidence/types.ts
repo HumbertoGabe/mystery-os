@@ -2,6 +2,9 @@ import type { ToolId } from "../../case-engine/schemas.ts";
 
 export type Finding = { tool: ToolId; label: string; value: string };
 
+/** What the viewer showed. The image is a data address, so it goes along in backups and reports. */
+export type Crop = { label: string; image: string };
+
 export type EvidenceItem = {
   id: string;
   caseId: string;
@@ -13,6 +16,9 @@ export type EvidenceItem = {
   description: string;
   tags: string[];
   findings: Finding[];
+  crops?: Crop[];
+  /** Notes of the player. The files may be gone. */
+  noteIds?: string[];
   sequence: number;
   investigationMs: number;
 };
