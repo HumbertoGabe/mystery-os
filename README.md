@@ -3,7 +3,7 @@
 Personal, single-player digital forensics game that runs in a desktop browser.
 The specification is [`docs/Mystery_OS_Blueprint_v2.1.md`](docs/Mystery_OS_Blueprint_v2.1.md).
 
-**Status:** M6. The player passed the M5 gate, and E-mail, Mensagens and the inbox of the investigator are ready.
+**Status:** M7. The forensic tools are ready: hash, hexadecimal viewer, decoder and Terminal.
 
 ## Play
 

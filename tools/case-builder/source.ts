@@ -1,3 +1,5 @@
+import type { CodecStep } from "../../src/services/forensics/codecs.ts";
+import type { FileFormat } from "../../src/services/forensics/signatures.ts";
 import type {
   Briefing,
   Conversation,
@@ -80,6 +82,13 @@ export type Proof =
   /** `field` is the technical name, such as DateTimeOriginal. */
   | { check: "metadata"; field: string; value: string }
   | { check: "hashDiffers"; reference: string }
+  /** `format` is what the signature tool finds, such as "zip". */
+  | { check: "signature"; format: FileFormat }
+  /**
+   * What the decoder returns contains the text. Without `input`, it decodes the whole item. With
+   * it, only that excerpt, which must be written in the item. Write the bytes with `encodeSteps`.
+   */
+  | { check: "decodes"; steps: CodecStep[]; contains: string; input?: string }
   /** Only the blind playthrough can check it. */
   | { check: "visual"; note: string };
 

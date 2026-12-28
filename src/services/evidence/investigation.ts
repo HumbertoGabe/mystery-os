@@ -47,6 +47,8 @@ export interface Investigation {
   collectMessage(caseId: string, itemId: string): InvestigationResult<Collected>;
   /** Collects the item first if needed. */
   addFinding(fileId: string, finding: Finding): InvestigationResult<Collected>;
+  /** For what is not a file, such as a message, and was already collected. */
+  addFindingTo(evidenceId: string, finding: Finding): InvestigationResult<Collected>;
   removeFinding(evidenceId: string, index: number): Promise<void>;
   annotate(
     evidenceId: string,
@@ -257,6 +259,16 @@ export function createInvestigation(
     };
   }
 
+  async function saveFindingInside(evidence: EvidenceItem, finding: Finding): Promise<void> {
+    const isKnown = evidence.findings.some(
+      ({ tool, label, value }) =>
+        tool === finding.tool && label === finding.label && value === finding.value,
+    );
+    if (isKnown) return;
+    evidence.findings.push(finding);
+    await db.evidence.put(evidence);
+  }
+
   async function prepareCollect(fileId: string) {
     const file = await needFile(fileId);
     const identity = identify(file);
@@ -282,18 +294,21 @@ export function createInvestigation(
         const { identity, hash } = await prepareCollect(fileId);
         return transact("rw", async () => {
           const collected = await collectInside(identity, hash);
-          const { evidence } = collected;
-          const isKnown = evidence.findings.some(
-            ({ tool, label, value }) =>
-              tool === finding.tool && label === finding.label && value === finding.value,
-          );
-          if (!isKnown) {
-            evidence.findings.push(finding);
-            await db.evidence.put(evidence);
-          }
+          await saveFindingInside(collected.evidence, finding);
           return collected;
         });
       }),
+
+    addFindingTo: (evidenceId, finding) =>
+      attempt(() =>
+        transact("rw", async () => {
+          const evidence = await db.evidence.get(evidenceId);
+          if (!evidence) throw new InvestigationFailure("NOT_FOUND");
+          await needProgress(evidence.caseId);
+          await saveFindingInside(evidence, finding);
+          return { evidence, isNew: false, isModified: false };
+        }),
+      ),
 
     removeFinding: (evidenceId, index) =>
       change(evidenceId, async (evidence) => {

@@ -139,6 +139,17 @@ describe("collecting", () => {
     expect(await investigation.list(CASE)).toMatchObject([{ findings: [] }]);
   });
 
+  it("keeps findings on a message, but only while the case is open", async () => {
+    const { evidence } = ok(await investigation.collectMessage(CASE, "m-0001"));
+    const finding = { tool: "decoder" as const, label: "Base64", value: "Olá" };
+    ok(await investigation.addFindingTo(evidence.id, finding));
+    ok(await investigation.addFindingTo(evidence.id, finding));
+    expect(await investigation.list(CASE)).toMatchObject([{ findings: [finding] }]);
+    expect(await investigation.addFindingTo("none", finding)).toMatchObject({
+      error: { code: "NOT_FOUND" },
+    });
+  });
+
   it("never reuses the number of removed evidence", async () => {
     const { evidence } = ok(await investigation.collect(item("f-0002")));
     await reports.saveAnswer({

@@ -1,6 +1,6 @@
 # Troubleshooting
 
-**Updated at:** M6
+**Updated at:** M7
 
 ## "A porta 4190 já está em uso" (or 5190)
 
@@ -92,6 +92,8 @@ Each `failure:` line names the ID and the problem.
 | `cannot be reached` | Facts that depend on each other, or a device the player never receives |
 | `too little happens`, `too little variety`, `plain reading` | The case would be boring. See `CASE_DESIGN.md` |
 | `can never fire`, `can never be revealed` | The rule waits for something out of reach, or that only it gives |
+| `source N does not show in the file` with `decodes` | The steps are in decoding order, a key is wrong, or `input` is not written in the item. Use `encodeSteps` |
+| `can never fire` with `analyzed` | The rule waits for a message, and tools only open files |
 | `is never delivered` | No rule has `deliverToInbox` for the message |
 | `has an attachment on a device that never arrives` | The rule that delivers the message lacks `addDevice` |
 | `cannot be proven` | Fewer reachable accepted items than `minimumEvidence` |

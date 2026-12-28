@@ -3,7 +3,10 @@ import {
   CaseIcon,
   ChatIcon,
   EvidenceIcon,
+  DecoderIcon,
   FolderSearchIcon,
+  HashIcon,
+  HexIcon,
   ImageIcon,
   InfoIcon,
   LockIcon,
@@ -11,16 +14,21 @@ import {
   MetadataIcon,
   NoteIcon,
   ReportIcon,
+  TerminalIcon,
 } from "../shared/components/icons.tsx";
 import { CaseCenter } from "./cases/CaseCenter.tsx";
+import { Decoder } from "./decoder/Decoder.tsx";
 import { Evidence } from "./evidence/Evidence.tsx";
 import { Explorer } from "./explorer/Explorer.tsx";
+import { HashCalculator } from "./hash/HashCalculator.tsx";
+import { HexViewer } from "./hex/HexViewer.tsx";
 import { MailApp } from "./mail/MailApp.tsx";
 import { MessagesApp } from "./messages/MessagesApp.tsx";
 import { Metadata } from "./metadata/Metadata.tsx";
 import { Notepad } from "./notepad/Notepad.tsx";
 import { Properties } from "./properties/Properties.tsx";
 import { Report } from "./report/Report.tsx";
+import { TerminalApp } from "./terminal/TerminalApp.tsx";
 import { Vault } from "./vault/Vault.tsx";
 import { Viewer, viewerExtensions } from "./viewer/Viewer.tsx";
 
@@ -96,6 +104,49 @@ export const applications: Application[] = [
     allowsMultiple: true,
     isListed: true,
     opens: ["cofre"],
+  },
+  {
+    id: "hash",
+    title: "Calculadora de hash",
+    icon: HashIcon,
+    component: HashCalculator,
+    defaultSize: { width: 620, height: 340 },
+    minSize: { width: 460, height: 280 },
+    allowsMultiple: true,
+    isListed: true,
+    opens: [],
+  },
+  {
+    id: "hex",
+    title: "Visualizador hexadecimal",
+    icon: HexIcon,
+    component: HexViewer,
+    defaultSize: { width: 820, height: 540 },
+    minSize: { width: 700, height: 300 },
+    allowsMultiple: true,
+    isListed: true,
+    opens: [],
+  },
+  {
+    id: "decoder",
+    title: "Decodificador",
+    icon: DecoderIcon,
+    component: Decoder,
+    defaultSize: { width: 780, height: 540 },
+    minSize: { width: 560, height: 360 },
+    allowsMultiple: true,
+    isListed: true,
+    opens: [],
+  },
+  {
+    id: "terminal",
+    title: "Terminal",
+    icon: TerminalIcon,
+    component: TerminalApp,
+    defaultSize: { width: 780, height: 460 },
+    minSize: { width: 420, height: 240 },
+    allowsMultiple: true,
+    isListed: true,
   },
   {
     id: applicationIds.report,

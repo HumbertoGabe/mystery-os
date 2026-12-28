@@ -1,5 +1,6 @@
 import { createInvestigationClock } from "../services/clock/investigation-clock.ts";
 import { createInvestigation } from "../services/evidence/investigation.ts";
+import { createTerminal } from "../services/terminal/terminal.ts";
 import { database, vfs } from "../services/vfs/workspace.ts";
 import { createCases } from "./cases.ts";
 import { createCommunications } from "./communications.ts";
@@ -31,3 +32,6 @@ export function startInvestigationClock(onError: (error: unknown) => void): void
   });
   setInterval(save, SAVE_INTERVAL_MS);
 }
+
+/** Each window has its own folder and history. */
+export const newTerminal = () => createTerminal({ vfs, investigation });

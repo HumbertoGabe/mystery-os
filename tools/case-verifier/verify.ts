@@ -10,7 +10,10 @@ import {
 import { derivedItemId, sha256 } from "../../src/services/crypto/hash.ts";
 import { openLock, readLock } from "../../src/services/crypto/locks.ts";
 import { extractZip } from "../../src/services/forensics/archives.ts";
+import { decodeSteps } from "../../src/services/forensics/codecs.ts";
 import { readMetadata } from "../../src/services/forensics/metadata.ts";
+import { identify } from "../../src/services/forensics/signatures.ts";
+import { findStrings } from "../../src/services/forensics/strings.ts";
 import { decodeText } from "../../src/shared/text.ts";
 import { resolveItem } from "../case-builder/seal.ts";
 import type {
@@ -143,15 +146,30 @@ async function collectItems(opened: CasePackage, locks: DeclaredLock[], failures
   return { items, openedLocks };
 }
 
+/** Text files are read. In any other file, only the strings tool shows text. */
+function showsText(bytes: Uint8Array, text: string): boolean {
+  if (text === "") return false;
+  if (!bytes.includes(0)) return decodeText(bytes).includes(text);
+  return findStrings(bytes).some((found) => found.text.includes(text));
+}
+
 /** True when the tool shows the clue. Visual clues are counted elsewhere. */
 async function passes(proof: Exclude<Proof, { check: "visual" }>, bytes: Uint8Array) {
   switch (proof.check) {
     case "textContains":
-      return proof.value !== "" && decodeText(bytes).includes(proof.value);
+      return showsText(bytes, proof.value);
     case "metadata":
       return (await readMetadata(bytes)).some(
         ({ name, value }) => name === proof.field && value === proof.value,
       );
+    case "signature":
+      return identify(bytes)?.format === proof.format;
+    case "decodes": {
+      const { steps, contains, input } = proof;
+      if (steps.length === 0 || (input !== undefined && !showsText(bytes, input))) return false;
+      const decoded = decodeSteps(input === undefined ? bytes : new TextEncoder().encode(input), steps);
+      return decoded.ok && showsText(decoded.value, contains);
+    }
     case "hashDiffers":
       return /^[0-9a-f]{64}$/.test(proof.reference) && (await sha256(bytes)) !== proof.reference;
   }
@@ -173,8 +191,8 @@ function reach(
   const deeds = {
     opened: has,
     evidenceSaved: has,
-    // The other tools arrive in M7.
-    analyzed: (id: string, tool: string) => tool === "metadata" && has(id),
+    // Every tool opens any file, and none opens a message.
+    analyzed: (id: string) => has(id) && items.get(id)?.kind === "file",
     unlocked: (lockId: string) => [...reachedItems].some((id) => items.get(id)?.lock?.id === lockId),
   };
   const progress = () => reachedItems.size + reachedFacts.size + state.firedRuleIds.length;
@@ -216,6 +234,7 @@ function waysToFind(item: Item, proof: Proof, isOnInitialDevice: boolean): strin
   if (!isOnInitialDevice) ways.push("later arrival");
   if (proof.check === "visual") ways.push("image");
   else if (proof.check !== "textContains") ways.push(proof.check);
+  else if (item.kind === "file" && item.bytes.includes(0)) ways.push("strings");
   else if (/\.[ct]sv$/i.test(item.name)) ways.push("table");
   return ways.length > 0 ? ways : ["reading"];
 }

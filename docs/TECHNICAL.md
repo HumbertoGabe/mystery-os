@@ -3,7 +3,7 @@
 Describes what exists today. The full design is in
 [`Mystery_OS_Blueprint_v2.1.md`](Mystery_OS_Blueprint_v2.1.md).
 
-**Updated at:** M6
+**Updated at:** M7
 
 ## Layout
 
@@ -156,7 +156,11 @@ imported by address, such as `file:///C:/.../misterio/tools/case-builder/exif.ts
 questions, endings in every combination and version, passwords or answers in the manifest, rules, and
 the variety and reactions that `docs/CASE_DESIGN.md` asks for. It plays the rules with the game's own
 `fireRules`, so devices, questions and messages that arrive later are covered. Hints are not checked yet.
-Clues that need the tools of M7 (signatures and decoders) cannot be declared yet.
+
+`textContains` reads text files. In a file with zero bytes it uses the strings tool, as the player must.
+`decodes` runs the decoder on the whole item or, with `input`, on an excerpt that is written in it.
+`encodeSteps` in `src/services/forensics/codecs.ts` writes what those steps turn back. A rule that waits for
+`analyzed` needs a file: no tool opens a message.
 
 **E-mail and conversations.** They are records of a device, not files. The rules that the schema does not
 show:
@@ -192,6 +196,31 @@ lists it, and `CaseNotices` shows only what arrives while the game is open. A cl
 `createCommunications` in `src/case-engine/communications.ts` reads the open case and leaves out devices
 that did not arrive. A thread shows only one folder and names the others, so that a message in the trash is
 found but not handed over. Attachments open through `openEntry`, like any file.
+
+## Forensic tools
+
+The services are in `src/services/forensics/`, and `src/services/terminal/` interprets the commands with them.
+The interface only shows the results, so the Terminal and the windows cannot disagree.
+
+| Tool | Service | Recorded as |
+|---|---|---|
+| Calculadora de hash, `sha256sum` | `crypto/hash.ts` | `hash` |
+| Visualizador hexadecimal, `xxd` | `hex.ts` | `hex` |
+| Type line of the hex viewer, `file` | `signatures.ts` | `signature` |
+| "Textos" in the hex viewer, `strings` | `strings.ts` | `strings` |
+| Metadados, `exif` | `metadata.ts` | `metadata` |
+| Decodificador, `base64 -d` | `codecs.ts` | `decoder` |
+
+- The hex viewer shows the type at once, so opening it records `hex` and `signature`.
+- `cat`, and `grep` when it shows lines, count as opening the file.
+- The Decodificador records the file only if the input is the file or an excerpt of it. For a text that came from
+  a message, the player chooses the evidence that receives the finding.
+- `HexGrid` draws only the visible rows. Its scroll bar is a separate element with a limited height, because
+  browsers cannot draw an element as tall as a 20 MB file needs.
+- Caesar and Vigenère move only A to Z. Accented letters and the rest stay, and do not use up the key.
+- The Terminal never evaluates code. `xxd` stops at 256 KB and the window shows 200,000 characters per
+  command; `>` saves everything.
+- The folder and the history of a Terminal window are lost when it closes or the page reloads.
 
 ## Decisions
 

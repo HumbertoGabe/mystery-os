@@ -1,6 +1,7 @@
 import { reportVfsError } from "../../desktop/report-error.ts";
 import { useDesktop } from "../../desktop/store.ts";
 import { freeName } from "../../services/vfs/names.ts";
+import type { VirtualFile } from "../../services/vfs/types.ts";
 import { vfs } from "../../services/vfs/workspace.ts";
 import { WORKSTATION } from "../../storage/database.ts";
 
@@ -13,18 +14,22 @@ const pending = new Map<string, Pending>();
 /** The last save of each window, resolving to the file it used. */
 const running = new Map<string, Promise<string | undefined>>();
 
-async function createNote(windowId: string, data: Uint8Array): Promise<string | undefined> {
+/** In Documentos. Null when it could not be saved, which the player is told. */
+export async function createNote(data: Uint8Array): Promise<VirtualFile | null> {
   const directoryId = WORKSTATION.documentsId;
   const siblings = await vfs.list(directoryId);
   const taken = new Set(siblings.ok ? siblings.value.map(({ name }) => name) : []);
   const created = await vfs.createFile(directoryId, freeName(NEW_NOTE_NAME, taken), data);
-  if (!created.ok) {
-    reportVfsError(created.error);
-    return undefined;
-  }
-  const { id, name } = created.value;
-  useDesktop.getState().setDetails(windowId, { title: name, params: { fileId: id } });
-  return id;
+  if (created.ok) return created.value;
+  reportVfsError(created.error);
+  return null;
+}
+
+async function createNoteFor(windowId: string, data: Uint8Array): Promise<string | undefined> {
+  const note = await createNote(data);
+  if (!note) return undefined;
+  useDesktop.getState().setDetails(windowId, { title: note.name, params: { fileId: note.id } });
+  return note.id;
 }
 
 async function save(windowId: string, { text, fileId }: Pending): Promise<string | undefined> {
@@ -32,11 +37,11 @@ async function save(windowId: string, { text, fileId }: Pending): Promise<string
   const previousId = await running.get(windowId);
   const targetId = fileId ?? previousId;
   const data = new TextEncoder().encode(text);
-  if (targetId === undefined) return createNote(windowId, data);
+  if (targetId === undefined) return createNoteFor(windowId, data);
   const written = await vfs.write(targetId, data);
   if (written.ok) return targetId;
   // The file was deleted while it was open here: keep the text in a new one.
-  if (written.error.code === "NOT_FOUND") return createNote(windowId, data);
+  if (written.error.code === "NOT_FOUND") return createNoteFor(windowId, data);
   reportVfsError(written.error);
   return targetId;
 }

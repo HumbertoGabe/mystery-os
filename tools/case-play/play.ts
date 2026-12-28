@@ -6,7 +6,9 @@ import type { StoredAnswer, VisibleQuestion } from "../../src/case-engine/report
 import { createReports } from "../../src/case-engine/reports.ts";
 import type { Answer } from "../../src/services/crypto/canonical.ts";
 import { createInvestigation } from "../../src/services/evidence/investigation.ts";
+import { codecs, decodeSteps, type CodecStep } from "../../src/services/forensics/codecs.ts";
 import { readMetadata } from "../../src/services/forensics/metadata.ts";
+import { createTerminal } from "../../src/services/terminal/terminal.ts";
 import type { Result, VirtualEntry, VirtualFile } from "../../src/services/vfs/types.ts";
 import { createVfs } from "../../src/services/vfs/vfs.ts";
 import { investigationErrorMessages } from "../../src/shared/errors.ts";
@@ -24,6 +26,8 @@ const HELP = `Commands:
   extract <file>                extract a ZIP, whatever its name
   unlock <file> <password>      open a protected file
   passwords                     passwords that worked
+  terminal <line>               run one line in the Terminal, such as terminal "xxd -l 32 a.jpg"
+  decode <text> <step>...       decode a text. Steps: base64, hex, xor:key, caesar:3, vigenere:word
   mail                          list the e-mails, numbered
   mail <number>                 read an e-mail
   chats                         list the conversations, numbered
@@ -68,6 +72,8 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
   const investigation = createInvestigation(db, vfs, clock);
   const reports = createReports(db, clock);
   const communications = createCommunications(db);
+
+  const terminal = createTerminal({ vfs, investigation });
 
   const imported = await cases.importPackage(packed);
   if (!imported.ok) throw new Error(`${imported.error.code} ${imported.error.detail}`);
@@ -256,6 +262,27 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
 
     passwords: async () =>
       reply((await investigation.passwords(caseId)).join("\n") || "Nenhuma senha."),
+
+    terminal: async (args) => {
+      const { output } = await terminal.run(args.join(" "));
+      return changed([output, `${terminal.cwd()} $`].filter((line) => line !== "").join("\n"));
+    },
+
+    decode: ([text, ...parts]) => {
+      const steps = parts.map((part): CodecStep => {
+        const cut = part.indexOf(":");
+        const name = cut === -1 ? part : part.slice(0, cut);
+        const codec = codecs.find((one) => one === name) ?? usage();
+        return cut === -1 ? { codec } : { codec, key: part.slice(cut + 1) };
+      });
+      if (text === undefined || steps.length === 0) return usage();
+      const decoded = decodeSteps(new TextEncoder().encode(text), steps);
+      if (!decoded.ok) {
+        const { code, step } = decoded.error;
+        return Promise.resolve(reply(`Step ${String(step + 1)}: ${code}`));
+      }
+      return Promise.resolve(reply(decodeText(decoded.value)));
+    },
 
     mail: async ([position]) => {
       const list = await mails();

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import source from "../../fixtures/smoke-case/source.ts";
 import { buildCase } from "../case-builder/build.ts";
-import type { CaseSource, SourceContent, SourceNode } from "../case-builder/source.ts";
+import { encodeSteps, type CodecStep } from "../../src/services/forensics/codecs.ts";
+import type { CaseSource, Proof, SourceContent, SourceNode } from "../case-builder/source.ts";
 import { formatSummary, verifyCase } from "./verify.ts";
 
 const options = { kdfIterations: 1 };
@@ -35,6 +36,68 @@ function fileOf(copy: CaseSource, id: string): Extract<SourceNode, { content: So
   if (!("content" in node)) throw new Error("not a file");
   return node;
 }
+
+/** Replaces the first fact with one that needs a tool. */
+function withProof(proof: Proof, item: string, content?: Uint8Array | string): CaseSource {
+  return change((copy) => {
+    if (content !== undefined) fileOf(copy, item).content = content;
+    required(copy.facts[0]).sources = [{ item, needsFacts: [], proof }];
+  });
+}
+
+const encoded: CodecStep[] = [{ codec: "base64" }, { codec: "vigenere", key: "LIMA" }];
+const secret = new TextDecoder().decode(encodeSteps(new TextEncoder().encode("Doca 7"), encoded));
+const binary = new Uint8Array([0, 1, 2, ...new TextEncoder().encode("dono: João"), 0]);
+
+describe("proofs of the forensic tools", () => {
+  it.each<[string, CaseSource]>([
+    ["a disguised file", withProof({ check: "signature", format: "zip" }, "f-0007")],
+    [
+      "a file decoded whole",
+      withProof({ check: "decodes", steps: encoded, contains: "Doca 7" }, "f-0002", secret),
+    ],
+    [
+      "an excerpt of a file",
+      withProof(
+        { check: "decodes", steps: encoded, contains: "Doca", input: secret },
+        "f-0002",
+        `Veja isto: ${secret}`,
+      ),
+    ],
+    ["text inside bytes", withProof({ check: "textContains", value: "João" }, "f-0002", binary)],
+  ])("accepts %s", async (_, declared) => {
+    const { failures } = await verify(declared);
+    expect(failures.filter((failure) => failure.startsWith("k-0001"))).toEqual([]);
+  });
+
+  it.each<[string, CaseSource]>([
+    ["another signature", withProof({ check: "signature", format: "pdf" }, "f-0007")],
+    [
+      "a wrong key",
+      withProof(
+        { check: "decodes", steps: [{ codec: "caesar", key: "1" }], contains: "Doca" },
+        "f-0002",
+        secret,
+      ),
+    ],
+    [
+      "an excerpt that is not in the file",
+      withProof({ check: "decodes", steps: encoded, contains: "Doca", input: secret }, "f-0002"),
+    ],
+    ["nothing to decode", withProof({ check: "decodes", steps: [], contains: "teste" }, "f-0002")],
+  ])("refuses %s", async (_, declared) => {
+    expect((await verify(declared)).failures).toContain(
+      "k-0001 source 1 does not show in the file",
+    );
+  });
+
+  it("refuses a rule that waits for the analysis of a message", async () => {
+    const declared = change((copy) => {
+      required(copy.rules[0]).when = { type: "analyzed", targetId: "m-0001", tool: "decoder" };
+    });
+    expect((await verify(declared)).failures).toContain("r-0001 can never fire");
+  });
+});
 
 describe("verifyCase", () => {
   it("passes the fixture and summarizes it without content", async () => {

@@ -30,6 +30,8 @@ number instead of a person, find another case.
   report about the same people, and an e-mail in the trash asks why it was thrown away.
 - Give documents different voices and shapes: a receipt, a torn note, a chat export, a floor plan, a
   list of calls. Avoid several reports in the same tone.
+- Codes must be short and leave a trace of how to open them: a key said in a chat, a habit of the author.
+  A code without a clue is a wall, not a puzzle. Write them with `encodeSteps` and prove them with `decodes`.
 - Let the player combine two sources to find something out. Do not write the conclusion in a file.
 - Files that serve nothing must be few and quick to dismiss.
 
@@ -81,7 +83,8 @@ rules: [
 ],
 ```
 
-Conditions: `opened`, `analyzed` (only the `metadata` tool today), `unlocked`, `evidenceSaved`, `flag`,
+Conditions: `opened`, `analyzed` (with `hash`, `hex`, `signature`, `strings`,
+`metadata` or `decoder`), `unlocked`, `evidenceSaved`, `flag`,
 `all` and `any`. A device given by a rule has `isInitial: false`, and a question has
 `startsHidden: true`. New devices and questions announce themselves. `deliverToInbox` brings an e-mail to
 the investigator: a client who insists, a colleague with a result, a threat. See "E-mail and conversations"

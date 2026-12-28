@@ -43,10 +43,17 @@ export async function saveMessage(caseId: string, itemId: string): Promise<void>
   announce(await settle(investigation.collectMessage(caseId, itemId)));
 }
 
+function announceFinding(collected: Collected | null): void {
+  if (collected) notify("Achado salvo", `${nameOf(collected)}: ${collected.evidence.title}`);
+}
+
 export async function saveFinding(fileId: string, finding: Finding): Promise<void> {
-  const collected = await settle(investigation.addFinding(fileId, finding));
-  if (!collected) return;
-  notify("Achado salvo", `${nameOf(collected)}: ${collected.evidence.title}`);
+  announceFinding(await settle(investigation.addFinding(fileId, finding)));
+}
+
+/** On something already collected, such as a message. */
+export async function saveFindingTo(evidenceId: string, finding: Finding): Promise<void> {
+  announceFinding(await settle(investigation.addFindingTo(evidenceId, finding)));
 }
 
 export async function extractArchive(file: VirtualEntry): Promise<void> {
