@@ -2,11 +2,13 @@ import { notify } from "../../desktop/notifications.tsx";
 import { packageLimits } from "../../case-engine/package.ts";
 import type { CaseErrorCode } from "../../case-engine/cases.ts";
 import { cases } from "../../case-engine/workspace.ts";
+import { logError } from "../../services/diagnostics/errors.ts";
 import { caseErrorMessages } from "../../shared/errors.ts";
 
 function report(code: CaseErrorCode, detail: string): void {
   // IDs and field paths only, never titles or content.
   console.warn("case import", code, detail);
+  logError(code, detail);
   const { title, body } = caseErrorMessages[code];
   notify(title, body);
 }

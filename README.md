@@ -3,9 +3,11 @@
 Personal, single-player digital forensics game that runs in a desktop browser.
 The specification is [`docs/Mystery_OS_Blueprint_v2.1.md`](docs/Mystery_OS_Blueprint_v2.1.md).
 
-**Status:** M7. The forensic tools are ready: hash, hexadecimal viewer, decoder and Terminal.
+**Status:** M8. The platform is complete for Phase 1; the full case of M9 comes next.
 
 ## Play
+
+The player's guide, in Portuguese, is [`docs/GUIA_DO_USUARIO.md`](docs/GUIA_DO_USUARIO.md).
 
 Double-click `Jogar Mystery OS.cmd`. It installs dependencies on first use, builds the game,
 starts it and opens the browser. Keep its window open while playing.

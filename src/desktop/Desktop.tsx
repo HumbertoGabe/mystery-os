@@ -1,9 +1,10 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CaseNotices } from "./CaseNotices.tsx";
 import { ContextMenu, openContextMenu } from "./ContextMenu.tsx";
 import { DesktopIcons } from "./DesktopIcons.tsx";
 import { Menu } from "./Menu.tsx";
 import { Notifications } from "./notifications.tsx";
+import { listenToShortcuts } from "./shortcuts.ts";
 import { isAnyWindowVisible, TASKBAR_HEIGHT, useDesktop } from "./store.ts";
 import { Taskbar } from "./Taskbar.tsx";
 import { Wallpaper } from "./Wallpaper.tsx";
@@ -28,6 +29,14 @@ export function Desktop() {
   const closeStart = useCallback(() => {
     setIsStartOpen(false);
   }, []);
+
+  useEffect(
+    () =>
+      listenToShortcuts(() => {
+        setIsStartOpen((current) => !current);
+      }),
+    [],
+  );
 
   return (
     <div

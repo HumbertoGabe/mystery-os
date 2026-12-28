@@ -1,3 +1,5 @@
+import { usePreferences } from "./preferences.ts";
+
 const CENTER = { x: 1130, y: 380 };
 const RING_COUNT = 34;
 const RING_GAP = 30;
@@ -20,6 +22,20 @@ function ring(index: number): string {
 const rings = Array.from({ length: RING_COUNT }, (_, index) => ring(index)).join("");
 
 export function Wallpaper() {
+  const wallpaper = usePreferences((state) => state.wallpaper);
+  if (wallpaper === "plain") return null;
+  if (wallpaper === "grid") {
+    const line = "var(--color-surface) 1px, transparent 1px";
+    return (
+      <div
+        className="absolute inset-0"
+        style={{
+          backgroundImage: `linear-gradient(${line}), linear-gradient(90deg, ${line})`,
+          backgroundSize: "48px 48px",
+        }}
+      />
+    );
+  }
   return (
     <svg
       viewBox="0 0 1600 900"

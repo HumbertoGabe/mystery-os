@@ -10,7 +10,7 @@ export type Deeds = {
   evidenceSaved(itemId: string): boolean;
 };
 
-function holds(condition: Condition, flags: RuleState["flags"], deeds: Deeds): boolean {
+export function holds(condition: Condition, flags: RuleState["flags"], deeds: Deeds): boolean {
   switch (condition.type) {
     case "opened":
       return deeds.opened(condition.targetId);

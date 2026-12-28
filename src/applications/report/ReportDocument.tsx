@@ -10,6 +10,8 @@ const results: Record<QuestionResult, { label: string; style: string }> = {
   unconfirmed: { label: "Não confirmado", style: "text-danger" },
 };
 
+const difficultyLabels = { relaxed: "Relaxado", normal: "Normal", realistic: "Realista" };
+
 export function ReportDocument({ report }: { report: ClosedReport }) {
   const { ending, questions, hiddenQuestions, method } = report;
   return (
@@ -23,6 +25,13 @@ export function ReportDocument({ report }: { report: ClosedReport }) {
           <br />
           Entregue em {formatDateTime(report.submittedAt)}, com{" "}
           {formatInvestigationTime(report.investigationMs)} de investigação
+          {report.hintsUsed !== undefined && (
+            <>
+              <br />
+              Dicas usadas: {report.hintsUsed}
+              {report.difficulty && ` (modo ${difficultyLabels[report.difficulty]})`}
+            </>
+          )}
         </p>
       </header>
 

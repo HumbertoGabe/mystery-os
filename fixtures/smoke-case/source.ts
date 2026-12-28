@@ -1,15 +1,23 @@
 import { fromBase64 } from "../../src/services/crypto/bytes.ts";
+import { encodeSteps, type CodecStep } from "../../src/services/forensics/codecs.ts";
 import { withMetadata } from "../../tools/case-builder/exif.ts";
-import type { CaseSource } from "../../tools/case-builder/source.ts";
+import { resolveItem } from "../../tools/case-builder/seal.ts";
+import type { CaseSource, SourceItem } from "../../tools/case-builder/source.ts";
 import { photo } from "./photo.ts";
 
 const TIME = "2026-03-02T12:00:00Z";
+const note: SourceItem = { extractedFrom: "f-0007", path: "leia.txt" };
+const secret: SourceItem = {
+  decryptedFrom: { extractedFrom: "f-0007", path: "interno/segredo.cofre" },
+};
+const steps: CodecStep[] = [{ codec: "base64" }];
+const encoded = new TextDecoder().decode(encodeSteps(new TextEncoder().encode("Águia 7"), steps));
 
 /** Public technical data with no story. Everything here, including answers, may be read. */
 const source: CaseSource = {
   manifest: {
     id: "smoke-case",
-    version: "1.3.0",
+    version: "1.4.0",
     title: "Caso de teste",
     summary: "Dados técnicos para testar a plataforma. Não tem história.",
     estimatedMinutes: 5,
@@ -78,7 +86,7 @@ const source: CaseSource = {
               name: ".oculto.txt",
               isHidden: true,
               modifiedAt: "2026-03-01T03:15:00Z",
-              content: "Arquivo oculto.\n",
+              content: `Arquivo oculto. Texto codificado: ${encoded}\n`,
             },
           ],
         },
@@ -184,7 +192,62 @@ const source: CaseSource = {
       ],
     },
   ],
-  hints: [],
+  hints: [
+    {
+      factId: "k-0001",
+      questionId: "q-0001",
+      order: 1,
+      needsFacts: [],
+      reachedWhen: { type: "opened", targetId: "f-0002" },
+      texts: ["Olhe a pasta Documentos.", "Abra leia-me.txt.", "É a opção B."],
+    },
+    {
+      factId: "k-0002",
+      questionId: "q-0002",
+      order: 2,
+      needsFacts: [],
+      reachedWhen: {
+        type: "any",
+        of: [
+          { type: "opened", targetId: await resolveItem(note) },
+          { type: "unlocked", lockId: "lock-0001" },
+        ],
+      },
+      texts: [
+        "Uma das imagens não é uma imagem.",
+        "Extraia imagem.jpg e leia o que sair.",
+        "A senha é Águia 7.",
+      ],
+    },
+    {
+      factId: "k-0003",
+      questionId: "q-0002",
+      order: 3,
+      needsFacts: ["k-0002"],
+      reachedWhen: { type: "opened", targetId: await resolveItem(secret) },
+      texts: [
+        "O arquivo protegido saiu da mesma imagem.",
+        "Abra segredo.cofre no Cofre.",
+        "O código é AB-1234.",
+      ],
+    },
+    {
+      factId: "k-0004",
+      questionId: "q-0003",
+      order: 4,
+      needsFacts: [],
+      reachedWhen: { type: "analyzed", targetId: "f-0006", tool: "metadata" },
+      texts: ["Olhe foto.jpg.", "Use Metadados.", "Foi em 27/02/2026, às 22:41."],
+    },
+    {
+      factId: "k-0005",
+      questionId: "q-0004",
+      order: 5,
+      needsFacts: [],
+      reachedWhen: { type: "opened", targetId: "f-0101" },
+      texts: ["Olhe o pen drive.", "Abra etiqueta.txt.", "Está escrito PD-55."],
+    },
+  ],
   facts: [
     {
       id: "k-0001",
@@ -203,9 +266,14 @@ const source: CaseSource = {
       requiredFor: ["q-0002"],
       sources: [
         {
-          item: { extractedFrom: "f-0007", path: "leia.txt" },
+          item: note,
           needsFacts: [],
           proof: { check: "textContains", value: "Águia 7" },
+        },
+        {
+          item: "f-0005",
+          needsFacts: [],
+          proof: { check: "decodes", steps, input: encoded, contains: "Águia 7" },
         },
       ],
     },
@@ -214,7 +282,7 @@ const source: CaseSource = {
       requiredFor: ["q-0002"],
       sources: [
         {
-          item: { decryptedFrom: { extractedFrom: "f-0007", path: "interno/segredo.cofre" } },
+          item: secret,
           needsFacts: ["k-0002"],
           proof: { check: "textContains", value: "AB-1234" },
         },
@@ -262,9 +330,7 @@ const source: CaseSource = {
       text: "Qual é o código do arquivo protegido?",
       type: "code",
       accepted: ["AB-1234", "1234"],
-      acceptedEvidence: [
-        { decryptedFrom: { extractedFrom: "f-0007", path: "interno/segredo.cofre" } },
-      ],
+      acceptedEvidence: [secret],
       minimumEvidence: 1,
     },
     {

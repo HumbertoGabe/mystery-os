@@ -1,5 +1,6 @@
 import Dexie, { type Table, type Transaction } from "dexie";
 import type { CaseContent, Manifest } from "../case-engine/schemas.ts";
+import type { GivenHint } from "../case-engine/hints.ts";
 import type { ClosedReport, StoredAnswer } from "../case-engine/report-types.ts";
 import type {
   DerivedItem,
@@ -47,6 +48,8 @@ export type CaseProgress = {
   notices: Notice[];
   /** Messages delivered to the investigator, oldest first. */
   inboxIds: string[];
+  /** Oldest first. */
+  hintsGiven: GivenHint[];
 };
 
 export type Notice = { title: string; body: string };
@@ -68,13 +71,17 @@ const reactionsOfVersion4 = {
 
 const inboxOfVersion5 = { inboxIds: [] } satisfies Partial<CaseProgress>;
 
+const hintsOfVersion6 = { hintsGiven: [] } satisfies Partial<CaseProgress>;
+
 export const newProgress = {
   ...countersOfVersion3,
   ...reactionsOfVersion4,
   ...inboxOfVersion5,
+  ...hintsOfVersion6,
 };
 
-export type Setting = { key: "activeCaseId"; value: string };
+/** `preferences` is JSON. */
+export type Setting = { key: "activeCaseId" | "preferences"; value: string };
 
 export type MysteryDatabase = Dexie & {
   volumes: Table<Volume, string>;
@@ -175,6 +182,11 @@ export function openDatabase(name = "mystery-os"): MysteryDatabase {
     .stores({})
     .upgrade(async (transaction) => {
       await transaction.table("progress").toCollection().modify(inboxOfVersion5);
+    });
+  db.version(6)
+    .stores({})
+    .upgrade(async (transaction) => {
+      await transaction.table("progress").toCollection().modify(hintsOfVersion6);
     });
   db.on("populate", () => {
     createWorkstation(db);

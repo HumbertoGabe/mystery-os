@@ -2,7 +2,7 @@
 
 Installed versions. `package-lock.json` is authoritative. Requires Node.js 22.18 or newer.
 
-**Updated at:** M7
+**Updated at:** M8
 
 ## Runtime
 
@@ -14,8 +14,8 @@ Installed versions. `package-lock.json` is authoritative. Requires Node.js 22.18
 | exifr | 7.1.3 | Reads embedded image metadata |
 | zustand | 5.1.1 | Window, context menu and notification state |
 | dexie | 4.4.7 | IndexedDB access and live queries |
-| fflate | 0.8.4 | Reads and writes ZIP files |
-| zod | 4.6.7 | Validates case packages and the saved desktop session |
+| fflate | 0.8.4 | Reads and writes ZIP files, including backups |
+| zod | 4.6.7 | Validates case packages, backups, preferences and the saved desktop session |
 
 ## Development
 

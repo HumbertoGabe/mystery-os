@@ -48,7 +48,7 @@ function Rows({ title, rows, fileId }: { title: string; rows: Row[]; fileId: str
                 <span className="block font-mono text-xs opacity-75">{technicalName}</span>
               )}
             </span>
-            <span className="min-w-0 flex-1 font-mono text-[13px] wrap-anywhere select-text">
+            <span className="min-w-0 flex-1 font-mono text-[0.8125rem] wrap-anywhere select-text">
               {value}
             </span>
             <Button

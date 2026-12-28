@@ -115,3 +115,16 @@ export const HashIcon = icon(<path d="M9.5 4 7.5 20M16.5 4l-2 16M4.5 9h15.5M4 15
 export const HexIcon = icon(<path d="M12 3.5 19.5 8v8L12 20.5 4.5 16V8zM9 9.5v5M9 12h6M15 9.5v5" />);
 export const DecoderIcon = icon(<path d="M4 7h9M10 4l3 3-3 3M20 17h-9M14 14l-3 3 3 3M17 7h3M4 17h3" />);
 export const TerminalIcon = icon(<path d="M3.5 5h17v14h-17zM7 9.5l3 2.5-3 2.5M12.5 15H17" />);
+export const SettingsIcon = icon(
+  <>
+    <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+    <circle cx="15" cy="7" r="2" />
+    <circle cx="9" cy="17" r="2" />
+  </>,
+);
+export const HelpIcon = icon(
+  <>
+    <path d="M9 9.2a3 3 0 1 1 4.4 2.7c-.9.5-1.4 1.1-1.4 2.1" />
+    <path d="M12 17.5v.1" />
+  </>,
+);

@@ -83,7 +83,7 @@ function Details(props: { item: EvidenceItem; isClosed: boolean; onRemove: () =>
           {item.findings.map(({ tool, label, value }, index) => (
             <li key={`${tool}:${label}:${value}`} className="flex items-center gap-2">
               <span className="min-w-0 flex-1 wrap-anywhere select-text">
-                {label}: <span className="font-mono text-[13px]">{value}</span>
+                {label}: <span className="font-mono text-[0.8125rem]">{value}</span>
                 <span className="text-text-secondary"> ({toolLabels[tool]})</span>
               </span>
               {!isClosed && (

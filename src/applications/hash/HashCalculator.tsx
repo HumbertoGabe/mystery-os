@@ -52,7 +52,7 @@ function FileHash({ file, bytes }: { file: VirtualFile; bytes: Uint8Array }) {
       <div>
         <p className="mb-1 text-text-secondary">SHA-256</p>
         <p className="flex items-center gap-3">
-          <output className="min-w-0 flex-1 font-mono text-[13px] leading-6 wrap-anywhere select-text">
+          <output className="min-w-0 flex-1 font-mono text-[0.8125rem] leading-6 wrap-anywhere select-text">
             {hash ?? "Calculando…"}
           </output>
           <Button

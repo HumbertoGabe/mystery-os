@@ -100,7 +100,7 @@ function Passwords({ caseId, onUse }: { caseId: string; onUse: (text: string) =>
               onClick={() => {
                 onUse(password);
               }}
-              className="min-w-0 flex-1 truncate rounded px-2 py-1 text-left font-mono text-[13px] hover:bg-elevated"
+              className="min-w-0 flex-1 truncate rounded px-2 py-1 text-left font-mono text-[0.8125rem] hover:bg-elevated"
             >
               {password}
             </button>

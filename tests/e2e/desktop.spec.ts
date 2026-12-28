@@ -70,7 +70,7 @@ test("start menu works with the keyboard and closes outside", async ({ page }) =
   await start.press("Enter");
   await expect(page.getByRole("menuitem", { name: "Central de casos" })).toBeFocused();
   await page.keyboard.press("End");
-  await expect(page.getByRole("menuitem", { name: TEXT_APP })).toBeFocused();
+  await expect(page.getByRole("menuitem", { name: "Configurações" })).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(page.getByRole("menuitem", { name: "Central de casos" })).toBeFocused();
   await page.keyboard.press("Escape");

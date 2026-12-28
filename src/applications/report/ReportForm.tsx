@@ -1,7 +1,8 @@
 import { useState } from "react";
+import type { QuestionHints } from "../../case-engine/hints.ts";
 import type { StoredAnswer } from "../../case-engine/report-types.ts";
 import type { ReportDraft } from "../../case-engine/reports.ts";
-import { reports } from "../../case-engine/workspace.ts";
+import { hints as hintService, reports } from "../../case-engine/workspace.ts";
 import { reportStorageFailure } from "../../desktop/report-error.ts";
 import type { EvidenceItem } from "../../services/evidence/types.ts";
 import { ConfirmDialog } from "../../shared/components/ConfirmDialog.tsx";
@@ -13,10 +14,12 @@ type ReportFormProps = {
   caseId: string;
   draft: ReportDraft;
   evidence: EvidenceItem[];
+  /** By question. Null when there are none to give. */
+  hints: Record<string, QuestionHints> | null;
   onSubmitted: (reportId: string) => void;
 };
 
-export function ReportForm({ caseId, draft, evidence, onSubmitted }: ReportFormProps) {
+export function ReportForm({ caseId, draft, evidence, hints, onSubmitted }: ReportFormProps) {
   const { title, questions } = draft;
   // Typed text lives here: reading it back from the database would move the cursor.
   const [answers, setAnswers] = useState<Record<string, StoredAnswer>>(() =>
@@ -25,6 +28,12 @@ export function ReportForm({ caseId, draft, evidence, onSubmitted }: ReportFormP
   const [showsCheck, setShowsCheck] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
+  const [isUnconfirmed, setIsUnconfirmed] = useState(false);
+  const [answerHintFor, setAnswerHintFor] = useState<string | null>(null);
+
+  const takeHint = (questionId: string) => {
+    hintService.take(caseId, questionId).catch(reportStorageFailure);
+  };
 
   const answerTo = (questionId: string): StoredAnswer =>
     answers[questionId] ?? { caseId, questionId, explanation: "", evidenceIds: [] };
@@ -36,11 +45,12 @@ export function ReportForm({ caseId, draft, evidence, onSubmitted }: ReportFormP
     return hasEvidence ? [] : [`${name}: resposta sem evidência.`];
   });
 
-  const submit = async () => {
+  const submit = async (isFinal = false) => {
     setIsBusy(true);
     try {
-      const result = await reports.submit(caseId);
+      const result = await reports.submit(caseId, { isFinal });
       if (result.ok) onSubmitted(result.value.id);
+      else if (result.error.code === "NOT_CONFIRMED") setIsUnconfirmed(true);
     } catch (error) {
       reportStorageFailure(error);
     } finally {
@@ -64,6 +74,11 @@ export function ReportForm({ caseId, draft, evidence, onSubmitted }: ReportFormP
             question={question}
             answer={answerTo(question.id)}
             evidence={evidence}
+            hints={hints?.[question.id]}
+            onHint={() => {
+              if (hints?.[question.id]?.nextLevel === 3) setAnswerHintFor(question.id);
+              else takeHint(question.id);
+            }}
             onChange={(answer) => {
               setAnswers((current) => ({ ...current, [question.id]: answer }));
               reports.saveAnswer(answer).catch(reportStorageFailure);
@@ -106,6 +121,33 @@ export function ReportForm({ caseId, draft, evidence, onSubmitted }: ReportFormP
           {isBusy ? "Entregando…" : "Entregar laudo"}
         </Button>
       </footer>
+      {answerHintFor !== null && (
+        <ConfirmDialog
+          label="Confirmar dica"
+          text="A próxima dica entrega a resposta deste ponto."
+          detail="As duas primeiras continuam aqui, se você quiser tentar mais um pouco."
+          action="Quero a resposta"
+          onConfirm={() => {
+            takeHint(answerHintFor);
+          }}
+          onClose={() => {
+            setAnswerHintFor(null);
+          }}
+        />
+      )}
+      {isUnconfirmed && (
+        <ConfirmDialog
+          label="Laudo não confirmado"
+          text="Alguma coisa neste laudo não se confirma."
+          detail="Você pode voltar ao caso e continuar, ou encerrar assim mesmo e ver o final."
+          cancel="Voltar ao caso"
+          action="Encerrar"
+          onConfirm={() => void submit(true)}
+          onClose={() => {
+            setIsUnconfirmed(false);
+          }}
+        />
+      )}
       {isConfirming && (
         <ConfirmDialog
           label="Confirmar entrega"

@@ -4,6 +4,7 @@ import { createTerminal } from "../services/terminal/terminal.ts";
 import { database, vfs } from "../services/vfs/workspace.ts";
 import { createCases } from "./cases.ts";
 import { createCommunications } from "./communications.ts";
+import { createHints } from "./hints.ts";
 import { createReports } from "./reports.ts";
 
 // The services of the running game. Tests create their own.
@@ -11,6 +12,7 @@ const clock = createInvestigationClock(() => performance.now());
 export const cases = createCases(database);
 export const investigation = createInvestigation(database, vfs, clock);
 export const communications = createCommunications(database);
+export const hints = createHints(database, clock);
 export const reports = createReports(database, clock);
 
 const SAVE_INTERVAL_MS = 10_000;

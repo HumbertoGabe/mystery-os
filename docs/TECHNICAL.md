@@ -3,7 +3,7 @@
 Describes what exists today. The full design is in
 [`Mystery_OS_Blueprint_v2.1.md`](Mystery_OS_Blueprint_v2.1.md).
 
-**Updated at:** M7
+**Updated at:** M8
 
 ## Layout
 
@@ -21,12 +21,15 @@ Describes what exists today. The full design is in
 | `src/services/forensics/` | ZIP extraction and embedded metadata |
 | `src/services/evidence/` | Evidence, custody log, extraction, protected files |
 | `src/services/clock/` | Investigation time |
+| `src/services/settings/` | Player preferences |
+| `src/services/diagnostics/` | Error log and the diagnostics file |
 | `src/case-engine/` | Package format, validation, installed cases, grading, reports |
 | `tools/case-builder/` | Turns a case source into a `.mystery` file, and packs the author archive |
 | `tools/case-verifier/` | Checks that a case can be solved |
 | `tools/case-play/` | Text-only player for blind playthroughs |
 | `fixtures/smoke-case/` | The public test case: source and built package |
 | `src/storage/database.ts` | Database schema, versions and the initial workstation |
+| `src/storage/backup.ts` | Backup file: write, check and restore |
 | `src/shared/` | Icons and the player-facing error messages |
 | `src/index.css` | Tailwind and the color tokens from blueprint 11.3 |
 | `tools/check-port.ts` | Port check that runs before `dev` and `play` |
@@ -155,7 +158,8 @@ imported by address, such as `file:///C:/.../misterio/tools/case-builder/exif.ts
 **What the verifier checks today:** IDs, clues against the packaged bytes, reachable facts, locks,
 questions, endings in every combination and version, passwords or answers in the manifest, rules, and
 the variety and reactions that `docs/CASE_DESIGN.md` asks for. It plays the rules with the game's own
-`fireRules`, so devices, questions and messages that arrive later are covered. Hints are not checked yet.
+`fireRules`, so devices, questions and messages that arrive later are covered. It also asks for every hint of
+each question, with the game's own `chooseHint`.
 
 `textContains` reads text files. In a file with zero bytes it uses the strings tool, as the player must.
 `decodes` runs the decoder on the whole item or, with `input`, on an excerpt that is written in it.
@@ -190,6 +194,48 @@ seed, so the same source gives the same file on the same computer.
 `react` in `src/services/evidence/log.ts` runs after each player action, in the same transaction, and
 applies what `fireRules` returns. What the case says is kept in `progress.notices`: Central de casos
 lists it, and `CaseNotices` shows only what arrives while the game is open. A closed case does not react.
+
+## Hints and difficulty
+
+`chooseHint` in `src/case-engine/hints.ts` picks the first fact, in the author's order, that the player lacks
+and can already find. It follows `needsFacts` into other questions. A fact counts as reached when its
+`reachedWhen` holds, with the same evaluator as the rules, or after its third hint. `progress.hintsGiven`
+keeps what was given.
+
+`hints.list` returns null in the realistic mode and for cases without hints, and the report form then shows
+none. In the relaxed mode, `reports.submit` answers `NOT_CONFIRMED` and changes nothing until it is called
+with `isFinal`. A closed report keeps the number of hints and the mode.
+
+## Preferences
+
+One JSON record in the `settings` table. Each field that is missing or invalid falls back to its default.
+They load before the first render. The scale changes the font size of the page, so sizes in the interface must
+be in `rem` and not in pixels. The minimum and initial sizes of the windows grow with it.
+
+An application with `help` in `registry.ts` shows it the first time it opens, and again from the "?" button.
+That text must never refer to a case.
+
+## Backup
+
+A `.mystery-backup` file is a ZIP with `manifest.json` and `content.bin`. The content is encrypted with a key in
+the manifest, only so that nobody reads a case by opening the file.
+
+- Without the installed cases, it leaves out their devices and bytes but keeps progress, copies and evidence.
+  Restoring it keeps the cases that are installed. The progress of a case that is not installed waits for it to
+  be imported, and `importPackage` checks that they fit.
+- `readBackup` checks everything before anything changes. `restoreBackup` replaces everything in one
+  transaction, and the page reloads.
+- Version 6 of the database is the first with backups. A later version that changes stored rows must also
+  upgrade the rows of older backups in `readBackup`.
+- Open windows are not part of it.
+
+## Errors and diagnostics
+
+`logError` keeps the last 50 errors in `localStorage`, with a code and IDs, types or code positions. Never pass it
+the message of an error, which could quote a file. "Exportar diagnóstico" adds versions, counts, case IDs and
+recorded events. A test checks that names, texts, passwords and answers stay out.
+
+`AppBoundary` keeps a failure inside its window.
 
 ## Communications
 

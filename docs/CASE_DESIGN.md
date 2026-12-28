@@ -93,7 +93,33 @@ in `TECHNICAL.md`.
 An item inside a ZIP or a protected file is named by its derived ID. Get it with `resolveItem` of
 `tools/case-builder/seal.ts`.
 
+## Hints
+
+Every fact that a question requires has three texts: where to look, which tool to use, and the answer.
+
+```ts
+hints: [
+  {
+    factId: "k-0001",
+    questionId: "q-0001",
+    order: 1,
+    needsFacts: [],
+    reachedWhen: { type: "opened", targetId: "f-0002" },
+    texts: ["...", "...", "..."],
+  },
+],
+```
+
+- `order` is the order in which a player would find things out.
+- `reachedWhen` is what the player does to find the fact. If there are several ways, join them with `any`: a
+  hint about something already found is worse than none.
+- `needsFacts` lists what must be known first. The game gives those hints before this one.
+- The first text must not say more than where to look. The third one gives the fact, not the culprit.
+- The report shows the hints of a question together, so each text must make sense without the others.
+
 ## What the verifier demands
+
+- Three hints for each required fact.
 
 - At least three different ways of finding things out.
 - No more than half of the facts found by plain reading.

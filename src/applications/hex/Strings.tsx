@@ -52,11 +52,11 @@ export function Strings({ fileId, bytes, onShow }: StringsProps) {
               onClick={() => {
                 onShow(offset, offset + new TextEncoder().encode(text).length - 1);
               }}
-              className="font-mono text-[13px] text-accent hover:underline"
+              className="font-mono text-[0.8125rem] text-accent hover:underline"
             >
               {formatOffset(offset)}
             </button>
-            <span className="min-w-0 flex-1 font-mono text-[13px] wrap-anywhere whitespace-pre-wrap select-text">
+            <span className="min-w-0 flex-1 font-mono text-[0.8125rem] wrap-anywhere whitespace-pre-wrap select-text">
               {text}
             </span>
             <Button

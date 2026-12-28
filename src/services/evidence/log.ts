@@ -1,5 +1,5 @@
 import { splitStoredId, storedId } from "../../case-engine/ids.ts";
-import { fireRules } from "../../case-engine/rules.ts";
+import { fireRules, type Deeds } from "../../case-engine/rules.ts";
 import { INBOX, type Action, type ToolId } from "../../case-engine/schemas.ts";
 import type { CaseProgress, MysteryDatabase, Notice, StoredCase } from "../../storage/database.ts";
 import type { Custody, CustodyAction, ChainLink, CustodyLine, EvidenceItem } from "./types.ts";
@@ -63,6 +63,18 @@ export async function record(
   });
 }
 
+/** What the player did in this case, for rules and hints. */
+export async function deedsOf(db: MysteryDatabase, progress: CaseProgress): Promise<Deeds> {
+  const log = await db.actions.where("caseId").equals(progress.caseId).toArray();
+  return {
+    opened: (id) => progress.openedIds.includes(id),
+    analyzed: (id, tool) =>
+      log.some((line) => line.action === "analyzed" && line.itemId === id && line.tool === tool),
+    unlocked: (id) => progress.unlockedIds.includes(id),
+    evidenceSaved: (id) => log.some((line) => line.action === "collected" && line.itemId === id),
+  };
+}
+
 /**
  * Fires the rules that the last action made possible, in the same transaction as the action.
  * Updates `progress`, which must be the current one.
@@ -72,14 +84,7 @@ export async function react(db: MysteryDatabase, progress: CaseProgress): Promis
   const stored = await db.cases.get(caseId);
   if (!stored) return;
   const { rules, devices, report, mail } = stored.content;
-  const log = await db.actions.where("caseId").equals(caseId).toArray();
-  const actions = fireRules(rules, progress, {
-    opened: (id) => progress.openedIds.includes(id),
-    analyzed: (id, tool) =>
-      log.some((line) => line.action === "analyzed" && line.itemId === id && line.tool === tool),
-    unlocked: (id) => progress.unlockedIds.includes(id),
-    evidenceSaved: (id) => log.some((line) => line.action === "collected" && line.itemId === id),
-  });
+  const actions = fireRules(rules, progress, await deedsOf(db, progress));
 
   const apply = async (action: Action): Promise<Notice | undefined> => {
     if (action.type === "notify") return { title: action.title, body: action.body };

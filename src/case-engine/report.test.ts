@@ -90,6 +90,7 @@ describe("grading", () => {
     const changed = await reportOf({
       ...source,
       rules: [],
+      hints: [],
       questions: [
         {
           id: "q-1",

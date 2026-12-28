@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { cases, investigation, reports } from "../../case-engine/workspace.ts";
+import { cases, hints, investigation, reports } from "../../case-engine/workspace.ts";
 import type { ApplicationProps } from "../../desktop/application.ts";
 import { useDesktop } from "../../desktop/store.ts";
 import { useLive } from "../../desktop/use-live.ts";
 import { Button } from "../../shared/components/controls.tsx";
 import { formatDateTime } from "../../shared/text.ts";
 import { NoCase } from "../NoCase.tsx";
+import { BackupButton } from "../settings/BackupButton.tsx";
 import { ReportDocument } from "./ReportDocument.tsx";
 import { ReportForm } from "./ReportForm.tsx";
 
@@ -16,6 +17,7 @@ async function load() {
   return {
     current: active && draft && { caseId: active.id, draft },
     closedCaseId: active?.status === "closed" ? active.id : null,
+    hints: active ? await hints.list(active.id) : null,
     evidence: active ? await investigation.list(active.id) : [],
     closed: await reports.closed(),
   };
@@ -28,7 +30,7 @@ export function Report({ windowId }: ApplicationProps) {
   const data = useLive("report", load);
   if (!data) return null;
 
-  const { current, closedCaseId, evidence, closed } = data;
+  const { current, closedCaseId, evidence, closed, hints: hintsNow } = data;
   const show = (reportId: string) => {
     setDetails(windowId, { params: { reportId } });
   };
@@ -79,7 +81,8 @@ export function Report({ windowId }: ApplicationProps) {
             <div className="min-h-0 flex-1 overflow-auto">
               <ReportDocument report={chosen} />
             </div>
-            <footer className="flex justify-end border-t border-border p-3">
+            <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-3 text-sm">
+              <BackupButton />
               <Button
                 onClick={() => {
                   setPrintCount(printCount + 1);
@@ -107,6 +110,7 @@ export function Report({ windowId }: ApplicationProps) {
               caseId={current.caseId}
               draft={current.draft}
               evidence={evidence}
+              hints={hintsNow}
               onSubmitted={show}
             />
           )

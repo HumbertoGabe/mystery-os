@@ -58,6 +58,12 @@ export function flushNote(windowId: string): void {
   running.set(windowId, work);
 }
 
+/** Saves everything that is waiting, and resolves when nothing is being written. */
+export async function settleNotes(): Promise<void> {
+  for (const windowId of [...pending.keys()]) flushNote(windowId);
+  await Promise.all(running.values());
+}
+
 export function scheduleNote(windowId: string, fileId: string | undefined, text: string): void {
   clearTimeout(pending.get(windowId)?.timer);
   const timer = setTimeout(() => {

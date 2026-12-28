@@ -106,15 +106,16 @@ describe("verifyCase", () => {
     expect(formatSummary(result)).toBe(
       [
         "Case smoke-case: PASS",
-        "Clues checked against bytes: 6/6 (visual: 1)",
+        "Clues checked against bytes: 7/7 (visual: 1)",
         "Required facts reachable: 5/5",
         "Locks verified: 1/1",
         "Questions verified: 4/4",
         "Endings verified: 2/2",
+        "Hints verified: 5/5",
         "Reactions verified: 1/1",
-        "Ways of finding things out: 6",
+        "Ways of finding things out: 7",
         "Blind playthrough: pending",
-        "Warnings: 4",
+        "Warnings: 3",
       ].join("\n"),
     );
   });
@@ -123,7 +124,8 @@ describe("verifyCase", () => {
     [
       "a fact that depends on itself",
       (copy) => {
-        required(required(copy.facts[1]).sources[0]).needsFacts = ["k-0003"];
+        const fact = required(copy.facts[1]);
+        fact.sources = [{ ...required(fact.sources[0]), needsFacts: ["k-0003"] }];
       },
       "k-0002 cannot be reached",
     ],
@@ -296,6 +298,41 @@ describe("verifyCase", () => {
       "more than half of the facts are found by plain reading",
     ],
     [
+      "a fact without hints",
+      (copy) => {
+        copy.hints.pop();
+      },
+      "k-0005 has no hints",
+    ],
+    [
+      "an empty hint",
+      (copy) => {
+        required(copy.hints[0]).texts[1] = " ";
+      },
+      "k-0001 has an empty hint",
+    ],
+    [
+      "a hint that waits for something that never happens",
+      (copy) => {
+        required(copy.hints[0]).reachedWhen = { type: "flag", name: "x", value: true };
+      },
+      "k-0001 has a hint that never counts as reached",
+    ],
+    [
+      "a hint that is never given",
+      (copy) => {
+        required(copy.hints[0]).reachedWhen = { type: "flag", name: "x", value: false };
+      },
+      "k-0001 has a hint that counts as reached from the start",
+    ],
+    [
+      "hints that wait for each other",
+      (copy) => {
+        required(copy.hints[1]).needsFacts = ["k-0003"];
+      },
+      "k-0002 has hints that q-0002 never gets to",
+    ],
+    [
       "a password in the summary",
       (copy) => {
         copy.manifest.summary = "Comece pela aguia 7.";
@@ -324,7 +361,7 @@ describe("verifyCase", () => {
       }),
     );
     expect(failures).toEqual([]);
-    expect(variety).toBe(7);
+    expect(variety).toBe(8);
   });
 
   it("fails a clue that was declared but never written into the file", async () => {
@@ -333,7 +370,7 @@ describe("verifyCase", () => {
     });
     const { failures, clues } = await verify(source, built);
     expect(failures).toContain("k-0001 source 1 does not show in the file");
-    expect(clues).toMatchObject({ passed: 5, total: 6 });
+    expect(clues).toMatchObject({ passed: 6, total: 7 });
   });
 
   it("fails metadata and hashes that do not match", async () => {

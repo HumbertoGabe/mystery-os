@@ -147,7 +147,7 @@ function Workbench({ file, bytes }: { file?: VirtualFile; bytes?: Uint8Array }) 
             onChange={(event) => {
               setTyped(event.target.value);
             }}
-            className={`${inputStyle} resize-y font-mono text-[13px]`}
+            className={`${inputStyle} resize-y font-mono text-[0.8125rem]`}
           />
         )}
       </section>
@@ -223,7 +223,7 @@ function Workbench({ file, bytes }: { file?: VirtualFile; bytes?: Uint8Array }) 
           </p>
         )}
         {hasOutput && (
-          <output className="min-h-16 flex-1 overflow-auto rounded border border-border bg-background p-2 font-mono text-[13px] leading-6 wrap-anywhere whitespace-pre-wrap select-text">
+          <output className="min-h-16 flex-1 overflow-auto rounded border border-border bg-background p-2 font-mono text-[0.8125rem] leading-6 wrap-anywhere whitespace-pre-wrap select-text">
             {text === null ? hexRows(output) : text.slice(0, SHOWN_CHARS)}
           </output>
         )}

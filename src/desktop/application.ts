@@ -4,6 +4,9 @@ import type { WindowRules } from "./window-manager.ts";
 
 export type ApplicationProps = { windowId: string };
 
+/** Shown the first time a tool opens, and again from its help button. */
+export type ToolHelp = { does: string; when: string; example: string };
+
 /** What an application declares so the desktop can list, open and render it. */
 export type Application = WindowRules & {
   icon: ComponentType<IconProps>;
@@ -15,6 +18,7 @@ export type Application = WindowRules & {
   opens?: readonly string[];
   /** False for windows that only make sense for an item, such as properties. */
   isListed: boolean;
+  help?: ToolHelp;
 };
 
 /** IDs that the desktop itself opens. */
@@ -23,6 +27,7 @@ export const applicationIds = {
   explorer: "explorer",
   properties: "properties",
   report: "report",
+  settings: "settings",
   viewer: "viewer",
   notepad: "notepad",
 } as const;

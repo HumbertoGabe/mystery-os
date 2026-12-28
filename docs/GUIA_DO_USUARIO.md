@@ -1,0 +1,106 @@
+# Guia do Mystery OS
+
+**Atualizado no:** M8
+
+Você é perito digital. A tela é o seu computador de trabalho, e cada caso traz dispositivos de outras
+pessoas para examinar.
+
+## Começar
+
+1. Dê dois cliques em `Jogar Mystery OS.cmd` e deixe a janela dele aberta enquanto joga.
+2. O jogo abre em `http://localhost:4190`. Use sempre esse endereço: seu progresso fica guardado nele.
+3. Abra **Central de casos**, importe o arquivo `.mystery` e clique em **Iniciar caso**.
+
+Depois de uma atualização, feche a janela do jogo e abra de novo para receber a versão nova.
+
+## Investigar
+
+| Quero | Onde |
+|---|---|
+| Ver os arquivos de um dispositivo | Central de casos, ou Explorador de arquivos |
+| Ver arquivos ocultos | Botão "Mostrar itens ocultos" no Explorador |
+| Olhar um detalhe de uma foto | Visualizador: roda do mouse para aproximar, arrastar para mover |
+| Ler e-mails e conversas | E-mail e Mensagens |
+| Anotar | Bloco de notas. Ele salva sozinho |
+| Guardar uma prova | Botão direito no item, **Salvar como evidência** |
+
+Você não consegue estragar um dispositivo: nele tudo é só para leitura. Para mexer em um arquivo, faça uma
+cópia para a estação de trabalho.
+
+O caso reage ao que você faz. Pode chegar um aviso, um e-mail, um dispositivo ou um quesito novo.
+
+## Ferramentas
+
+| Ferramenta | Para que serve |
+|---|---|
+| Metadados | Data, aparelho e lugar guardados dentro de um arquivo |
+| Cofre | Abrir arquivos com senha. Ele lembra as senhas que funcionaram |
+| Calculadora de hash | Saber se dois arquivos são mesmo iguais |
+| Visualizador hexadecimal | Ver o tipo verdadeiro de um arquivo e os textos dentro dele |
+| Decodificador | Ler textos embaralhados. As etapas podem ser somadas |
+| Terminal | Fazer tudo isso por comandos. Digite `help` |
+
+Cada ferramenta se explica na primeira vez que abre. Para reler, clique no **?** no alto da janela.
+
+Um arquivo pode ter o nome de um tipo e ser de outro. **Extrair** funciona com qualquer ZIP, mesmo
+disfarçado.
+
+## Laudo
+
+No **Laudo pericial**, responda aos quesitos e anexe as evidências que provam cada resposta. Uma resposta
+certa sem prova não conta como comprovada, e isso pode mudar o final.
+
+- **Conferência** mostra o que falta preencher. Ela não diz se está certo.
+- **Entregar laudo** encerra o caso. Depois disso as respostas não mudam.
+- O laudo entregue fica guardado, mesmo se você reiniciar o caso. Dá para imprimir.
+
+## Dicas
+
+Cada quesito tem o botão **Pedir uma dica**. A primeira diz onde olhar, a segunda diz o que usar e a terceira
+entrega a resposta daquele ponto, depois de confirmar. O jogo não dá dica do que você já encontrou.
+
+Um caso feito antes das dicas não mostra o botão.
+
+## Configurações
+
+| Dificuldade | O que muda |
+|---|---|
+| Relaxado | Tem dicas. Se algo no laudo não se confirma, você pode voltar ao caso |
+| Normal | Tem dicas. O laudo encerra o caso |
+| Realista | Sem dicas. O laudo encerra o caso |
+
+O laudo mostra quantas dicas foram usadas e o modo.
+
+Também dá para mudar o papel de parede, a cor de destaque, o tamanho da interface e o som dos avisos.
+
+## Backup
+
+Tudo fica guardado no navegador. Limpar os dados do navegador apaga o jogo, então faça backup de vez em
+quando.
+
+- **Fazer:** Configurações, **Fazer backup**. O arquivo vai para os downloads. O botão também aparece no laudo
+  entregue.
+- **Restaurar:** Configurações, **Restaurar um backup**. Ele substitui tudo o que está no jogo, então antes
+  o jogo oferece um backup de como está.
+- **Sem os casos instalados,** o arquivo fica menor. Em outro navegador, importe de novo o mesmo `.mystery`
+  para continuar de onde parou.
+
+## Teclado
+
+| Tecla | O que faz |
+|---|---|
+| Ctrl + Espaço | Menu iniciar |
+| Alt + 1 a 9 | Mostra ou minimiza a janela, na ordem da barra de tarefas |
+| Setas, Enter | Andar pelos itens e abrir |
+| Backspace | Pasta acima, no Explorador |
+| F2, Delete | Renomear e mandar para a lixeira, na estação de trabalho |
+| Ctrl + C, X, V | Copiar, recortar e colar arquivos |
+| Shift + F10 | Menu do botão direito |
+
+## Se algo der errado
+
+- **"A porta já está em uso":** o jogo já está aberto. Acesse `http://localhost:4190`.
+- **A página não abre:** a janela do `Jogar Mystery OS.cmd` foi fechada. Abra de novo.
+- **Um aplicativo parou:** clique em **Abrir de novo**. O que estava salvo continua lá.
+- **Continua com problema:** Configurações, **Exportar diagnóstico**. O arquivo não conta nada da história,
+  então pode ser enviado sem medo de spoiler.

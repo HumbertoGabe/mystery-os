@@ -8,5 +8,6 @@ playwright-report/
 # Sealed cases never enter the repository. Only the public fixture does.
 *.mystery
 *.mystery-author
+*.mystery-backup
 !fixtures/smoke-case/smoke-case.mystery
 !fixtures/smoke-case/smoke-case.mystery-author

@@ -80,7 +80,7 @@ export function TerminalApp() {
 
   return (
     <div
-      className="h-full overflow-auto bg-background p-4 font-mono text-[13px] leading-5"
+      className="h-full overflow-auto bg-background p-4 font-mono text-[0.8125rem] leading-5"
       onClick={() => {
         // Clicking must not undo a selection that the player wants to copy.
         if (window.getSelection()?.isCollapsed !== false) input.current?.focus();

@@ -166,6 +166,7 @@ describe("updating", () => {
         manifest: { ...source.manifest, version: "10.0.0" },
         questions: [],
         rules: [],
+        hints: [],
         mail: [],
         conversations: [],
         endings: [],
@@ -247,6 +248,7 @@ describe("database upgrade", () => {
       unlockedIds: [],
       notices: [],
       inboxIds: [],
+      hintsGiven: [],
     });
     await upgraded.delete();
   });

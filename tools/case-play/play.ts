@@ -3,6 +3,7 @@ import { describeAnswer, isAnswered } from "../../src/applications/report/answer
 import { createCases } from "../../src/case-engine/cases.ts";
 import { createCommunications } from "../../src/case-engine/communications.ts";
 import type { StoredAnswer, VisibleQuestion } from "../../src/case-engine/report-types.ts";
+import { createHints } from "../../src/case-engine/hints.ts";
 import { createReports } from "../../src/case-engine/reports.ts";
 import type { Answer } from "../../src/services/crypto/canonical.ts";
 import { createInvestigation } from "../../src/services/evidence/investigation.ts";
@@ -40,6 +41,7 @@ const HELP = `Commands:
   questions                     questions of the report and current answers
   answer <question> <value>     option number (1 or 1,3), date (2026-01-31T14:05) or code
   attach <question> <evidence>  evidence numbers (1 or 1,3), up to five, replacing the previous
+  hint <question>               next hint; the third about something is the answer
   check                         what is missing in the report
   submit                        deliver the report and close the case
 Paths start with the volume, such as "/Volume/Folder/file.txt". Quote paths with spaces.`;
@@ -71,6 +73,7 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
   const cases = createCases(db);
   const investigation = createInvestigation(db, vfs, clock);
   const reports = createReports(db, clock);
+  const hints = createHints(db, clock);
   const communications = createCommunications(db);
 
   const terminal = createTerminal({ vfs, investigation });
@@ -399,6 +402,12 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
       return changed(`${String(evidenceIds.length)} anexada(s)`);
     },
 
+    hint: async ([position]) => {
+      const { question } = await questionAt(position);
+      const text = await hints.take(caseId, question.id);
+      return text === null ? reply("Nenhuma dica nova para este quesito.") : changed(text);
+    },
+
     check: async () => {
       const { questions, answers } = await draft();
       const issues = questions.flatMap((question, index) => {
@@ -412,7 +421,8 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
 
     submit: async () => {
       const result = await reports.submit(caseId);
-      const { ending, questions } = need(result);
+      if (!result.ok) throw new PlayFailure("O caso está encerrado.");
+      const { ending, questions } = result.value;
       return changed(
         [
           ending.title,

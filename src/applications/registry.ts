@@ -14,6 +14,7 @@ import {
   MetadataIcon,
   NoteIcon,
   ReportIcon,
+  SettingsIcon,
   TerminalIcon,
 } from "../shared/components/icons.tsx";
 import { CaseCenter } from "./cases/CaseCenter.tsx";
@@ -28,6 +29,7 @@ import { Metadata } from "./metadata/Metadata.tsx";
 import { Notepad } from "./notepad/Notepad.tsx";
 import { Properties } from "./properties/Properties.tsx";
 import { Report } from "./report/Report.tsx";
+import { Settings } from "./settings/Settings.tsx";
 import { TerminalApp } from "./terminal/TerminalApp.tsx";
 import { Vault } from "./vault/Vault.tsx";
 import { Viewer, viewerExtensions } from "./viewer/Viewer.tsx";
@@ -82,6 +84,11 @@ export const applications: Application[] = [
     minSize: { width: 520, height: 320 },
     allowsMultiple: false,
     isListed: true,
+    help: {
+      does: "Guarda o que você salvou, com a origem e tudo o que foi feito com cada item.",
+      when: "Salve aqui o que prova alguma coisa. O laudo só aceita o que está nesta lista.",
+      example: "uma foto e a data que você achou dentro dela ficam juntas.",
+    },
   },
   {
     id: "metadata",
@@ -93,6 +100,11 @@ export const applications: Application[] = [
     allowsMultiple: true,
     isListed: true,
     opens: [],
+    help: {
+      does: "Mostra os dados que ficam escondidos dentro de um arquivo, como a data e o aparelho de uma foto.",
+      when: "Use quando quiser saber quando, onde ou com que aparelho algo foi feito.",
+      example: "a data dentro da foto pode ser outra que a data do arquivo na pasta.",
+    },
   },
   {
     id: "vault",
@@ -104,6 +116,11 @@ export const applications: Application[] = [
     allowsMultiple: true,
     isListed: true,
     opens: ["cofre"],
+    help: {
+      does: "Abre arquivos protegidos por senha e guarda as senhas que funcionaram.",
+      when: "Use quando encontrar um arquivo com cadeado. A senha está em algum lugar do caso.",
+      example: "um apelido citado em uma conversa pode ser a senha de um arquivo.",
+    },
   },
   {
     id: "hash",
@@ -115,6 +132,11 @@ export const applications: Application[] = [
     allowsMultiple: true,
     isListed: true,
     opens: [],
+    help: {
+      does: "Calcula o SHA-256, uma impressão digital do conteúdo de um arquivo.",
+      when: "Use para saber se dois arquivos são iguais, mesmo com nomes diferentes.",
+      example: "se o hash de uma cópia mudou, alguém alterou a cópia.",
+    },
   },
   {
     id: "hex",
@@ -126,6 +148,11 @@ export const applications: Application[] = [
     allowsMultiple: true,
     isListed: true,
     opens: [],
+    help: {
+      does: "Mostra os bytes de um arquivo, os textos que há neles e o tipo verdadeiro do arquivo.",
+      when: "Use quando um arquivo não abre, ou quando o nome dele parece mentir.",
+      example: "um arquivo .jpg que começa com 50 4B é um ZIP, e o Explorador consegue extrair.",
+    },
   },
   {
     id: "decoder",
@@ -137,6 +164,11 @@ export const applications: Application[] = [
     allowsMultiple: true,
     isListed: true,
     opens: [],
+    help: {
+      does: "Transforma um texto codificado em texto comum. As etapas são aplicadas na ordem.",
+      when: "Use quando encontrar um texto que parece embaralhado.",
+      example: "T2zDoQ== é “Olá” em Base64. O sinal de igual no fim é uma pista.",
+    },
   },
   {
     id: "terminal",
@@ -147,6 +179,11 @@ export const applications: Application[] = [
     minSize: { width: 420, height: 240 },
     allowsMultiple: true,
     isListed: true,
+    help: {
+      does: "Faz por comandos o que as outras ferramentas fazem com o mouse.",
+      when: "Use para procurar um texto em muitos arquivos de uma vez.",
+      example: 'grep "placa" "/Nome do dispositivo" procura a palavra em tudo que há no dispositivo.',
+    },
   },
   {
     id: applicationIds.report,
@@ -168,6 +205,11 @@ export const applications: Application[] = [
     allowsMultiple: true,
     isListed: true,
     opens: viewerExtensions,
+    help: {
+      does: "Abre fotos, textos e tabelas.",
+      when: "Em uma foto, use a roda do mouse para aproximar e arraste para olhar em volta. Em uma tabela, clique no título de uma coluna para ordenar.",
+      example: "um detalhe pequeno no fundo de uma foto pode importar.",
+    },
   },
   {
     id: applicationIds.notepad,
@@ -179,6 +221,16 @@ export const applications: Application[] = [
     allowsMultiple: true,
     isListed: true,
     opens: ["txt"],
+  },
+  {
+    id: applicationIds.settings,
+    title: "Configurações",
+    icon: SettingsIcon,
+    component: Settings,
+    defaultSize: { width: 720, height: 560 },
+    minSize: { width: 480, height: 320 },
+    allowsMultiple: false,
+    isListed: true,
   },
   {
     id: applicationIds.properties,

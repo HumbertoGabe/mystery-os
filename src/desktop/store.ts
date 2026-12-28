@@ -101,6 +101,24 @@ function fitWindows(): void {
   });
 }
 
+let declared: Application[] = [];
+
+/** Larger text needs larger windows. The ones already open keep their size, if it is enough. */
+export function setScale(scale: number): void {
+  const grow = ({ width, height }: manager.Size) => ({
+    width: Math.round(width * scale),
+    height: Math.round(height * scale),
+  });
+  useDesktop.setState({
+    applications: declared.map((application) => ({
+      ...application,
+      defaultSize: grow(application.defaultSize),
+      minSize: grow(application.minSize),
+    })),
+  });
+  fitWindows();
+}
+
 function readSession(): string | null {
   try {
     return localStorage.getItem(SESSION_KEY);
@@ -137,6 +155,7 @@ function saveChanges(): void {
 
 /** Restores the previous session. Call once, before the first render. */
 export function startDesktop(applications: Application[]): void {
+  declared = applications;
   const knownIds = new Set(applications.map((application) => application.id));
   useDesktop.setState({ applications, ...parseSession(readSession(), knownIds) });
   fitWindows();

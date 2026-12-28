@@ -1,6 +1,6 @@
 # Troubleshooting
 
-**Updated at:** M7
+**Updated at:** M8
 
 ## "A porta 4190 já está em uso" (or 5190)
 
@@ -48,6 +48,45 @@ line that starts with `storage` names the error.
 
 - `PrematureCommitError`: a programming error. A function given to Dexie is not declared `async`.
 
+## The game has a problem and the cause is not clear
+
+In Configurações, "Exportar diagnóstico" saves a file with versions, IDs, events and the last 50 errors. It has no
+case content, so it can be read and shared.
+
+| Code | Meaning |
+|---|---|
+| `APP_CRASH` | A window failed. The detail has the application, the error type and the place in the code |
+| `UNCAUGHT`, `UNHANDLED` | An error outside a window |
+| `STORAGE` | The database refused a read or a write |
+| Others | The same codes as the notifications, listed in `src/shared/errors.ts` |
+
+## "Este aplicativo parou de funcionar"
+
+"Abrir de novo" starts that window again. If it fails again, export the diagnostics and look for `APP_CRASH`.
+
+## A backup cannot be restored
+
+Nothing changes in the game when a backup is refused.
+
+| Code | Meaning |
+|---|---|
+| `NOT_A_BACKUP` | Another kind of file, or an incomplete copy |
+| `NEWER_BACKUP` | Made by a newer version. Update the game |
+| `DAMAGED_BACKUP` | The content was changed, or something it refers to is missing |
+
+## A restored case does not appear
+
+The backup was made without the installed cases. Import the same `.mystery` file: the progress is waiting.
+
+## The progress is gone
+
+- Check the address: `http://localhost:4190`.
+- The browser may have cleared its data. Restore the last backup in Configurações.
+
+## No "Pedir uma dica" in the report
+
+The mode is Realista, or the case was built without hints.
+
 ## A case cannot be imported
 
 The notification explains the reason to the player. The browser console (F12) has a line that starts
@@ -94,6 +133,11 @@ Each `failure:` line names the ID and the problem.
 | `can never fire`, `can never be revealed` | The rule waits for something out of reach, or that only it gives |
 | `source N does not show in the file` with `decodes` | The steps are in decoding order, a key is wrong, or `input` is not written in the item. Use `encodeSteps` |
 | `can never fire` with `analyzed` | The rule waits for a message, and tools only open files |
+| `has no hints`, `has an empty hint` | Every fact of a question needs three texts in `hints` |
+| `never counts as reached` | `reachedWhen` waits for something the player can never do |
+| `counts as reached from the start` | `reachedWhen` holds before the player does anything, so the hint is never given |
+| `has hints that q-… never gets to` | Facts that wait for each other in `needsFacts` |
+| `has a hint for q-…` | The hint names a question that its fact is not in `requiredFor` of |
 | `is never delivered` | No rule has `deliverToInbox` for the message |
 | `has an attachment on a device that never arrives` | The rule that delivers the message lacks `addDevice` |
 | `cannot be proven` | Fewer reachable accepted items than `minimumEvidence` |

@@ -1,6 +1,7 @@
 import { gradeReport, MAX_EVIDENCE, type GivenAnswer } from "../../src/case-engine/report.ts";
 import { readPackage } from "../../src/case-engine/package.ts";
-import { fireRules, type RuleState } from "../../src/case-engine/rules.ts";
+import { chooseHint, type GivenHint } from "../../src/case-engine/hints.ts";
+import { fireRules, holds, type RuleState } from "../../src/case-engine/rules.ts";
 import { INBOX, type CasePackage, type Condition } from "../../src/case-engine/schemas.ts";
 import {
   canonicalAnswer,
@@ -35,6 +36,8 @@ export type Verification = {
   locks: Count;
   questions: Count;
   endings: Count;
+  /** Facts of the questions, each with its three hints. */
+  hints: Count;
   /** Different ways of finding things out, among those the game offers. */
   variety: number;
   /** Rules that fire while the player investigates. */
@@ -222,7 +225,7 @@ function reach(
       if (action.type === "revealQuestion") revealedQuestions.add(action.questionId);
     }
   }
-  return { reachedItems, reachedFacts, revealedQuestions, firedRuleIds: state.firedRuleIds };
+  return { reachedItems, reachedFacts, revealedQuestions, state, deeds };
 }
 
 /** How the player finds a clue out. Plain reading is one way among others. */
@@ -290,6 +293,7 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
     locks: { passed: 0, total: 0 },
     questions: { passed: 0, total: source.questions.length },
     endings: { passed: 0, total: source.endings.length },
+    hints: { passed: 0, total: source.facts.filter(({ requiredFor }) => requiredFor.length > 0).length },
     variety: 0,
     reactions: { passed: 0, total: source.rules.length },
     failures,
@@ -375,11 +379,12 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
   }
 
   // 3. Reachability.
-  const { reachedItems, reachedFacts, revealedQuestions, firedRuleIds } = reach(
+  const { reachedItems, reachedFacts, revealedQuestions, state, deeds } = reach(
     content,
     items,
     facts,
   );
+  const { firedRuleIds } = state;
   for (const { id } of facts) {
     if (reachedFacts.has(id)) result.facts.passed += 1;
     else failures.push(`${id} cannot be reached`);
@@ -399,7 +404,8 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
   // What waits for the player at the start is not an answer to anything they did.
   const atStart: RuleState = { firedRuleIds: [], flags: {} };
   const no = () => false;
-  fireRules(content.rules, atStart, { opened: no, analyzed: no, unlocked: no, evidenceSaved: no });
+  const nothingDone = { opened: no, analyzed: no, unlocked: no, evidenceSaved: no };
+  fireRules(content.rules, atStart, nothingDone);
   const visibleReactions = content.rules.filter(
     ({ id, then }) =>
       firedRuleIds.includes(id) &&
@@ -524,9 +530,49 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
     if (problems.size === 0) result.endings.passed += 1;
   }
 
+  // 9. Hints.
+  const secrets = secretsOf(source, locks);
+  const { hints } = content;
+  for (const { id, requiredFor } of source.facts) {
+    if (requiredFor.length === 0) continue;
+    const problems = new Set<string>();
+    const own = hints.filter(({ factId }) => factId === id);
+    if (own.length === 0) problems.add("has no hints");
+    for (const { questionId, reachedWhen, texts } of own) {
+      if (!requiredFor.includes(questionId)) problems.add(`has a hint for ${questionId}`);
+      if (texts.some((text) => text.trim() === "")) problems.add("has an empty hint");
+      if (!holds(reachedWhen, state.flags, deeds)) {
+        problems.add("has a hint that never counts as reached");
+      }
+      if (holds(reachedWhen, atStart.flags, nothingDone)) {
+        problems.add("has a hint that counts as reached from the start");
+      }
+      const early = normalizePassword(texts.slice(0, 2).join(" "), "relaxed");
+      if (secrets.some((secret) => early.includes(secret))) {
+        warnings.push(`${id} may give a password or an answer before the third hint`);
+      }
+    }
+    for (const questionId of requiredFor) {
+      const given: GivenHint[] = [];
+      for (;;) {
+        const next = chooseHint(hints, questionId, no, given);
+        if (!next) break;
+        given.push({ questionId, factId: next.hint.factId, level: next.level });
+      }
+      if (own.length > 0 && !given.some(({ factId, level }) => factId === id && level === 3)) {
+        problems.add(`has hints that ${questionId} never gets to`);
+      }
+    }
+    failures.push(...[...problems].map((problem) => `${id} ${problem}`));
+    if (problems.size === 0) result.hints.passed += 1;
+  }
+  for (const { factId } of hints) {
+    if (!factIds.has(factId)) failures.push(`a hint refers to missing ${factId}`);
+  }
+
   // 10. What can be read without opening the case. IDs were checked above.
   const readable = normalizePassword(`${manifest.title} ${manifest.summary}`, "relaxed");
-  if (secretsOf(source, locks).some((secret) => readable.includes(secret))) {
+  if (secrets.some((secret) => readable.includes(secret))) {
     failures.push("manifest contains a password or an answer");
   }
   return result;
@@ -542,6 +588,7 @@ export function formatSummary(result: Verification, playthrough = "pending"): st
     `Locks verified: ${count(locks)}`,
     `Questions verified: ${count(questions)}`,
     `Endings verified: ${count(endings)}`,
+    `Hints verified: ${count(result.hints)}`,
     `Reactions verified: ${count(reactions)}`,
     `Ways of finding things out: ${String(result.variety)}`,
     `Blind playthrough: ${playthrough}`,

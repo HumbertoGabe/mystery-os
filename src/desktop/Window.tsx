@@ -1,9 +1,12 @@
-import { useEffect, useRef, type ReactNode } from "react";
-import { CloseIcon, MaximizeIcon, MinimizeIcon, RestoreIcon } from "../shared/components/icons.tsx";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { CloseIcon, HelpIcon, MaximizeIcon, MinimizeIcon, RestoreIcon } from "../shared/components/icons.tsx";
+import { AppBoundary } from "./AppBoundary.tsx";
 import type { Application } from "./application.ts";
 import { openContextMenu } from "./ContextMenu.tsx";
 import type { MenuItem } from "./Menu.tsx";
+import { setPreferences, usePreferences } from "./preferences.ts";
 import { useDesktop } from "./store.ts";
+import { ToolCard } from "./ToolCard.tsx";
 import { usePointerDrag } from "./use-pointer-drag.ts";
 import { windowMenu } from "./window-menu.ts";
 import { resizeBounds, TITLE_BAR_HEIGHT, type Edge, type WindowState } from "./window-manager.ts";
@@ -62,7 +65,18 @@ export function Window({ window, application }: WindowProps) {
   const { focus, minimize, toggleMaximize, close, move } = useDesktop.getState();
   const ref = useRef<HTMLElement>(null);
   const isMaximized = mode === "maximized";
-  const { icon: Icon, component: Content } = application;
+  const { icon: Icon, component: Content, help } = application;
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const isFirstTime = usePreferences(({ seenCards }) => !seenCards.includes(application.id));
+  const showsHelp = isHelpOpen || isFirstTime;
+
+  const setHelp = (isOpen: boolean) => {
+    setIsHelpOpen(isOpen);
+    const { seenCards } = usePreferences.getState();
+    if (!isOpen && !seenCards.includes(application.id)) {
+      setPreferences({ seenCards: [...seenCards, application.id] });
+    }
+  };
 
   useEffect(() => {
     const element = ref.current;
@@ -123,6 +137,16 @@ export function Window({ window, application }: WindowProps) {
           >
             {title}
           </h2>
+          {help && (
+            <TitleButton
+              label="Como usar"
+              onClick={() => {
+                setHelp(!showsHelp);
+              }}
+            >
+              <HelpIcon />
+            </TitleButton>
+          )}
           <TitleButton
             label="Minimizar"
             onClick={() => {
@@ -148,8 +172,18 @@ export function Window({ window, application }: WindowProps) {
             <CloseIcon />
           </TitleButton>
         </header>
+        {help && showsHelp && (
+          <ToolCard
+            help={help}
+            onClose={() => {
+              setHelp(false);
+            }}
+          />
+        )}
         <div className="min-h-0 flex-1 overflow-auto">
-          <Content windowId={id} />
+          <AppBoundary appId={application.id}>
+            <Content windowId={id} />
+          </AppBoundary>
         </div>
       </div>
       {!isMaximized &&

@@ -1,5 +1,6 @@
 import { custodyOf, openProgress, record, type TimeSource } from "../services/evidence/log.ts";
 import type { CustodyLine, EvidenceItem } from "../services/evidence/types.ts";
+import { readPreferences } from "../services/settings/preferences.ts";
 import type { Result } from "../services/vfs/types.ts";
 import type { MysteryDatabase } from "../storage/database.ts";
 import { gradeReport, MAX_EVIDENCE, type GivenAnswer } from "./report.ts";
@@ -12,14 +13,21 @@ export type ReportDraft = {
   answers: StoredAnswer[];
 };
 
-export type ReportErrorCode = "CASE_NOT_OPEN" | "CASE_CLOSED";
+/** `NOT_CONFIRMED` only in the relaxed mode: nothing changed, and the player decides. */
+export type ReportErrorCode = "CASE_NOT_OPEN" | "CASE_CLOSED" | "NOT_CONFIRMED";
 
 export interface Reports {
   /** Null when the case is not being investigated. */
   draft(caseId: string): Promise<ReportDraft | null>;
   saveAnswer(answer: StoredAnswer): Promise<void>;
-  /** Grades and closes the case. */
-  submit(caseId: string): Promise<Result<ClosedReport, { code: ReportErrorCode }>>;
+  /**
+   * Grades and closes the case. In the relaxed mode, a report that is not fully confirmed only
+   * closes it with `isFinal`.
+   */
+  submit(
+    caseId: string,
+    options?: { isFinal?: boolean },
+  ): Promise<Result<ClosedReport, { code: ReportErrorCode }>>;
   /** Newest first. */
   closed(): Promise<ClosedReport[]>;
 }
@@ -91,7 +99,7 @@ export function createReports(db: MysteryDatabase, clock: TimeSource): Reports {
         if (progress?.status === "active") await db.answers.put(answer);
       }),
 
-    submit: (caseId) =>
+    submit: (caseId, { isFinal = false } = {}) =>
       attempt(async () => {
         const loaded = await transact("r", () => load(caseId));
         const { stored, revealed, hiddenQuestions, answers, evidenceById } = loaded;
@@ -113,6 +121,11 @@ export function createReports(db: MysteryDatabase, clock: TimeSource): Reports {
         );
         const { manifest, content } = stored;
         const { results, ending } = await gradeReport(content.report, given, manifest.kdfIterations);
+        const { difficulty } = await readPreferences(db);
+        const isConfirmed = [...results.values()].every((result) => result === "proven");
+        if (difficulty === "relaxed" && !isConfirmed && !isFinal) {
+          throw new ReportFailure("NOT_CONFIRMED");
+        }
 
         return transact("rw", async () => {
           const progress = await openProgress(db, clock, caseId);
@@ -155,6 +168,8 @@ export function createReports(db: MysteryDatabase, clock: TimeSource): Reports {
               };
             }),
             hiddenQuestions,
+            hintsUsed: progress.hintsGiven.length,
+            difficulty,
             method: [...method.values()].sort((a, b) => a.sequence - b.sequence),
             ending,
           };

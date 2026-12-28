@@ -95,7 +95,7 @@ export function HexGrid({ bytes, topRow, onTopRow, selection, onSelect }: HexGri
           const rows = deltaMode === 0 ? deltaY / ROW_HEIGHT : deltaY;
           moveTo(top + (Math.abs(rows) < 1 ? Math.sign(rows) : rows));
         }}
-        className="min-w-0 flex-1 overflow-hidden px-4 font-mono text-[13px] whitespace-pre"
+        className="min-w-0 flex-1 overflow-hidden px-4 font-mono text-[0.8125rem] whitespace-pre"
       >
         {Array.from({ length: Math.min(visibleRows, rowCount - top) }, (_, index) => {
           const start = (top + index) * ROW_BYTES;

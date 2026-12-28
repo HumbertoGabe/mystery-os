@@ -1,4 +1,5 @@
 import type { CaseErrorCode } from "../case-engine/cases.ts";
+import type { BackupErrorCode } from "../storage/backup.ts";
 import type { InvestigationErrorCode } from "../services/evidence/investigation.ts";
 import type { VfsErrorCode } from "../services/vfs/types.ts";
 
@@ -17,6 +18,10 @@ export const errorMessages = {
   noAssociation: {
     title: "Nenhum aplicativo abre este tipo de arquivo",
     body: "Use o botão direito para escolher como abrir.",
+  },
+  applicationFailed: {
+    title: "Este aplicativo parou de funcionar.",
+    body: "O que já estava salvo continua salvo. Se acontecer de novo, exporte o diagnóstico em Configurações.",
   },
   fileMissing: "Este arquivo não existe mais.",
   imageUnreadable:
@@ -68,6 +73,21 @@ export const caseErrorMessages: Record<CaseErrorCode, Message> = {
   QUOTA_EXCEEDED: {
     title: "Sem espaço para o caso",
     body: "Nada foi instalado. Libere espaço no computador e tente de novo.",
+  },
+};
+
+export const backupErrorMessages: Record<BackupErrorCode, Message> = {
+  NOT_A_BACKUP: {
+    title: "Este arquivo não é um backup",
+    body: "Escolha um arquivo .mystery-backup inteiro. Nada mudou no jogo.",
+  },
+  NEWER_BACKUP: {
+    title: "O jogo precisa ser atualizado",
+    body: "Este backup foi feito por uma versão mais nova do Mystery OS. Nada mudou no jogo.",
+  },
+  DAMAGED_BACKUP: {
+    title: "O backup está danificado",
+    body: "Ele não pode ser restaurado. Nada mudou no jogo.",
   },
 };
 

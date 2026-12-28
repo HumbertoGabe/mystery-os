@@ -115,26 +115,27 @@ class CaseFailure extends Error {
   }
 }
 
+/** Only what the player received in the open case. Runs inside the caller's transaction. */
+export async function mountDevices(db: MysteryDatabase): Promise<void> {
+  const activeId = (await db.settings.get("activeCaseId"))?.value;
+  const active = activeId === undefined ? undefined : await db.cases.get(activeId);
+  const progress = active && (await db.progress.get(active.id));
+  const mounted = new Set(
+    active?.content.devices
+      .filter(({ id }) => progress?.revealedDeviceIds.includes(id))
+      .flatMap(({ volumeIds }) => volumeIds.map((id) => storedId(active.id, id))),
+  );
+  await db.volumes.toCollection().modify((volume) => {
+    if (volume.caseId !== undefined) volume.isMounted = mounted.has(volume.id);
+  });
+}
+
 export function createCases(db: MysteryDatabase): Cases {
   // The callbacks are declared async on purpose: see workspace.ts of the file system.
   const run = <T>(mode: "r" | "rw", work: () => Promise<T>): Promise<T> =>
     db.transaction(mode, db.tables, async () => work());
 
   // Everything until `return` runs inside a transaction started by `run`.
-
-  async function mountDevices(): Promise<void> {
-    const activeId = (await db.settings.get("activeCaseId"))?.value;
-    const active = activeId === undefined ? undefined : await db.cases.get(activeId);
-    const progress = active && (await db.progress.get(active.id));
-    const mounted = new Set(
-      active?.content.devices
-        .filter(({ id }) => progress?.revealedDeviceIds.includes(id))
-        .flatMap(({ volumeIds }) => volumeIds.map((id) => storedId(active.id, id))),
-    );
-    await db.volumes.toCollection().modify((volume) => {
-      if (volume.caseId !== undefined) volume.isMounted = mounted.has(volume.id);
-    });
-  }
 
   /** Keeps what explains copies that the player moved out of the case folder. */
   async function forgetDerivedItems(caseId: string): Promise<void> {
@@ -272,18 +273,17 @@ export function createCases(db: MysteryDatabase): Cases {
           if (installed?.manifest.version === next.stored.manifest.version) {
             throw new CaseFailure("ALREADY_INSTALLED");
           }
-          if (installed) {
-            if (!(await keepsEveryReference(caseId, next))) {
-              if (!allowsReset) throw new CaseFailure("RESET_REQUIRED");
-              await removeProgress(caseId);
-            }
-            await removeDevices(caseId);
+          // A restored backup may have progress in a case that is not installed.
+          if (!(await keepsEveryReference(caseId, next))) {
+            if (!allowsReset) throw new CaseFailure("RESET_REQUIRED");
+            await removeProgress(caseId);
           }
+          if (installed) await removeDevices(caseId);
           await db.cases.put(next.stored);
           await db.volumes.bulkAdd(next.volumes);
           await db.entries.bulkAdd(next.entries);
           await db.blobs.bulkAdd(next.blobs);
-          await mountDevices();
+          await mountDevices(db);
         });
       } catch (error) {
         if (error instanceof CaseFailure) {
@@ -345,13 +345,13 @@ export function createCases(db: MysteryDatabase): Cases {
           });
         }
         await db.settings.put({ key: "activeCaseId", value: caseId });
-        await mountDevices();
+        await mountDevices(db);
       }),
 
     reset: (caseId) =>
       run("rw", async () => {
         await removeProgress(caseId);
-        await mountDevices();
+        await mountDevices(db);
       }),
   };
 }

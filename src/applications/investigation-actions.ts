@@ -2,6 +2,7 @@ import { investigation } from "../case-engine/workspace.ts";
 import { applicationIds } from "../desktop/application.ts";
 import { notify } from "../desktop/notifications.tsx";
 import { useDesktop } from "../desktop/store.ts";
+import { logError } from "../services/diagnostics/errors.ts";
 import type {
   Collected,
   InvestigationErrorCode,
@@ -12,6 +13,7 @@ import type { VirtualEntry } from "../services/vfs/types.ts";
 import { investigationErrorMessages } from "../shared/errors.ts";
 
 export function reportInvestigationError({ code }: { code: InvestigationErrorCode }): void {
+  logError(code);
   const { title, body } = investigationErrorMessages[code];
   notify(title, body);
 }

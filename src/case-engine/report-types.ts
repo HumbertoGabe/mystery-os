@@ -1,5 +1,6 @@
 import type { CustodyLine, Finding } from "../services/evidence/types.ts";
 import type { Answer } from "../services/crypto/canonical.ts";
+import type { Difficulty } from "../services/settings/preferences.ts";
 import type { Question } from "./schemas.ts";
 
 export type QuestionResult = "proven" | "unproven" | "unconfirmed";
@@ -44,6 +45,9 @@ export type ClosedReport = {
     evidence: ReportedEvidence[];
   }[];
   hiddenQuestions: number;
+  /** Missing in reports from before the hints. */
+  hintsUsed?: number;
+  difficulty?: Difficulty;
   method: CustodyLine[];
   ending: { title: string; text: string; isProven: boolean };
 };

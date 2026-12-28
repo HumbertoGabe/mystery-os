@@ -1,8 +1,9 @@
 import { MAX_EVIDENCE } from "../../case-engine/report.ts";
+import type { QuestionHints } from "../../case-engine/hints.ts";
 import type { StoredAnswer, VisibleQuestion } from "../../case-engine/report-types.ts";
 import type { Answer } from "../../services/crypto/canonical.ts";
 import type { EvidenceItem } from "../../services/evidence/types.ts";
-import { inputStyle } from "../../shared/components/controls.tsx";
+import { Button, inputStyle } from "../../shared/components/controls.tsx";
 import { precisionLabels } from "./answers.ts";
 
 type FieldProps = {
@@ -111,9 +112,11 @@ export function QuestionForm(props: {
   question: VisibleQuestion;
   answer: StoredAnswer;
   evidence: EvidenceItem[];
+  hints: QuestionHints | undefined;
+  onHint: () => void;
   onChange: (answer: StoredAnswer) => void;
 }) {
-  const { number, question, answer, evidence, onChange } = props;
+  const { number, question, answer, evidence, hints, onHint, onChange } = props;
   const attached = answer.evidenceIds.filter((id) => evidence.some((item) => item.id === id));
   return (
     <fieldset className="border-b border-border p-5">
@@ -171,6 +174,26 @@ export function QuestionForm(props: {
           className={`${inputStyle} resize-y`}
         />
       </label>
+      {hints && (
+        <section aria-label="Dicas" className="mt-4">
+          {hints.texts.length > 0 && (
+            <ol className="mb-3 flex flex-col gap-1 border-l-2 border-accent pl-3 select-text">
+              {hints.texts.map((text, index) => (
+                <li key={index}>{text}</li>
+              ))}
+            </ol>
+          )}
+          {hints.nextLevel === null ? (
+            <p className="text-xs text-text-secondary">
+              Não há dica nova: você já passou pelo que responde a este quesito.
+            </p>
+          ) : (
+            <Button onClick={onHint}>
+              {hints.texts.length === 0 ? "Pedir uma dica" : "Pedir outra dica"}
+            </Button>
+          )}
+        </section>
+      )}
     </fieldset>
   );
 }
