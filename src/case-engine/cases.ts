@@ -7,15 +7,16 @@ import {
   removeEntries,
   withDescendants,
 } from "../services/vfs/tree.ts";
-import type { Result, VirtualEntry, Volume } from "../services/vfs/types.ts";
+import type { FileOrigin, Result, VirtualEntry, Volume } from "../services/vfs/types.ts";
 import {
   CASE_FOLDER_PREFIX,
+  newProgress,
   WORKSTATION,
   type CaseProgress,
   type MysteryDatabase,
   type StoredCase,
 } from "../storage/database.ts";
-import { storedId } from "./ids.ts";
+import { DERIVED_ID, splitStoredId, storedId } from "./ids.ts";
 import { readPackage, type PackageErrorCode } from "./package.ts";
 import type { Briefing, CasePackage, Device, Person } from "./schemas.ts";
 
@@ -113,11 +114,7 @@ class CaseFailure extends Error {
 export function createCases(db: MysteryDatabase): Cases {
   // The callbacks are declared async on purpose: see workspace.ts of the file system.
   const run = <T>(mode: "r" | "rw", work: () => Promise<T>): Promise<T> =>
-    db.transaction(
-      mode,
-      [db.volumes, db.entries, db.blobs, db.trash, db.cases, db.progress, db.settings],
-      async () => work(),
-    );
+    db.transaction(mode, db.tables, async () => work());
 
   // Everything until `return` runs inside a transaction started by `run`.
 
@@ -135,6 +132,32 @@ export function createCases(db: MysteryDatabase): Cases {
     });
   }
 
+  /** Keeps what explains copies that the player moved out of the case folder. */
+  async function forgetDerivedItems(caseId: string): Promise<void> {
+    const rows = await db.derived.where("caseId").equals(caseId).toArray();
+    const parentOf = new Map(rows.map(({ itemId, parentItemId }) => [itemId, parentItemId]));
+    const kept = new Set<string>();
+    for (const origin of await originsOf(caseId)) {
+      let itemId = splitStoredId(origin.itemId)?.itemId;
+      while (itemId !== undefined && parentOf.has(itemId) && !kept.has(itemId)) {
+        kept.add(itemId);
+        itemId = parentOf.get(itemId);
+      }
+    }
+    const gone = rows.filter(({ itemId }) => !kept.has(itemId));
+    await db.derived.bulkDelete(gone.map(({ itemId }) => [caseId, itemId]));
+  }
+
+  async function originsOf(caseId: string): Promise<FileOrigin[]> {
+    const files = await db.entries
+      .filter((entry) => entry.kind === "file" && entry.origin !== undefined)
+      .toArray();
+    const origins = files.flatMap((entry) =>
+      entry.kind === "file" && entry.origin ? [entry.origin] : [],
+    );
+    return origins.filter(({ itemId }) => splitStoredId(itemId)?.caseId === caseId);
+  }
+
   async function removeProgress(caseId: string): Promise<void> {
     const folder = await db.entries.get(caseFolderId(caseId));
     if (folder) {
@@ -148,6 +171,10 @@ export function createCases(db: MysteryDatabase): Cases {
       }
       await removeEntries(db, inside);
     }
+    await forgetDerivedItems(caseId);
+    for (const table of [db.evidence, db.actions, db.passwords, db.answers]) {
+      await table.where("caseId").equals(caseId).delete();
+    }
     await db.progress.delete(caseId);
     if ((await db.settings.get("activeCaseId"))?.value === caseId) {
       await db.settings.delete("activeCaseId");
@@ -159,14 +186,30 @@ export function createCases(db: MysteryDatabase): Cases {
     if (!progress) return true;
     const deviceIds = new Set(next.stored.content.devices.map(({ id }) => id));
     if (progress.revealedDeviceIds.some((id) => !deviceIds.has(id))) return false;
-    const itemIds = new Set(next.entries.map(({ id }) => id));
-    const copies = await db.entries
-      .filter((entry) => entry.kind === "file" && entry.origin?.method === "copy")
-      .toArray();
-    return copies.every((entry) => {
-      const itemId = entry.kind === "file" ? (entry.origin?.itemId ?? "") : "";
-      return !itemId.startsWith(storedId(caseId, "")) || itemIds.has(itemId);
-    });
+    const { mail, conversations, report } = next.stored.content;
+    const questionIds = new Set(report.questions.map(({ id }) => id));
+    const answers = await db.answers.where("caseId").equals(caseId).toArray();
+    const usedQuestions = [
+      ...progress.revealedQuestionIds,
+      ...answers.map(({ questionId }) => questionId),
+    ];
+    if (usedQuestions.some((id) => !questionIds.has(id))) return false;
+
+    const itemIds = new Set([
+      ...next.entries.map(({ id }) => splitStoredId(id)?.itemId),
+      ...mail.map(({ id }) => id),
+      ...conversations.flatMap(({ messages }) => messages.map(({ id }) => id)),
+    ]);
+    const origins = await originsOf(caseId);
+    const used = [
+      ...origins.map(({ itemId }) => splitStoredId(itemId)?.itemId),
+      ...(await db.actions.where("caseId").equals(caseId).toArray()).map(({ itemId }) => itemId),
+      ...(await db.derived.where("caseId").equals(caseId).toArray()).map(
+        ({ parentItemId }) => parentItemId,
+      ),
+    ];
+    // Derived items are covered by the parents recorded above.
+    return used.every((id) => id === undefined || DERIVED_ID.test(id) || itemIds.has(id));
   }
 
   async function removeDevices(caseId: string): Promise<void> {
@@ -273,6 +316,7 @@ export function createCases(db: MysteryDatabase): Cases {
             caseId,
             status: "active",
             revealedDeviceIds: initial.map(({ id }) => id),
+            ...newProgress,
           });
           const siblings = await childrenOf(db, WORKSTATION.casesId);
           const createdAt = new Date().toISOString();

@@ -1,4 +1,5 @@
 import type { CaseErrorCode } from "../case-engine/cases.ts";
+import type { InvestigationErrorCode } from "../services/evidence/investigation.ts";
 import type { VfsErrorCode } from "../services/vfs/types.ts";
 
 type Message = { title: string; body: string };
@@ -68,4 +69,35 @@ export const caseErrorMessages: Record<CaseErrorCode, Message> = {
     title: "Sem espaço para o caso",
     body: "Nada foi instalado. Libere espaço no computador e tente de novo.",
   },
+};
+
+export const investigationErrorMessages: Record<InvestigationErrorCode, Message> = {
+  ...vfsErrorMessages,
+  NO_ORIGIN: {
+    title: "Este arquivo não veio de um dispositivo",
+    body: "Só itens dos dispositivos, suas cópias e o que sai deles podem ser evidência.",
+  },
+  CASE_NOT_OPEN: {
+    title: "O caso deste item não está aberto",
+    body: "Abra o caso na Central de casos e tente de novo.",
+  },
+  CASE_CLOSED: {
+    title: "O caso está encerrado",
+    body: "O laudo já foi entregue. Reinicie o caso para investigar de novo.",
+  },
+  NOT_AN_ARCHIVE: {
+    title: "Não há nada para extrair",
+    body: "O conteúdo deste arquivo não é um ZIP.",
+  },
+  DAMAGED: { title: "Não foi possível extrair", body: "O arquivo ZIP está danificado." },
+  TOO_LARGE: { title: "Não foi possível extrair", body: "O conteúdo do ZIP é grande demais." },
+  UNSUPPORTED: {
+    title: "Não foi possível extrair",
+    body: "Este ZIP usa uma compactação que o Mystery OS não conhece.",
+  },
+  NOT_PROTECTED: {
+    title: "Este arquivo não tem proteção",
+    body: "Este não é um arquivo protegido que o Cofre conheça.",
+  },
+  WRONG_PASSWORD: { title: "O arquivo não abriu", body: "Essa senha não funcionou." },
 };

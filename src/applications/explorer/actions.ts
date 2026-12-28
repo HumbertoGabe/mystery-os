@@ -1,10 +1,12 @@
 import { create } from "zustand";
 import { caseFolderId } from "../../case-engine/cases.ts";
+import { investigation } from "../../case-engine/workspace.ts";
 import { notify } from "../../desktop/notifications.tsx";
 import { reportVfsError } from "../../desktop/report-error.ts";
 import { freeName } from "../../services/vfs/names.ts";
 import type { VfsResult, VirtualEntry } from "../../services/vfs/types.ts";
 import { vfs } from "../../services/vfs/workspace.ts";
+import { reportInvestigationError } from "../investigation-actions.ts";
 import { WORKSTATION } from "../../storage/database.ts";
 
 type Clipboard = { mode: "copy" | "cut"; entryId: string };
@@ -31,7 +33,11 @@ async function freeNameIn(directoryId: string, name: string): Promise<string> {
 async function copyInto(entryId: string, directoryId: string): Promise<VirtualEntry | null> {
   const source = await settle(vfs.get(entryId));
   if (!source) return null;
-  return settle(vfs.copy(entryId, directoryId, await freeNameIn(directoryId, source.name)));
+  const name = await freeNameIn(directoryId, source.name);
+  const copied = await investigation.copy(entryId, directoryId, name);
+  if (copied.ok) return copied.value;
+  reportInvestigationError(copied.error);
+  return null;
 }
 
 /** Returns the pasted item, so it can be selected. */

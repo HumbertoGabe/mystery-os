@@ -3,7 +3,7 @@ import { create } from "zustand";
 import { Menu, type MenuItem } from "./Menu.tsx";
 import { useDesktop } from "./store.ts";
 
-const WIDTH = 256;
+const WIDTH = 288;
 const ITEM_HEIGHT = 32;
 const FRAME = 10;
 

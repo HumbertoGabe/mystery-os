@@ -1,0 +1,403 @@
+import { splitStoredId, storedId } from "../../case-engine/ids.ts";
+import type { ToolId } from "../../case-engine/schemas.ts";
+import {
+  CASE_FOLDER_PREFIX,
+  type CaseProgress,
+  type MysteryDatabase,
+} from "../../storage/database.ts";
+import { derivedItemId, sha256 } from "../crypto/hash.ts";
+import { openLock, readLock } from "../crypto/locks.ts";
+import { extractZip, type ArchiveErrorCode } from "../forensics/archives.ts";
+import { freeName } from "../vfs/names.ts";
+import { childrenOf, isQuotaError, withDescendants } from "../vfs/tree.ts";
+import type {
+  Result,
+  VfsErrorCode,
+  VfsResult,
+  VirtualDirectory,
+  VirtualEntry,
+  VirtualFile,
+} from "../vfs/types.ts";
+import type { NewFileOrigin, Vfs } from "../vfs/vfs.ts";
+import { chainOf, custodyOf, deviceOf, openProgress, record, type TimeSource } from "./log.ts";
+import type { Custody, DerivedItem, EvidenceItem, Finding } from "./types.ts";
+
+export type InvestigationErrorCode =
+  | VfsErrorCode
+  | ArchiveErrorCode
+  | "NO_ORIGIN"
+  | "CASE_NOT_OPEN"
+  | "CASE_CLOSED"
+  | "NOT_PROTECTED"
+  | "WRONG_PASSWORD";
+
+export type InvestigationResult<T> = Promise<Result<T, { code: InvestigationErrorCode }>>;
+
+export type Collected = {
+  evidence: EvidenceItem;
+  isNew: boolean;
+  /** The player gave a changed copy, so the original was saved instead. */
+  isModified: boolean;
+};
+
+export interface Investigation {
+  /** Accepts a device file, a copy, or an extracted or decrypted file. */
+  collect(fileId: string): InvestigationResult<Collected>;
+  /** Collects the item first if needed. */
+  addFinding(fileId: string, finding: Finding): InvestigationResult<Collected>;
+  removeFinding(evidenceId: string, index: number): Promise<void>;
+  annotate(
+    evidenceId: string,
+    changes: Partial<Pick<EvidenceItem, "description" | "tags">>,
+  ): Promise<void>;
+  remove(evidenceId: string): Promise<void>;
+  list(caseId: string): Promise<EvidenceItem[]>;
+  custody(evidenceId: string): Promise<Custody | null>;
+  /** Records the first use of a tool on an item. Does nothing for files without an origin. */
+  analyzed(fileId: string, tool: ToolId): Promise<void>;
+  /** Copies like the file system does, and records it when the source is a device. */
+  copy(entryId: string, directoryId: string, name: string): InvestigationResult<VirtualEntry>;
+  /** Into a new folder: beside the archive or, for a device, in the case folder. */
+  extract(fileId: string): InvestigationResult<VirtualDirectory>;
+  unlock(fileId: string, password: string): InvestigationResult<VirtualFile>;
+  passwords(caseId: string): Promise<string[]>;
+  addPassword(caseId: string, text: string): Promise<void>;
+  removePassword(caseId: string, text: string): Promise<void>;
+  saveTime(): Promise<void>;
+}
+
+/** Thrown inside a transaction so that it rolls back, then turned into a result. */
+class InvestigationFailure extends Error {
+  readonly code: InvestigationErrorCode;
+
+  constructor(code: InvestigationErrorCode) {
+    super(code);
+    this.code = code;
+  }
+}
+
+type Identity = { caseId: string; itemId: string; isModified: boolean; originalBlobId: string };
+
+/** Null for files the player made. */
+function identify(file: VirtualFile): Identity | null {
+  const id = splitStoredId(file.origin?.itemId ?? file.id);
+  const originalBlobId = file.origin?.initialBlobId ?? file.blobId;
+  return id && { ...id, isModified: file.blobId !== originalBlobId, originalBlobId };
+}
+
+type NewDerived = { item: Omit<DerivedItem, "name">; origin: NewFileOrigin };
+
+export function createInvestigation(
+  db: MysteryDatabase,
+  vfs: Vfs,
+  clock: TimeSource,
+): Investigation {
+  const transact = <T>(mode: "r" | "rw", work: () => Promise<T>): Promise<T> =>
+    db.transaction(mode, db.tables, async () => work());
+
+  async function attempt<T>(work: () => Promise<T>): InvestigationResult<T> {
+    try {
+      return { ok: true, value: await work() };
+    } catch (error) {
+      if (error instanceof InvestigationFailure) return { ok: false, error: { code: error.code } };
+      if (isQuotaError(error)) return { ok: false, error: { code: "QUOTA_EXCEEDED" } };
+      throw error;
+    }
+  }
+
+  async function need<T>(result: VfsResult<T>): Promise<T> {
+    const settled = await result;
+    if (!settled.ok) throw new InvestigationFailure(settled.error.code);
+    return settled.value;
+  }
+
+  async function needFile(fileId: string): Promise<VirtualFile> {
+    const entry = await need(vfs.get(fileId));
+    if (entry.kind !== "file") throw new InvestigationFailure("WRONG_KIND");
+    return entry;
+  }
+
+  // From here to `return`, everything runs inside a transaction started by `transact`.
+
+  async function needProgress(caseId: string): Promise<CaseProgress> {
+    const progress = await openProgress(db, clock, caseId);
+    if (typeof progress === "string") throw new InvestigationFailure(progress);
+    return progress;
+  }
+
+  async function collectInside(
+    { caseId, itemId, isModified }: Identity,
+    hash: string,
+  ): Promise<Collected> {
+    const progress = await needProgress(caseId);
+    const existing = await db.evidence
+      .where("[caseId+source.itemId]")
+      .equals([caseId, itemId])
+      .first();
+    if (existing) return { evidence: existing, isNew: false, isModified };
+
+    const chain = await chainOf(db, caseId, itemId);
+    const device = await deviceOf(db, caseId, chain[0]?.itemId ?? "");
+    if (!device) throw new InvestigationFailure("NO_ORIGIN");
+    progress.lastEvidenceNumber += 1;
+    await record(db, progress, itemId, "collected");
+    const evidence: EvidenceItem = {
+      id: crypto.randomUUID(),
+      caseId,
+      number: progress.lastEvidenceNumber,
+      source: { kind: "file", itemId, deviceId: device.id },
+      sha256: hash,
+      title: chain.at(-1)?.name ?? "",
+      description: "",
+      tags: [],
+      findings: [],
+      sequence: progress.lastSequence,
+      investigationMs: progress.investigationMs,
+    };
+    await db.evidence.add(evidence);
+    await record(db, progress, itemId, "hashed");
+    return { evidence, isNew: true, isModified };
+  }
+
+  /** Changes evidence only while its case is still open. */
+  async function change(evidenceId: string, work: (evidence: EvidenceItem) => Promise<void>) {
+    await transact("rw", async () => {
+      const evidence = await db.evidence.get(evidenceId);
+      if (!evidence) return;
+      if (typeof (await openProgress(db, clock, evidence.caseId)) === "string") return;
+      await work(evidence);
+    });
+  }
+
+  async function saveDerived(
+    progress: CaseProgress | null,
+    parentId: string,
+    name: string,
+    bytes: Uint8Array,
+    derived: NewDerived | null,
+  ): Promise<VirtualFile> {
+    const file = await need(vfs.createFile(parentId, name, bytes, derived?.origin));
+    if (derived) {
+      const { item } = derived;
+      await db.derived.put({ ...item, name });
+      const action = item.method === "extract" ? "extracted" : "decrypted";
+      if (progress) await record(db, progress, item.itemId, action);
+    }
+    return file;
+  }
+
+  async function progressIfOpen(identity: Identity | null): Promise<CaseProgress | null> {
+    if (!identity) return null;
+    const progress = await openProgress(db, clock, identity.caseId);
+    return typeof progress === "string" ? null : progress;
+  }
+
+  /** Beside the file or, if its volume is read-only, in the case folder. */
+  async function outputDirectory(file: VirtualFile): Promise<string> {
+    const volume = await db.volumes.get(file.volumeId);
+    if (volume?.caseId !== undefined) return `${CASE_FOLDER_PREFIX}${volume.caseId}`;
+    if (file.parentId === null) throw new InvestigationFailure("NOT_FOUND");
+    return file.parentId;
+  }
+
+  async function freeNameIn(directoryId: string, name: string): Promise<string> {
+    const siblings = await childrenOf(db, directoryId);
+    return freeName(name, new Set(siblings.map((entry) => entry.name)));
+  }
+
+  async function describe(
+    identity: Identity | null,
+    method: DerivedItem["method"],
+    innerPath = "",
+  ): Promise<NewDerived | null> {
+    // What comes out of a changed copy is not what the device holds.
+    if (!identity || identity.isModified) return null;
+    const { caseId, itemId: parentItemId } = identity;
+    const itemId = await derivedItemId(parentItemId, method, innerPath);
+    return {
+      item: { caseId, itemId, parentItemId, method, innerPath },
+      origin: {
+        itemId: storedId(caseId, itemId),
+        parentItemId: storedId(caseId, parentItemId),
+        method,
+        innerPath,
+      },
+    };
+  }
+
+  async function prepareCollect(fileId: string) {
+    const file = await needFile(fileId);
+    const identity = identify(file);
+    if (!identity) throw new InvestigationFailure("NO_ORIGIN");
+    const original = await db.blobs.get(identity.originalBlobId);
+    if (!original) throw new InvestigationFailure("NOT_FOUND");
+    // Before the transaction: IndexedDB would close it while the hash runs.
+    return { identity, hash: await sha256(original.bytes) };
+  }
+
+  return {
+    collect: (fileId) =>
+      attempt(async () => {
+        const { identity, hash } = await prepareCollect(fileId);
+        return transact("rw", () => collectInside(identity, hash));
+      }),
+
+    addFinding: (fileId, finding) =>
+      attempt(async () => {
+        const { identity, hash } = await prepareCollect(fileId);
+        return transact("rw", async () => {
+          const collected = await collectInside(identity, hash);
+          const { evidence } = collected;
+          const isKnown = evidence.findings.some(
+            ({ tool, label, value }) =>
+              tool === finding.tool && label === finding.label && value === finding.value,
+          );
+          if (!isKnown) {
+            evidence.findings.push(finding);
+            await db.evidence.put(evidence);
+          }
+          return collected;
+        });
+      }),
+
+    removeFinding: (evidenceId, index) =>
+      change(evidenceId, async (evidence) => {
+        evidence.findings.splice(index, 1);
+        await db.evidence.put(evidence);
+      }),
+
+    annotate: (evidenceId, changes) =>
+      change(evidenceId, async (evidence) => {
+        await db.evidence.put({ ...evidence, ...changes });
+      }),
+
+    remove: (evidenceId) =>
+      change(evidenceId, async ({ caseId }) => {
+        await db.evidence.delete(evidenceId);
+        await db.answers
+          .where("caseId")
+          .equals(caseId)
+          .modify((answer) => {
+            answer.evidenceIds = answer.evidenceIds.filter((id) => id !== evidenceId);
+          });
+      }),
+
+    list: (caseId) => db.evidence.where("caseId").equals(caseId).sortBy("number"),
+
+    custody: (evidenceId) =>
+      transact("r", async () => {
+        const evidence = await db.evidence.get(evidenceId);
+        return evidence ? custodyOf(db, evidence) : null;
+      }),
+
+    analyzed: (fileId, tool) =>
+      transact("rw", async () => {
+        const entry = await db.entries.get(fileId);
+        const identity = entry?.kind === "file" ? identify(entry) : null;
+        // Analyzing a changed copy says nothing about the original.
+        if (!identity || identity.isModified) return;
+        const { caseId, itemId } = identity;
+        const progress = await progressIfOpen(identity);
+        const done = await db.actions
+          .where("[caseId+itemId]")
+          .equals([caseId, itemId])
+          .filter((line) => line.action === "analyzed" && line.tool === tool)
+          .count();
+        if (progress && done === 0) await record(db, progress, itemId, "analyzed", tool);
+      }),
+
+    copy: (entryId, directoryId, name) =>
+      attempt(() =>
+        transact("rw", async () => {
+          const copied = await need(vfs.copy(entryId, directoryId, name));
+          const source = await need(vfs.get(entryId));
+          const caseId = (await db.volumes.get(source.volumeId))?.caseId;
+          if (caseId === undefined) return copied;
+          for (const entry of await withDescendants(db, source)) {
+            const identity = entry.kind === "file" ? identify(entry) : null;
+            const progress = await progressIfOpen(identity);
+            if (identity && progress) await record(db, progress, identity.itemId, "copied");
+          }
+          return copied;
+        }),
+      ),
+
+    extract: (fileId) =>
+      attempt(async () => {
+        const file = await needFile(fileId);
+        const archive = extractZip(await need(vfs.read(fileId)));
+        if (!archive.ok) throw new InvestigationFailure(archive.error);
+        const identity = identify(file);
+        const items: { path: string; bytes: Uint8Array; derived: NewDerived | null }[] = [];
+        for (const { path, bytes } of archive.value) {
+          items.push({ path, bytes, derived: await describe(identity, "extract", path) });
+        }
+        return transact("rw", async () => {
+          const parentId = await outputDirectory(file);
+          const stem = file.name.replace(/(?<=.)\.[^.]*$/, "");
+          const root = await need(
+            vfs.createDirectory(parentId, await freeNameIn(parentId, stem)),
+          );
+          const directories = new Map([["", root.id]]);
+          const directoryFor = async (path: string): Promise<string> => {
+            const known = directories.get(path);
+            if (known !== undefined) return known;
+            const cut = path.lastIndexOf("/");
+            const above = await directoryFor(path.slice(0, Math.max(cut, 0)));
+            const { id } = await need(vfs.createDirectory(above, path.slice(cut + 1)));
+            directories.set(path, id);
+            return id;
+          };
+          const progress = await progressIfOpen(identity);
+          for (const { path, bytes, derived } of items) {
+            const cut = path.lastIndexOf("/");
+            const directoryId = await directoryFor(path.slice(0, Math.max(cut, 0)));
+            await saveDerived(progress, directoryId, path.slice(cut + 1), bytes, derived);
+          }
+          return root;
+        });
+      }),
+
+    unlock: (fileId, password) =>
+      attempt(async () => {
+        const file = await needFile(fileId);
+        const bytes = await need(vfs.read(fileId));
+        if (!readLock(bytes)) throw new InvestigationFailure("NOT_PROTECTED");
+        const content = await openLock(bytes, password);
+        if (!content) throw new InvestigationFailure("WRONG_PASSWORD");
+        const identity = identify(file);
+        const derived = await describe(identity, "decrypt");
+        return transact("rw", async () => {
+          const progress = await progressIfOpen(identity);
+          const directoryId = await outputDirectory(file);
+          const name = await freeNameIn(directoryId, content.name);
+          const opened = await saveDerived(progress, directoryId, name, content.bytes, derived);
+          // The item keeps its own name even if the file needed a numbered one.
+          if (derived) await db.derived.put({ ...derived.item, name: content.name });
+          if (progress) await db.passwords.put({ caseId: progress.caseId, text: password });
+          return opened;
+        });
+      }),
+
+    passwords: async (caseId) =>
+      (await db.passwords.where("caseId").equals(caseId).toArray()).map(({ text }) => text),
+
+    addPassword: (caseId, text) =>
+      transact("rw", async () => {
+        if (await db.progress.get(caseId)) await db.passwords.put({ caseId, text });
+      }),
+
+    removePassword: async (caseId, text) => {
+      await db.passwords.delete([caseId, text]);
+    },
+
+    saveTime: () =>
+      transact("rw", async () => {
+        const activeId = (await db.settings.get("activeCaseId"))?.value;
+        if (activeId === undefined || typeof (await openProgress(db, clock, activeId)) === "string") {
+          // Time without an open case belongs to no investigation.
+          clock.take();
+        }
+      }),
+  };
+}

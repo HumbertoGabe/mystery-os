@@ -8,7 +8,7 @@ export type WindowFile =
   | { status: "none" }
   | { status: "loading" }
   | { status: "missing" }
-  | { status: "ready"; file: VirtualFile; bytes: Uint8Array; isReadOnly: boolean };
+  | { status: "ready"; file: VirtualFile; bytes: Uint8Array; isReadOnly: boolean; timeZone?: string };
 
 async function load(fileId: string): Promise<WindowFile> {
   const entry = await vfs.get(fileId);
@@ -19,7 +19,13 @@ async function load(fileId: string): Promise<WindowFile> {
   }
   const file = entry.value;
   const volume = volumes.value.find(({ id }) => id === file.volumeId);
-  return { status: "ready", file, bytes: bytes.value, isReadOnly: volume?.access !== "read-write" };
+  return {
+    status: "ready",
+    file,
+    bytes: bytes.value,
+    isReadOnly: volume?.access !== "read-write",
+    ...(volume?.timeZone !== undefined && { timeZone: volume.timeZone }),
+  };
 }
 
 /** The file a window shows, kept current. The window title follows the file name. */

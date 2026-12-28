@@ -1,0 +1,168 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const fixture = "fixtures/smoke-case/smoke-case.mystery";
+const appWindow = (page: Page, title: string) =>
+  page.getByRole("dialog", { name: title, exact: true });
+const item = (page: Page, name: string) => page.getByRole("option", { name, exact: true });
+
+async function openApp(page: Page, name: string) {
+  await page.getByRole("button", { name: "Menu iniciar" }).click();
+  await page.getByRole("menuitem", { name, exact: true }).click();
+}
+
+async function choose(page: Page, name: string, action: string) {
+  await item(page, name).click({ button: "right" });
+  await page.getByRole("menuitem", { name: action, exact: true }).click();
+}
+
+async function startCase(page: Page) {
+  await page.goto("/");
+  await openApp(page, "Central de casos");
+  await page.getByLabel("Arquivo do caso").setInputFiles(fixture);
+  await page.getByRole("button", { name: "Iniciar caso" }).click();
+  await page.getByRole("button", { name: "Notebook de teste (Notebook)" }).click();
+  await appWindow(page, "Central de casos").getByRole("button", { name: "Fechar" }).click();
+  await item(page, "Documentos").dblclick();
+  await expect(item(page, "leia-me.txt")).toBeVisible();
+}
+
+const report = (page: Page) => appWindow(page, "Laudo pericial");
+const question = (page: Page, text: string | RegExp) =>
+  report(page).getByRole("group", { name: text });
+
+async function attach(page: Page, text: string | RegExp, evidence: string) {
+  const group = question(page, text);
+  await group.getByText(/Evidências anexadas/).click();
+  await group.getByRole("checkbox", { name: evidence }).check();
+}
+
+async function submit(page: Page) {
+  await report(page).getByRole("button", { name: "Entregar laudo" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Entregar" }).click();
+}
+
+const conclusion = (page: Page) => report(page).getByRole("region", { name: "Conclusão" });
+
+test("solves the fixture, from import to the proven ending", async ({ page }) => {
+  test.setTimeout(40_000);
+  await startCase(page);
+  await choose(page, "leia-me.txt", "Salvar como evidência");
+  await expect(page.getByRole("status")).toContainText("Evidência 1 salva");
+
+  await choose(page, "imagem.jpg", "Extrair para a pasta do caso");
+  await expect(item(page, "leia.txt")).toBeVisible();
+  await item(page, "interno").dblclick();
+  await item(page, "segredo.cofre").dblclick();
+
+  const vault = appWindow(page, "segredo.cofre");
+  await vault.getByLabel("Senha", { exact: true }).fill("errada");
+  await vault.getByRole("button", { name: "Abrir arquivo" }).click();
+  await expect(vault.getByRole("alert")).toHaveText("Essa senha não funcionou.");
+  await vault.getByLabel("Senha", { exact: true }).fill("aguia 7");
+  await vault.getByRole("button", { name: "Abrir arquivo" }).click();
+  await expect(vault.getByText("codigo.txt foi salvo")).toBeVisible();
+  await expect(vault.getByTitle("Usar esta senha")).toHaveText("aguia 7");
+  await vault.getByRole("button", { name: "Fechar" }).click();
+
+  await choose(page, "codigo.txt", "Salvar como evidência");
+  await openApp(page, "Evidências");
+  const evidence = appWindow(page, "Evidências");
+  await evidence.getByRole("button", { name: "2. codigo.txt" }).click();
+  await expect(evidence.getByText("imagem.jpg → segredo.cofre → codigo.txt")).toBeVisible();
+  await expect(evidence.getByRole("region", { name: "Cadeia de custódia" })).toContainText(
+    "Aberto com senha: codigo.txt",
+  );
+  await evidence.getByRole("button", { name: "Fechar" }).click();
+
+  await openApp(page, "Laudo pericial");
+  await report(page).getByRole("button", { name: "Conferência" }).click();
+  const check = report(page).getByRole("region", { name: "Conferência" });
+  await expect(check).toContainText("Quesito 1: sem resposta.");
+  await question(page, /Qual opção/).getByRole("radio", { name: "Opção B" }).check();
+  await expect(check).toContainText("Quesito 1: resposta sem evidência.");
+  await attach(page, /Qual opção/, "1. leia-me.txt");
+  await question(page, /Qual é o código/).getByLabel("Resposta").fill("ab 1234");
+  await attach(page, /Qual é o código/, "2. codigo.txt");
+  await expect(check).not.toContainText("Quesito 2");
+  await question(page, /Qual é o código/).getByLabel(/Explicação/).fill("Estava no Cofre.");
+
+  await page.reload();
+  await expect(question(page, /Qual opção/).getByRole("radio", { name: "Opção B" })).toBeChecked();
+  await expect(question(page, /Qual é o código/).getByLabel(/Explicação/)).toHaveValue(
+    "Estava no Cofre.",
+  );
+
+  await submit(page);
+  await expect(conclusion(page)).toContainText("Versão comprovada do final certo.");
+  await expect(report(page).getByText("Comprovado", { exact: true })).toHaveCount(2);
+  await expect(report(page).getByText("Não confirmado", { exact: true })).toHaveCount(1);
+});
+
+test("the right answers without evidence reach the not proven version", async ({ page }) => {
+  await startCase(page);
+  await openApp(page, "Laudo pericial");
+  await question(page, /Qual opção/).getByRole("radio", { name: "Opção B" }).check();
+  await question(page, /Qual é o código/).getByLabel("Resposta").fill("1234");
+  await submit(page);
+  await expect(conclusion(page)).toContainText("Versão sem prova do final certo.");
+  await expect(report(page).getByText("Correto, sem prova suficiente")).toHaveCount(2);
+});
+
+test("a wrong accusation has its own ending, and the report survives a reset", async ({ page }) => {
+  await startCase(page);
+  await openApp(page, "Laudo pericial");
+  await question(page, /Qual opção/).getByRole("radio", { name: "Opção A" }).check();
+  await submit(page);
+  await expect(conclusion(page)).toContainText("Final errado");
+
+  await openApp(page, "Central de casos");
+  await page.getByRole("button", { name: "Reiniciar" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Reiniciar" }).click();
+  await expect(page.getByRole("button", { name: "Iniciar caso" })).toBeVisible();
+  await page.reload();
+  await expect(conclusion(page)).toContainText("Final errado");
+});
+
+for (const timezoneId of ["Asia/Tokyo", "America/Los_Angeles"]) {
+  test.describe(`with the computer in ${timezoneId}`, () => {
+    test.use({ timezoneId });
+
+    test("photo and file dates stay the same", async ({ page }) => {
+      await startCase(page);
+      await choose(page, "foto.jpg", "Abrir com Metadados");
+      const metadata = appWindow(page, "foto.jpg");
+      await expect(metadata.getByRole("region", { name: /embutidos/ })).toContainText(
+        "2026:02:27 22:41:09",
+      );
+      // 14:00 UTC, in the time zone of the device.
+      await expect(metadata.getByRole("region", { name: "Sistema de arquivos" })).toContainText(
+        "01/03/2026, 10:00 (America/Manaus)",
+      );
+      await metadata.getByRole("button", { name: "Salvar achado: Data original" }).click();
+      await expect(page.getByRole("status")).toContainText("Achado salvo");
+      await openApp(page, "Evidências");
+      await expect(appWindow(page, "Evidências")).toContainText("Data original: 2026:02:27 22:41:09");
+    });
+  });
+}
+
+test("explains what cannot be extracted or opened", async ({ page }) => {
+  await startCase(page);
+  await choose(page, "leia-me.txt", "Extrair para a pasta do caso");
+  await expect(page.getByRole("status")).toContainText("Não há nada para extrair");
+  await choose(page, "leia-me.txt", "Abrir com Cofre");
+  await expect(appWindow(page, "leia-me.txt")).toContainText("Este não é um arquivo protegido");
+});
+
+test("prints only the report", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.print = () => undefined;
+  });
+  await startCase(page);
+  await openApp(page, "Laudo pericial");
+  await submit(page);
+  await report(page).getByRole("button", { name: "Imprimir" }).click();
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByRole("navigation", { name: "Barra de tarefas" })).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Laudo pericial: Caso de teste" })).toBeVisible();
+});

@@ -1,6 +1,6 @@
 # Troubleshooting
 
-**Updated at:** M3
+**Updated at:** M4
 
 ## "A porta 4190 já está em uso" (or 5190)
 
@@ -64,6 +64,17 @@ with `case import`, with the error code and an ID or field path, never case cont
 ## A test says the fixture is out of date
 
 Run `npm run build:fixture` after changing `fixtures/smoke-case/source.ts` or the package format.
+
+## A protected file does not open with the right password
+
+The game shows the same message for a wrong password and for damaged data, on purpose. To tell them
+apart, use the fixture: `segredo.cofre` opens with `Águia 7`, in any case, with or without the
+accent. If that fails too, the problem is in the platform: run `npm test`.
+
+## A right answer is not confirmed
+
+Builder and game must turn an answer into the same text. After changing
+`src/services/crypto/canonical.ts`, every case built before the change must be built again.
 
 ## Missing packages or strange errors after an interrupted install
 

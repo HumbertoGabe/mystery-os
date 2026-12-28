@@ -7,8 +7,14 @@ const appWindow = (page: Page, title: string) =>
 const item = (page: Page, name: string) => page.getByRole("option", { name, exact: true });
 const textbox = (page: Page) => page.getByRole("textbox", { name: "Texto" });
 
+/** From the start menu, since a window may cover the desktop icon. */
+async function openNotepad(page: Page) {
+  await page.getByRole("button", { name: "Menu iniciar" }).click();
+  await page.getByRole("menuitem", { name: "Bloco de notas" }).click();
+}
+
 async function writeNote(page: Page, text: string, name: string) {
-  await desktopIcon(page, "Bloco de notas").dblclick();
+  await openNotepad(page);
   await textbox(page).fill(text);
   await expect(appWindow(page, "Anotação.txt").getByText("Salvo", { exact: true })).toBeVisible();
   await appWindow(page, "Anotação.txt").getByRole("button", { name: "Fechar" }).click();
@@ -44,7 +50,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("a note saves itself and survives closing and reloading", async ({ page }) => {
-  await desktopIcon(page, "Bloco de notas").dblclick();
+  await openNotepad(page);
   await textbox(page).fill("primeira linha\nação");
   await expect(appWindow(page, "Anotação.txt")).toBeVisible();
   await textbox(page).pressSequentially(" e mais");
@@ -59,7 +65,7 @@ test("a note saves itself and survives closing and reloading", async ({ page }) 
 });
 
 test("typing quickly into a new note creates a single file", async ({ page }) => {
-  await desktopIcon(page, "Bloco de notas").dblclick();
+  await openNotepad(page);
   await textbox(page).pressSequentially("um texto digitado sem pressa nenhuma", { delay: 50 });
   await expect(page.getByText("Salvo", { exact: true })).toBeVisible();
   await expect(textbox(page)).toHaveValue("um texto digitado sem pressa nenhuma");

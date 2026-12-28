@@ -36,6 +36,7 @@ import {
   restoreEntry,
   useClipboard,
 } from "./actions.ts";
+import { extractArchive, saveEvidence } from "../investigation-actions.ts";
 import { EntryList } from "./EntryList.tsx";
 import { isTrash, loadLocation, TRASH_ID } from "./locations.ts";
 import { Sidebar } from "./Sidebar.tsx";
@@ -182,6 +183,15 @@ export function Explorer({ windowId }: ApplicationProps) {
           openEntry(entry);
         },
       });
+    }
+    if (entry.kind === "file") {
+      openItems.push(
+        {
+          label: isWritable ? "Extrair aqui" : "Extrair para a pasta do caso",
+          onSelect: () => void extractArchive(entry),
+        },
+        { label: "Salvar como evidência", onSelect: () => void saveEvidence(entry.id) },
+      );
     }
     const copyItem: MenuItem = {
       label: "Copiar",

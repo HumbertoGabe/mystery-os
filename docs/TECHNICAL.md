@@ -3,7 +3,7 @@
 Describes what exists today. The full design is in
 [`Mystery_OS_Blueprint_v2.1.md`](Mystery_OS_Blueprint_v2.1.md).
 
-**Updated at:** M3
+**Updated at:** M4
 
 ## Layout
 
@@ -17,8 +17,11 @@ Describes what exists today. The full design is in
 | `src/applications/registry.ts` | Every application the desktop can open |
 | `src/desktop/associations.ts` | Which application opens each extension |
 | `src/services/vfs/` | Virtual file system |
-| `src/services/crypto/` | AES-GCM and byte encodings |
-| `src/case-engine/` | Package format, validation, installed cases |
+| `src/services/crypto/` | AES-GCM, key derivation, canonical answers, protected files |
+| `src/services/forensics/` | ZIP extraction and embedded metadata |
+| `src/services/evidence/` | Evidence, custody log, extraction, protected files |
+| `src/services/clock/` | Investigation time |
+| `src/case-engine/` | Package format, validation, installed cases, grading, reports |
 | `tools/case-builder/` | Turns a case source into a `.mystery` file |
 | `fixtures/smoke-case/` | The public test case: source and built package |
 | `src/storage/database.ts` | Database schema, versions and the initial workstation |
@@ -67,7 +70,7 @@ instance from `workspace.ts`, through `useLive`, which repeats a query when its 
 - Copies share bytes. Writing creates new bytes, and bytes without references are deleted. The bytes
   a copy started from (`origin.initialBlobId`) count as a reference.
 - Names are compared exactly, after Unicode normalization. Search ignores case and accents.
-- The root, Área de trabalho and Documentos cannot be renamed, moved or deleted.
+- The root, Área de trabalho, Documentos, Casos and case folders cannot be renamed, moved or deleted.
 - Restoring uses a numbered name if the old one was taken.
 
 **Notes** save 600 ms after typing stops and when the window closes. A new note becomes a file in
@@ -97,6 +100,37 @@ bytes to be reproducible; real cases never do. A test fails if the fixture is ou
 
 **Database versions.** Never edit a released version in `database.ts`. Add the next one, with an
 upgrade and a test that starts from the old version.
+
+## Investigation
+
+**Services.** `src/case-engine/workspace.ts` creates the ones the game uses: `cases`,
+`investigation` and `reports`. Slow work (hash, key derivation, extraction) always finishes before
+the transaction that saves it.
+
+**Identity.** A device file is its own item. A copy carries the item in `origin`. An extracted or
+decrypted file has a derived ID and a row in `derived`, which survives deleting the file. What comes
+out of a changed copy gets no origin, because it is not what the device holds.
+
+**Custody.** `actions` logs what the player does to any item, evidence or not. The custody log of a
+piece of evidence is the part of that log about its item and the items it came from. The first use of
+a tool on an item is recorded; repeated uses are not.
+
+**Closed cases.** Evidence and answers cannot change. A report is a complete copy of what it shows, so
+it survives a reset or an update of the case.
+
+**Grading.** `report.ts` derives one digest per answered question and tries the endings in declared
+order. Answers become text only in `src/services/crypto/canonical.ts`, shared with the builder.
+`reports.draft` leaves out salts, digests and accepted evidence, so no screen can show them.
+
+**Investigation time** counts while the page is visible and used in the last five minutes. It is
+saved every 10 seconds and with each recorded action.
+
+**No hints about content.** "Extrair" and "Abrir com Cofre" are offered for every file. Showing them
+only where they work would reveal a disguised file.
+
+**Case source.** File content can be text, bytes, a ZIP or a protected file, nested. Questions list
+every accepted answer, and endings list the accepted answers per question. See
+`tools/case-builder/source.ts` and the fixture.
 
 ## Decisions
 

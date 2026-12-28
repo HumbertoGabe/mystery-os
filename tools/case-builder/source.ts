@@ -7,8 +7,21 @@ import type {
   MailMessage,
   Manifest,
   Person,
+  Question,
   Rule,
 } from "../../src/case-engine/schemas.ts";
+import type { Answer, Normalization } from "../../src/services/crypto/canonical.ts";
+
+/** Text, bytes, a ZIP archive or a protected file. They can be nested. */
+export type SourceContent =
+  | string
+  | Uint8Array
+  | { zip: Record<string, SourceContent> }
+  | {
+      lock: { id: string; password: string; normalization?: Normalization };
+      name: string;
+      content: SourceContent;
+    };
 
 type NodeBase = {
   id: string;
@@ -22,7 +35,7 @@ type NodeBase = {
 
 export type SourceNode =
   | (NodeBase & { children: SourceNode[] })
-  | (NodeBase & { content: string | Uint8Array });
+  | (NodeBase & { content: SourceContent });
 
 export type SourceVolume = {
   id: string;
@@ -30,6 +43,29 @@ export type SourceVolume = {
   /** Default timestamp of everything inside. */
   time: string;
   children: SourceNode[];
+};
+
+/** An item of a device, or one that exists only after the player extracts or decrypts it. */
+export type SourceItem =
+  | string
+  | { extractedFrom: SourceItem; path: string }
+  | { decryptedFrom: SourceItem };
+
+export type SourceQuestion = Pick<
+  Question,
+  "id" | "text" | "type" | "options" | "precision" | "timeZone" | "minimumEvidence"
+> & {
+  startsHidden?: boolean;
+  /** Every spelling or alternative that counts as right. */
+  accepted: Answer[];
+  acceptedEvidence: SourceItem[];
+};
+
+export type SourceEnding = {
+  id: string;
+  /** In declared order. Every combination of the listed answers opens the ending. */
+  when: { questionId: string; answers: Answer[] }[];
+  body: EndingBody;
 };
 
 /** What a case author writes. `source.ts` in the case folder exports one as default. */
@@ -42,5 +78,7 @@ export type CaseSource = {
   conversations: Conversation[];
   rules: Rule[];
   hints: Hint[];
+  questions: SourceQuestion[];
+  endings: SourceEnding[];
   defaultEnding: EndingBody;
 };

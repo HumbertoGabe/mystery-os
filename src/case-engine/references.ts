@@ -1,7 +1,6 @@
 import { normalizeName } from "../services/vfs/names.ts";
+import { DERIVED_ID } from "./ids.ts";
 import type { CaseContent, Condition } from "./schemas.ts";
-
-const DERIVED_ID = /^d-[0-9a-f]{16}$/;
 
 /**
  * Problems a schema cannot see: repeated IDs, broken references and impossible trees.

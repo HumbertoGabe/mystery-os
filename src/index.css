@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
 
 @theme {
   --color-background: #101216;
@@ -12,6 +13,7 @@
   --color-success: #57b88a;
   --color-warning: #e4b45d;
   --color-danger: #e06c75;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
   --font-sans: "Inter Variable", system-ui, sans-serif;
 }
 
@@ -26,5 +28,30 @@
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 1px;
+  }
+}
+
+/* Only the report prints, in dark ink on white paper. */
+.print-only {
+  display: none;
+}
+
+@media print {
+  body:has(> .print-only) {
+    --color-text-primary: #000;
+    --color-text-secondary: #444;
+    --color-border: #bbb;
+    --color-success: #1d6b47;
+    --color-warning: #7a5600;
+    --color-danger: #a3262f;
+    background: #fff;
+
+    > #root {
+      display: none;
+    }
+
+    > .print-only {
+      display: block;
+    }
   }
 }

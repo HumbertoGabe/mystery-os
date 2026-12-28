@@ -36,6 +36,9 @@ export function Button({ tone = "quiet", className = "", ...props }: ButtonProps
   );
 }
 
+export const inputStyle =
+  "rounded border border-border bg-background px-2 py-1.5 text-sm text-text-primary select-text disabled:opacity-60";
+
 /** Centered explanation for an empty or unavailable view. */
 export function Message({ children }: { children: ReactNode }) {
   return (

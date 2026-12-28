@@ -13,7 +13,7 @@ let cases: Cases;
 let count = 0;
 const packed = await buildCase(source, { kdfIterations: 1 });
 const newer = await buildCase(
-  { ...source, manifest: { ...source.manifest, version: "1.1.0" } },
+  { ...source, manifest: { ...source.manifest, version: "9.0.0" } },
   { kdfIterations: 1 },
 );
 
@@ -29,7 +29,7 @@ afterEach(async () => {
 });
 
 async function snapshot() {
-  const tables = [db.volumes, db.entries, db.blobs, db.trash, db.cases, db.progress, db.settings];
+  const tables = db.tables;
   return Promise.all(tables.map((table) => table.toArray()));
 }
 
@@ -148,7 +148,7 @@ describe("updating", () => {
       caseFolderId("smoke-case"),
     );
     expect(await cases.importPackage(newer)).toMatchObject({ ok: true });
-    expect(await cases.list()).toMatchObject([{ version: "1.1.0", status: "active", isActive: true }]);
+    expect(await cases.list()).toMatchObject([{ version: "9.0.0", status: "active", isActive: true }]);
     expect(await mounted()).toContain(device);
     const read = copy.ok && (await vfs.read(copy.value.id));
     expect(read && read.ok).toBe(true);
@@ -163,7 +163,9 @@ describe("updating", () => {
     const without = await buildCase(
       {
         ...source,
-        manifest: { ...source.manifest, version: "2.0.0" },
+        manifest: { ...source.manifest, version: "10.0.0" },
+        questions: [],
+        endings: [],
         devices: [
           { ...laptop, volumes: laptop.volumes.map((volume) => ({ ...volume, children: [] })) },
           usb,
@@ -178,7 +180,7 @@ describe("updating", () => {
     });
     expect(await snapshot()).toEqual(before);
     expect(await cases.importPackage(without, { allowsReset: true })).toMatchObject({ ok: true });
-    expect(await cases.list()).toMatchObject([{ version: "2.0.0", status: "new" }]);
+    expect(await cases.list()).toMatchObject([{ version: "10.0.0", status: "new" }]);
   });
 });
 
@@ -210,6 +212,33 @@ describe("database upgrade", () => {
     expect(volumes.ok && volumes.value).toHaveLength(1);
     expect(await upgraded.entries.get("mine")).toMatchObject({ name: "Casos (2)" });
     expect(await upgraded.entries.get(WORKSTATION.casesId)).toMatchObject({ name: "Casos" });
+    await upgraded.delete();
+  });
+
+  it("completes progress saved by the second version", async () => {
+    const name = `second-${String(count)}`;
+    const old = new Dexie(name);
+    old.version(2).stores({
+      volumes: "id, caseId",
+      entries: "id, volumeId, parentId, &[parentId+name], blobId, origin.initialBlobId",
+      blobs: "id",
+      trash: "entryId",
+      cases: "id",
+      progress: "caseId",
+      settings: "key",
+    });
+    const progress = { caseId: "x", status: "active", revealedDeviceIds: ["dev-1"] };
+    await old.table("progress").add(progress);
+    old.close();
+
+    const upgraded = openDatabase(name);
+    expect(await upgraded.progress.get("x")).toEqual({
+      ...progress,
+      revealedQuestionIds: [],
+      investigationMs: 0,
+      lastSequence: 0,
+      lastEvidenceNumber: 0,
+    });
     await upgraded.delete();
   });
 });

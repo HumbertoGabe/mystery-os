@@ -8,11 +8,19 @@ export type ApplicationProps = { windowId: string };
 export type Application = WindowRules & {
   icon: ComponentType<IconProps>;
   component: ComponentType<ApplicationProps>;
-  /** Extensions it opens by default, lowercase and without the dot. */
+  /**
+   * Extensions it opens by default, lowercase and without the dot. An empty list means that it
+   * accepts any file, but only when the player asks.
+   */
   opens?: readonly string[];
   /** False for windows that only make sense for an item, such as properties. */
   isListed: boolean;
 };
 
 /** IDs that the desktop itself opens. */
-export const applicationIds = { cases: "cases", explorer: "explorer", properties: "properties" } as const;
+export const applicationIds = {
+  cases: "cases",
+  explorer: "explorer",
+  properties: "properties",
+  report: "report",
+} as const;

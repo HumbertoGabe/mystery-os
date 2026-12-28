@@ -268,16 +268,16 @@ test("notifications appear, can be dismissed and leave on their own", async ({ p
   const toasts = page.getByRole("status").getByRole("listitem");
 
   await setFailure(true);
-  await desktopIcon(page, TEXT_APP).dblclick();
+  await desktopIcon(page, WINDOW_APP).dblclick();
   await expect(toasts).toHaveCount(1);
   await toasts.getByRole("button", { name: "Dispensar notificação" }).click();
   await expect(toasts).toHaveCount(0);
 
   await setFailure(false);
-  await desktopIcon(page, TEXT_APP).dblclick();
+  await desktopIcon(page, WINDOW_APP).dblclick();
   await page.clock.runFor(1000);
   await setFailure(true);
-  await desktopIcon(page, TEXT_APP).dblclick();
+  await desktopIcon(page, WINDOW_APP).dblclick();
   await expect(toasts).toHaveCount(1);
   await page.mouse.move(5, 5);
   await page.clock.runFor(10_000);

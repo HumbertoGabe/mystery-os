@@ -1,7 +1,8 @@
 import { readPackage, writePackage } from "../../src/case-engine/package.ts";
-import type { CaseContent, EntryRecord } from "../../src/case-engine/schemas.ts";
+import type { CaseContent, Ending, EntryRecord, Question } from "../../src/case-engine/schemas.ts";
 import { IV_BYTES, KEY_BYTES } from "../../src/services/crypto/aes.ts";
 import { toBase64 } from "../../src/services/crypto/bytes.ts";
+import { contentBytes, sealEnding, sealQuestion } from "./seal.ts";
 import type { CaseSource, SourceNode, SourceVolume } from "./source.ts";
 
 export type RandomBytes = (length: number) => Uint8Array;
@@ -23,9 +24,11 @@ export async function buildCase(
   const blobs = new Map<string, Uint8Array>();
   const entries: EntryRecord[] = [];
 
-  const addVolume = (volume: SourceVolume): CaseContent["volumes"][number] => {
+  const sealing = { random, iterations: kdfIterations };
+
+  const addVolume = async (volume: SourceVolume) => {
     const rootId = `${volume.id}-root`;
-    const addNode = (node: SourceNode, parentId: string) => {
+    const addNode = async (node: SourceNode, parentId: string) => {
       const base = {
         id: node.id,
         volumeId: volume.id,
@@ -38,11 +41,10 @@ export async function buildCase(
       };
       if ("children" in node) {
         entries.push({ ...base, kind: "directory" });
-        for (const child of node.children) addNode(child, node.id);
+        for (const child of node.children) await addNode(child, node.id);
         return;
       }
-      const bytes =
-        typeof node.content === "string" ? new TextEncoder().encode(node.content) : node.content;
+      const bytes = await contentBytes(node.content, sealing);
       const blobId = `b-${String(blobs.size + 1).padStart(4, "0")}`;
       blobs.set(blobId, bytes);
       entries.push({ ...base, kind: "file", size: bytes.length, blobId });
@@ -57,11 +59,22 @@ export async function buildCase(
       isHidden: false,
       kind: "directory",
     });
-    for (const node of volume.children) addNode(node, rootId);
+    for (const node of volume.children) await addNode(node, rootId);
     return { id: volume.id, name: volume.name, rootId };
   };
 
-  const volumes = source.devices.flatMap((device) => device.volumes.map(addVolume));
+  // One at a time, so that a fixed random source always gives the same package.
+  const volumes: CaseContent["volumes"] = [];
+  for (const volume of source.devices.flatMap((device) => device.volumes)) {
+    volumes.push(await addVolume(volume));
+  }
+  const questions: Question[] = [];
+  for (const question of source.questions) questions.push(await sealQuestion(question, sealing));
+  const endings: Ending[] = [];
+  for (const ending of source.endings) {
+    endings.push(await sealEnding(ending, source.questions, sealing));
+  }
+
   const content: CaseContent = {
     briefing: source.briefing,
     people: source.people,
@@ -75,7 +88,7 @@ export async function buildCase(
     conversations: source.conversations,
     rules: source.rules,
     hints: source.hints,
-    report: { questions: [], endings: [], defaultEnding: source.defaultEnding },
+    report: { questions, endings, defaultEnding: source.defaultEnding },
   };
   const packed = await writePackage({
     manifest: {

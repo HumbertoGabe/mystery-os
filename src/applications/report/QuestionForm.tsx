@@ -1,0 +1,176 @@
+import { MAX_EVIDENCE } from "../../case-engine/report.ts";
+import type { StoredAnswer, VisibleQuestion } from "../../case-engine/report-types.ts";
+import type { Answer } from "../../services/crypto/canonical.ts";
+import type { EvidenceItem } from "../../services/evidence/types.ts";
+import { inputStyle } from "../../shared/components/controls.tsx";
+import { precisionLabels } from "./answers.ts";
+
+type FieldProps = {
+  question: VisibleQuestion;
+  answer: Answer | undefined;
+  onChange: (answer: Answer) => void;
+};
+
+const hours = Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, "0"));
+
+function DateField({ question, answer, onChange }: FieldProps) {
+  const value = typeof answer === "string" ? answer : "";
+  const { precision = "minute", timeZone = "" } = question;
+  const [day = "", hour = ""] = value.split("T");
+  return (
+    <div>
+      <div className="flex gap-2">
+        {precision === "minute" ? (
+          <input
+            type="datetime-local"
+            aria-label="Data e hora"
+            value={value}
+            onChange={(event) => {
+              onChange(event.target.value);
+            }}
+            className={inputStyle}
+          />
+        ) : (
+          <input
+            type="date"
+            aria-label="Data"
+            value={day}
+            onChange={(event) => {
+              const { value: next } = event.target;
+              onChange(precision === "day" ? next : `${next}T${hour}`);
+            }}
+            className={inputStyle}
+          />
+        )}
+        {precision === "hour" && (
+          <select
+            aria-label="Hora"
+            value={hour}
+            onChange={(event) => {
+              onChange(`${day}T${event.target.value}`);
+            }}
+            className={inputStyle}
+          >
+            <option value="">Hora</option>
+            {hours.map((option) => (
+              <option key={option} value={option}>
+                {option}h
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+      <p className="mt-1 text-xs text-text-secondary">
+        Informe {precisionLabels[precision]}, no fuso {timeZone}.
+      </p>
+    </div>
+  );
+}
+
+function AnswerField({ question, answer, onChange }: FieldProps) {
+  if (question.type === "date") return <DateField {...{ question, answer, onChange }} />;
+  if (question.type === "code") {
+    return (
+      <input
+        aria-label="Resposta"
+        autoComplete="off"
+        value={typeof answer === "string" ? answer : ""}
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
+        className={`${inputStyle} w-64 font-mono`}
+      />
+    );
+  }
+  const isMultiple = question.type === "multiple";
+  const chosen = typeof answer === "string" ? [answer] : (answer ?? []);
+  return (
+    <div className="flex flex-col gap-1.5">
+      {question.options?.map(({ id, label }) => (
+        <label key={id} className="flex items-center gap-2">
+          <input
+            type={isMultiple ? "checkbox" : "radio"}
+            name={question.id}
+            checked={chosen.includes(id)}
+            onChange={(event) => {
+              if (!isMultiple) onChange(id);
+              else if (event.target.checked) onChange([...chosen, id]);
+              else onChange(chosen.filter((other) => other !== id));
+            }}
+            className="accent-accent"
+          />
+          {label}
+        </label>
+      ))}
+    </div>
+  );
+}
+
+export function QuestionForm(props: {
+  number: number;
+  question: VisibleQuestion;
+  answer: StoredAnswer;
+  evidence: EvidenceItem[];
+  onChange: (answer: StoredAnswer) => void;
+}) {
+  const { number, question, answer, evidence, onChange } = props;
+  const attached = answer.evidenceIds.filter((id) => evidence.some((item) => item.id === id));
+  return (
+    <fieldset className="border-b border-border p-5">
+      <legend className="sr-only">{question.text}</legend>
+      <h4 aria-hidden="true" className="mb-3 font-medium wrap-anywhere">
+        {number}. {question.text}
+      </h4>
+      <AnswerField
+        question={question}
+        answer={answer.answer}
+        onChange={(next) => {
+          onChange({ ...answer, answer: next });
+        }}
+      />
+      <details className="mt-4" open={attached.length > 0 ? true : undefined}>
+        <summary className="cursor-pointer text-text-secondary">
+          Evidências anexadas: {attached.length} de até {MAX_EVIDENCE}
+        </summary>
+        <div className="mt-2 flex flex-col gap-1.5">
+          {evidence.length === 0 && (
+            <p className="text-text-secondary">Você ainda não salvou nenhuma evidência.</p>
+          )}
+          {evidence.map(({ id, number: itemNumber, title }) => {
+            const isAttached = attached.includes(id);
+            return (
+              <label key={id} className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={isAttached}
+                  disabled={!isAttached && attached.length >= MAX_EVIDENCE}
+                  onChange={() => {
+                    const evidenceIds = isAttached
+                      ? attached.filter((other) => other !== id)
+                      : [...attached, id];
+                    onChange({ ...answer, evidenceIds });
+                  }}
+                  className="accent-accent"
+                />
+                <span className="wrap-anywhere">
+                  {itemNumber}. {title}
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      </details>
+      <label className="mt-4 flex flex-col gap-1 text-text-secondary">
+        Explicação (opcional, não é avaliada)
+        <textarea
+          rows={2}
+          value={answer.explanation}
+          onChange={(event) => {
+            onChange({ ...answer, explanation: event.target.value });
+          }}
+          className={`${inputStyle} resize-y`}
+        />
+      </label>
+    </fieldset>
+  );
+}

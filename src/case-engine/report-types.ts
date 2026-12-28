@@ -1,0 +1,49 @@
+import type { CustodyLine, Finding } from "../services/evidence/types.ts";
+import type { Answer } from "../services/crypto/canonical.ts";
+import type { Question } from "./schemas.ts";
+
+export type QuestionResult = "proven" | "unproven" | "unconfirmed";
+
+/** What the player wrote so far. */
+export type StoredAnswer = {
+  caseId: string;
+  questionId: string;
+  answer?: Answer;
+  explanation: string;
+  evidenceIds: string[];
+};
+
+/** A question as the player may see it: nothing about accepted answers or evidence. */
+export type VisibleQuestion = Pick<
+  Question,
+  "id" | "text" | "type" | "options" | "precision" | "timeZone"
+>;
+
+export type ReportedEvidence = {
+  number: number;
+  title: string;
+  sha256?: string;
+  findings: Finding[];
+};
+
+/** Complete on its own, since the case may be reset or updated later. */
+export type ClosedReport = {
+  id: string;
+  caseId: string;
+  title: string;
+  version: string;
+  startsAt: string;
+  timeZone: string;
+  submittedAt: string;
+  investigationMs: number;
+  questions: {
+    question: VisibleQuestion;
+    answer?: Answer;
+    explanation: string;
+    result: QuestionResult;
+    evidence: ReportedEvidence[];
+  }[];
+  hiddenQuestions: number;
+  method: CustodyLine[];
+  ending: { title: string; text: string; isProven: boolean };
+};

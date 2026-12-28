@@ -1,0 +1,128 @@
+import { useState } from "react";
+import { createPortal } from "react-dom";
+import { cases, investigation, reports } from "../../case-engine/workspace.ts";
+import { applicationIds, type ApplicationProps } from "../../desktop/application.ts";
+import { useDesktop } from "../../desktop/store.ts";
+import { useLive } from "../../desktop/use-live.ts";
+import { Button, Message } from "../../shared/components/controls.tsx";
+import { formatDateTime } from "../../shared/text.ts";
+import { ReportDocument } from "./ReportDocument.tsx";
+import { ReportForm } from "./ReportForm.tsx";
+
+async function load() {
+  const active = await cases.active();
+  const draft = active && (await reports.draft(active.id));
+  return {
+    current: active && draft && { caseId: active.id, draft },
+    closedCaseId: active?.status === "closed" ? active.id : null,
+    evidence: active ? await investigation.list(active.id) : [],
+    closed: await reports.closed(),
+  };
+}
+
+export function Report({ windowId }: ApplicationProps) {
+  const chosenId = useDesktop((state) => state.windows[windowId]?.params?.reportId);
+  const { setDetails, open } = useDesktop.getState();
+  const [printCount, setPrintCount] = useState(0);
+  const data = useLive("report", load);
+  if (!data) return null;
+
+  const { current, closedCaseId, evidence, closed } = data;
+  const show = (reportId: string) => {
+    setDetails(windowId, { params: { reportId } });
+  };
+  const chosen =
+    closed.find(({ id }) => id === chosenId) ??
+    (current ? undefined : (closed.find(({ caseId }) => caseId === closedCaseId) ?? closed[0]));
+
+  if (!current && !chosen) {
+    return (
+      <Message>
+        <p>Abra um caso para responder aos quesitos.</p>
+        <Button
+          tone="primary"
+          onClick={() => {
+            open(applicationIds.cases);
+          }}
+        >
+          Abrir Central de casos
+        </Button>
+      </Message>
+    );
+  }
+  const tabStyle =
+    "w-full rounded px-3 py-2 text-left text-sm hover:bg-elevated aria-[current=true]:bg-elevated";
+  return (
+    <div className="flex h-full">
+      {closed.length > 0 && (
+        <nav aria-label="Laudos" className="w-48 shrink-0 overflow-auto border-r border-border p-2">
+          {current && (
+            <button
+              type="button"
+              aria-current={!chosen}
+              className={tabStyle}
+              onClick={() => {
+                show("");
+              }}
+            >
+              Laudo em andamento
+            </button>
+          )}
+          {closed.map(({ id, title, submittedAt }) => (
+            <button
+              key={id}
+              type="button"
+              aria-current={id === chosen?.id}
+              className={tabStyle}
+              onClick={() => {
+                show(id);
+              }}
+            >
+              <span className="block truncate">{title}</span>
+              <span className="text-xs text-text-secondary">{formatDateTime(submittedAt)}</span>
+            </button>
+          ))}
+        </nav>
+      )}
+      <div className="min-w-0 flex-1">
+        {chosen ? (
+          <div className="flex h-full flex-col">
+            <div className="min-h-0 flex-1 overflow-auto">
+              <ReportDocument report={chosen} />
+            </div>
+            <footer className="flex justify-end border-t border-border p-3">
+              <Button
+                onClick={() => {
+                  setPrintCount(printCount + 1);
+                  setTimeout(() => {
+                    window.print();
+                  });
+                }}
+              >
+                Imprimir
+              </Button>
+            </footer>
+            {/* Printed in place of the desktop: see the print rules in index.css. */}
+            {printCount > 0 &&
+              createPortal(
+                <div className="print-only">
+                  <ReportDocument report={chosen} />
+                </div>,
+                document.body,
+              )}
+          </div>
+        ) : (
+          current && (
+            <ReportForm
+              key={current.caseId}
+              caseId={current.caseId}
+              draft={current.draft}
+              evidence={evidence}
+              onSubmitted={show}
+            />
+          )
+        )}
+      </div>
+    </div>
+  );
+}

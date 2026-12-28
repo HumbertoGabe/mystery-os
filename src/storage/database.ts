@@ -1,5 +1,12 @@
 import Dexie, { type Table, type Transaction } from "dexie";
 import type { CaseContent, Manifest } from "../case-engine/schemas.ts";
+import type { ClosedReport, StoredAnswer } from "../case-engine/report-types.ts";
+import type {
+  DerivedItem,
+  EvidenceItem,
+  KnownPassword,
+  LoggedAction,
+} from "../services/evidence/types.ts";
 import { freeName } from "../services/vfs/names.ts";
 import type { StoredBlob, TrashRecord, VirtualEntry, Volume } from "../services/vfs/types.ts";
 
@@ -26,7 +33,19 @@ export type CaseProgress = {
   caseId: string;
   status: "active" | "closed";
   revealedDeviceIds: string[];
+  /** Only the ones that started hidden. */
+  revealedQuestionIds: string[];
+  investigationMs: number;
+  lastSequence: number;
+  lastEvidenceNumber: number;
 };
+
+export const newProgress = {
+  revealedQuestionIds: [],
+  investigationMs: 0,
+  lastSequence: 0,
+  lastEvidenceNumber: 0,
+} satisfies Partial<CaseProgress>;
 
 export type Setting = { key: "activeCaseId"; value: string };
 
@@ -38,6 +57,13 @@ export type MysteryDatabase = Dexie & {
   cases: Table<StoredCase, string>;
   progress: Table<CaseProgress, string>;
   settings: Table<Setting, string>;
+  evidence: Table<EvidenceItem, string>;
+  actions: Table<LoggedAction, [string, number]>;
+  derived: Table<DerivedItem, [string, string]>;
+  passwords: Table<KnownPassword, [string, string]>;
+  answers: Table<StoredAnswer, [string, string]>;
+  /** Kept when a case is reset. */
+  reports: Table<ClosedReport, string>;
 };
 
 const CASES_NAME = "Casos";
@@ -101,6 +127,18 @@ export function openDatabase(name = "mystery-os"): MysteryDatabase {
   db.version(2)
     .stores({ volumes: "id, caseId", cases: "id", progress: "caseId", settings: "key" })
     .upgrade(addCases);
+  db.version(3)
+    .stores({
+      evidence: "id, caseId, &[caseId+source.itemId]",
+      actions: "[caseId+sequence], caseId, [caseId+itemId]",
+      derived: "[caseId+itemId], caseId",
+      passwords: "[caseId+text], caseId",
+      answers: "[caseId+questionId], caseId",
+      reports: "id, caseId",
+    })
+    .upgrade(async (transaction) => {
+      await transaction.table("progress").toCollection().modify(newProgress);
+    });
   db.on("populate", () => {
     createWorkstation(db);
   });

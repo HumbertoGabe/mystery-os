@@ -1,5 +1,31 @@
-import { database } from "../services/vfs/workspace.ts";
+import { createInvestigationClock } from "../services/clock/investigation-clock.ts";
+import { createInvestigation } from "../services/evidence/investigation.ts";
+import { database, vfs } from "../services/vfs/workspace.ts";
 import { createCases } from "./cases.ts";
+import { createReports } from "./reports.ts";
 
-/** The cases of the running game. Tests create their own. */
+// The services of the running game. Tests create their own.
+const clock = createInvestigationClock(() => performance.now());
 export const cases = createCases(database);
+export const investigation = createInvestigation(database, vfs, clock);
+export const reports = createReports(database, clock);
+
+const SAVE_INTERVAL_MS = 10_000;
+
+/** Measures the investigation time. Call once. `onError` gets failures to save it. */
+export function startInvestigationClock(onError: (error: unknown) => void): void {
+  const markActivity = () => {
+    clock.activity();
+  };
+  for (const type of ["pointerdown", "pointermove", "keydown", "wheel"]) {
+    window.addEventListener(type, markActivity, { passive: true, capture: true });
+  }
+  const save = () => {
+    investigation.saveTime().catch(onError);
+  };
+  document.addEventListener("visibilitychange", () => {
+    clock.setVisible(!document.hidden);
+    if (document.hidden) save();
+  });
+  setInterval(save, SAVE_INTERVAL_MS);
+}

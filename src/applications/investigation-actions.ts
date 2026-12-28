@@ -1,0 +1,52 @@
+import { investigation } from "../case-engine/workspace.ts";
+import { applicationIds } from "../desktop/application.ts";
+import { notify } from "../desktop/notifications.tsx";
+import { useDesktop } from "../desktop/store.ts";
+import type {
+  Collected,
+  InvestigationErrorCode,
+  InvestigationResult,
+} from "../services/evidence/investigation.ts";
+import type { Finding } from "../services/evidence/types.ts";
+import type { VirtualEntry } from "../services/vfs/types.ts";
+import { investigationErrorMessages } from "../shared/errors.ts";
+
+export function reportInvestigationError({ code }: { code: InvestigationErrorCode }): void {
+  const { title, body } = investigationErrorMessages[code];
+  notify(title, body);
+}
+
+async function settle<T>(result: InvestigationResult<T>): Promise<T | null> {
+  const settled = await result;
+  if (settled.ok) return settled.value;
+  reportInvestigationError(settled.error);
+  return null;
+}
+
+const nameOf = ({ evidence }: Collected) => `Evidência ${String(evidence.number)}`;
+const warning = "A cópia foi alterada, então o original foi salvo.";
+
+export async function saveEvidence(fileId: string): Promise<void> {
+  const collected = await settle(investigation.collect(fileId));
+  if (!collected) return;
+  const { evidence, isNew, isModified } = collected;
+  notify(
+    isNew ? `${nameOf(collected)} salva` : `Já é a ${nameOf(collected).toLowerCase()}`,
+    isModified ? warning : evidence.title,
+  );
+}
+
+export async function saveFinding(fileId: string, finding: Finding): Promise<void> {
+  const collected = await settle(investigation.addFinding(fileId, finding));
+  if (!collected) return;
+  notify("Achado salvo", `${nameOf(collected)}: ${collected.evidence.title}`);
+}
+
+export async function extractArchive(file: VirtualEntry): Promise<void> {
+  const directory = await settle(investigation.extract(file.id));
+  if (!directory) return;
+  useDesktop.getState().open(applicationIds.explorer, {
+    title: directory.name,
+    params: { directoryId: directory.id },
+  });
+}

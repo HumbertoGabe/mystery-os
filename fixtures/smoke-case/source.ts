@@ -1,4 +1,7 @@
+import { fromBase64 } from "../../src/services/crypto/bytes.ts";
+import { withMetadata } from "../../tools/case-builder/exif.ts";
 import type { CaseSource } from "../../tools/case-builder/source.ts";
+import { photo } from "./photo.ts";
 
 const TIME = "2026-03-02T12:00:00Z";
 
@@ -6,7 +9,7 @@ const TIME = "2026-03-02T12:00:00Z";
 const source: CaseSource = {
   manifest: {
     id: "smoke-case",
-    version: "1.0.0",
+    version: "1.1.0",
     title: "Caso de teste",
     summary: "Dados técnicos para testar a plataforma. Não tem história.",
     estimatedMinutes: 5,
@@ -42,6 +45,32 @@ const source: CaseSource = {
                   content: "data;item;valor\n01/03/2026;B;10,50\n28/02/2026;A;9,90\n",
                 },
                 { id: "f-0004", name: "guia.md", content: "# Guia\n\n- um\n- dois\n" },
+                {
+                  id: "f-0006",
+                  name: "foto.jpg",
+                  modifiedAt: "2026-03-01T14:00:00Z",
+                  content: withMetadata(fromBase64(photo), {
+                    make: "Marca de teste",
+                    model: "Modelo 1",
+                    takenAt: "2026:02:27 22:41:09",
+                    gps: { latitude: -3.1, longitude: -60.025 },
+                  }),
+                },
+                {
+                  // A ZIP with the wrong extension, on purpose.
+                  id: "f-0007",
+                  name: "imagem.jpg",
+                  content: {
+                    zip: {
+                      "leia.txt": "A senha do arquivo protegido é Águia 7.\n",
+                      "interno/segredo.cofre": {
+                        lock: { id: "lock-0001", password: "Águia 7" },
+                        name: "codigo.txt",
+                        content: "Código do teste: AB-1234.\n",
+                      },
+                    },
+                  },
+                },
               ],
             },
             {
@@ -75,6 +104,59 @@ const source: CaseSource = {
   conversations: [],
   rules: [],
   hints: [],
+  questions: [
+    {
+      id: "q-0001",
+      text: "Qual opção é a certa neste teste? (É a B.)",
+      type: "single",
+      options: [
+        { id: "o-0001", label: "Opção A" },
+        { id: "o-0002", label: "Opção B" },
+      ],
+      accepted: ["o-0002"],
+      acceptedEvidence: ["f-0002"],
+      minimumEvidence: 1,
+    },
+    {
+      id: "q-0002",
+      text: "Qual é o código do arquivo protegido?",
+      type: "code",
+      accepted: ["AB-1234", "1234"],
+      acceptedEvidence: [
+        { decryptedFrom: { extractedFrom: "f-0007", path: "interno/segredo.cofre" } },
+      ],
+      minimumEvidence: 1,
+    },
+    {
+      id: "q-0003",
+      text: "Quando a foto foi tirada?",
+      type: "date",
+      precision: "minute",
+      timeZone: "America/Manaus",
+      accepted: ["2026-02-27T22:41"],
+      acceptedEvidence: ["f-0006"],
+      minimumEvidence: 1,
+    },
+  ],
+  endings: [
+    {
+      id: "e-0001",
+      when: [
+        { questionId: "q-0001", answers: ["o-0002"] },
+        { questionId: "q-0002", answers: ["AB-1234", "1234"] },
+      ],
+      body: {
+        title: "Final certo",
+        whenProven: "Versão comprovada do final certo.",
+        whenNotProven: "Versão sem prova do final certo.",
+      },
+    },
+    {
+      id: "e-0002",
+      when: [{ questionId: "q-0001", answers: ["o-0001"] }],
+      body: { title: "Final errado", whenNotProven: "A opção A foi escolhida." },
+    },
+  ],
   defaultEnding: { title: "Fim do teste", whenNotProven: "Nenhuma combinação foi reconhecida." },
 };
 

@@ -90,3 +90,22 @@ export const HiddenIcon = icon(
 );
 export const NewFolderIcon = icon(<path d="M12 19H3.5V5h6l2 2.5h9V11M17.5 14v6M14.5 17h6" />);
 export const CaseIcon = icon(<path d="M4 8h16v11.5H4zM9 8V4.5h6V8M4 13h16M12 11.5v3" />);
+export const LockIcon = icon(<path d="M6 10.5h12v9.5H6zM8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14v2.5" />);
+export const EvidenceIcon = icon(
+  <>
+    <path d="M4.5 9.5V20h15V9.5L16 4H8z" />
+    <path d="M4.5 9.5h15M9 14.5l2.2 2.2L15.5 12.5" />
+  </>,
+);
+export const MetadataIcon = icon(
+  <>
+    <path d="M4 4.5h8l8 8-7.5 7.5-8.5-8.5z" />
+    <circle cx="8.5" cy="9" r="1.2" />
+  </>,
+);
+export const ReportIcon = icon(
+  <>
+    <path d="M5.5 3.5h13v17h-13z" />
+    <path d="M9 8h6M9 11.5h6M9 16.5c1.5-2 2.5 1.5 6-.5" />
+  </>,
+);

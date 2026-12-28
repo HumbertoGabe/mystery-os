@@ -2,7 +2,7 @@
 
 Installed versions. `package-lock.json` is authoritative. Requires Node.js 22.18 or newer.
 
-**Updated at:** M3
+**Updated at:** M4
 
 ## Runtime
 
@@ -10,6 +10,8 @@ Installed versions. `package-lock.json` is authoritative. Requires Node.js 22.18
 |---|---|---|
 | react, react-dom | 19.3.1 | Interface |
 | @fontsource-variable/inter | 6.0.1 | Interface font, bundled locally |
+| @fontsource-variable/jetbrains-mono | 6.0.1 | Font for technical data, bundled locally |
+| exifr | 7.1.3 | Reads embedded image metadata |
 | zustand | 5.1.1 | Window, context menu and notification state |
 | dexie | 4.4.7 | IndexedDB access and live queries |
 | fflate | 0.8.4 | Reads and writes ZIP files |
@@ -27,6 +29,7 @@ Installed versions. `package-lock.json` is authoritative. Requires Node.js 22.18
 | @playwright/test | 1.66.1 | Browser tests |
 | fake-indexeddb | 6.2.9 | IndexedDB for unit tests |
 | fast-check | 5.0.1 | Randomized (property) tests |
+| piexifjs | 1.0.6 | Writes photo metadata when building a case |
 | eslint | 10.17.0 | Linting |
 | @eslint/js | 10.0.1 | Base lint rules |
 | typescript-eslint | 8.78.0 | TypeScript lint rules |
@@ -36,13 +39,16 @@ Installed versions. `package-lock.json` is authoritative. Requires Node.js 22.18
 | @types/react-dom | 19.3.0 | React DOM types |
 | @types/node | 24.19.5 | Node.js types |
 
+## Frozen by their authors
+
+| Package | Note |
+|---|---|
+| exifr | Last release in 2021. Used only in `src/services/forensics/metadata.ts` |
+| piexifjs | Has no types. The ones in `tools/case-builder/piexifjs.d.ts` cover what the builder uses |
+
 ## Held back
 
 | Package | Limit | Reason |
 |---|---|---|
 | typescript | 6.0.x | typescript-eslint 8.78.0 requires a version below 6.1 |
 | @types/node | 24.x | Matches the Node.js version in use |
-
-## Not installed yet
-
-exifr is in the blueprint stack. It is added when the first code that needs it is written.

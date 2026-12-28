@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { CaseDetails, CaseSummary } from "../../case-engine/cases.ts";
-import { cases } from "../../case-engine/workspace.ts";
+import { cases, investigation } from "../../case-engine/workspace.ts";
 import { applicationIds, type ApplicationProps } from "../../desktop/application.ts";
 import { useDesktop } from "../../desktop/store.ts";
 import { useLive } from "../../desktop/use-live.ts";
@@ -12,6 +12,12 @@ import { importData, importFile, type ImportOutcome } from "./import-case.ts";
 const statusLabels = { new: "Novo", active: "Em andamento", closed: "Encerrado" };
 const difficultyLabels = { 1: "Fácil", 2: "Média", 3: "Difícil" };
 const deviceLabels = { laptop: "Notebook", phone: "Celular", usb: "Pen drive" };
+
+async function openCase(caseId: string): Promise<void> {
+  // Counts the last seconds for the case that was open until now.
+  await investigation.saveTime();
+  await cases.open(caseId);
+}
 
 function ImportButton({ onOutcome }: { onOutcome: (outcome: ImportOutcome) => void }) {
   const ref = useRef<HTMLInputElement>(null);
@@ -65,9 +71,19 @@ function Details({ details, onReset }: { details: CaseDetails; onReset: () => vo
             Versão {details.version}
           </p>
         </div>
+        {isActive && (
+          <Button
+            tone="primary"
+            onClick={() => {
+              open(applicationIds.report);
+            }}
+          >
+            {status === "closed" ? "Ver laudo" : "Laudo pericial"}
+          </Button>
+        )}
         {status !== "new" && <Button onClick={onReset}>Reiniciar</Button>}
         {!isActive && (
-          <Button tone="primary" onClick={() => void cases.open(id)}>
+          <Button tone="primary" onClick={() => void openCase(id)}>
             {status === "new" ? "Iniciar caso" : "Abrir caso"}
           </Button>
         )}
@@ -208,7 +224,7 @@ export function CaseCenter({ windowId }: ApplicationProps) {
         <ConfirmDialog
           label="Confirmar reinício"
           text={`Reiniciar ${details.title}?`}
-          detail="O progresso e a pasta do caso serão apagados. Suas anotações fora dela ficam."
+          detail="O progresso e a pasta do caso serão apagados. Suas anotações fora dela e os laudos entregues ficam."
           action="Reiniciar"
           onConfirm={() => void cases.reset(details.id)}
           onClose={() => {
