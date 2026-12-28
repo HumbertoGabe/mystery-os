@@ -1,0 +1,12 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+*.log
+.env*
+
+# Sealed cases never enter the repository. Only the public fixture does.
+*.mystery
+*.mystery-author
+!fixtures/smoke-case/smoke-case.mystery
+!fixtures/smoke-case/smoke-case.mystery-author
