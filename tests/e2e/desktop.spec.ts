@@ -68,11 +68,11 @@ test("opens applications from the desktop, the start menu and the keyboard", asy
 test("start menu works with the keyboard and closes outside", async ({ page }) => {
   const start = page.getByRole("button", { name: "Menu iniciar" });
   await start.press("Enter");
-  await expect(page.getByRole("menuitem", { name: WINDOW_APP })).toBeFocused();
+  await expect(page.getByRole("menuitem", { name: "Central de casos" })).toBeFocused();
   await page.keyboard.press("End");
   await expect(page.getByRole("menuitem", { name: TEXT_APP })).toBeFocused();
   await page.keyboard.press("ArrowDown");
-  await expect(page.getByRole("menuitem", { name: WINDOW_APP })).toBeFocused();
+  await expect(page.getByRole("menuitem", { name: "Central de casos" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toBeHidden();
   await expect(start).toBeFocused();
@@ -85,6 +85,15 @@ test("start menu works with the keyboard and closes outside", async ({ page }) =
   await start.click();
   await page.mouse.click(700, 500);
   await expect(page.getByRole("menu")).toBeHidden();
+});
+
+test("allows several windows only where the application does", async ({ page }) => {
+  await desktopIcon(page, "Central de casos").dblclick();
+  await desktopIcon(page, "Central de casos").dblclick();
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  await desktopIcon(page, WINDOW_APP).dblclick();
+  await desktopIcon(page, WINDOW_APP).dblclick();
+  await expect(page.getByRole("dialog")).toHaveCount(3);
 });
 
 test("clicking a window brings it to the front", async ({ page }) => {

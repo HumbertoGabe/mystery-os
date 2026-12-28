@@ -12,6 +12,7 @@ import { useDesktop } from "../../desktop/store.ts";
 import { useLive } from "../../desktop/use-live.ts";
 import type { VirtualEntry } from "../../services/vfs/types.ts";
 import { vfs } from "../../services/vfs/workspace.ts";
+import { ConfirmDialog } from "../../shared/components/ConfirmDialog.tsx";
 import { Button, IconButton, Message } from "../../shared/components/controls.tsx";
 import {
   BackIcon,
@@ -52,40 +53,6 @@ async function searchVolume(volumeId: string, text: string) {
 }
 
 type Confirmation = { text: string; entryIds: string[] };
-
-function ConfirmDeletion(props: { confirmation: Confirmation; onClose: () => void }) {
-  const { confirmation, onClose } = props;
-  return (
-    <div
-      role="alertdialog"
-      aria-label="Confirmar exclusão"
-      onKeyDown={(event) => {
-        event.stopPropagation();
-        if (event.key === "Escape") onClose();
-      }}
-      className="absolute inset-0 grid place-content-center bg-background/70"
-    >
-      <div className="w-80 rounded-md border border-border bg-elevated p-4 text-sm shadow-xl">
-        <p>{confirmation.text}</p>
-        <p className="mt-1 text-text-secondary">Não dá para desfazer.</p>
-        <div className="mt-4 flex justify-end gap-2">
-          <Button autoFocus onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button
-            tone="danger"
-            onClick={() => {
-              void deleteForever(confirmation.entryIds);
-              onClose();
-            }}
-          >
-            Excluir
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export function Explorer({ windowId }: ApplicationProps) {
   const params = useDesktop((state) => state.windows[windowId]?.params);
@@ -228,7 +195,7 @@ export function Explorer({ windowId }: ApplicationProps) {
         copyItem,
         {
           label: "Copiar para a estação de trabalho",
-          onSelect: () => void copyToWorkstation(entry.id),
+          onSelect: () => void copyToWorkstation(entry.id, volume?.caseId),
         },
         propertiesMenuItem(entry),
       ];
@@ -430,6 +397,7 @@ export function Explorer({ windowId }: ApplicationProps) {
             sort={sort}
             selectedId={selected ? selectedId : null}
             renamingId={renamingId}
+            timeZone={volume?.timeZone}
             places={isSearching ? results?.places : undefined}
             onSort={(key) => {
               const isDescending = sort.key === key && !sort.isDescending;
@@ -450,8 +418,12 @@ export function Explorer({ windowId }: ApplicationProps) {
         {volume?.access === "read" && <span>Somente leitura</span>}
       </footer>
       {confirmation && (
-        <ConfirmDeletion
-          confirmation={confirmation}
+        <ConfirmDialog
+          label="Confirmar exclusão"
+          text={confirmation.text}
+          detail="Não dá para desfazer."
+          action="Excluir"
+          onConfirm={() => void deleteForever(confirmation.entryIds)}
           onClose={() => {
             setConfirmation(null);
           }}

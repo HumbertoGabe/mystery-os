@@ -6,7 +6,7 @@ import { Button, Message } from "../../shared/components/controls.tsx";
 import { errorMessages } from "../../shared/errors.ts";
 import { decodeText } from "../../shared/text.ts";
 import { ImageView } from "./ImageView.tsx";
-import { MarkdownView } from "./MarkdownView.tsx";
+import { MarkdownView } from "../../shared/markdown/MarkdownView.tsx";
 import { TableView } from "./TableView.tsx";
 
 export const imageExtensions = ["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg"];
@@ -40,7 +40,13 @@ export function Viewer({ windowId }: ApplicationProps) {
     return <ImageView key={file.blobId} bytes={bytes} name={file.name} />;
   }
   const text = decodeText(bytes);
-  if (extension === "md") return <MarkdownView text={text} />;
+  if (extension === "md") {
+    return (
+      <div className="h-full overflow-auto">
+        <MarkdownView text={text} />
+      </div>
+    );
+  }
   if (extension === "csv" || extension === "tsv") return <TableView text={text} />;
   return (
     <pre className="h-full overflow-auto p-4 text-sm leading-6 wrap-anywhere whitespace-pre-wrap select-text">

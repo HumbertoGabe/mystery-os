@@ -15,4 +15,4 @@ export type Application = WindowRules & {
 };
 
 /** IDs that the desktop itself opens. */
-export const applicationIds = { explorer: "explorer", properties: "properties" } as const;
+export const applicationIds = { cases: "cases", explorer: "explorer", properties: "properties" } as const;

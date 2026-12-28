@@ -3,7 +3,7 @@
 Personal, single-player digital forensics game that runs in a desktop browser.
 The specification is [`docs/Mystery_OS_Blueprint_v2.1.md`](docs/Mystery_OS_Blueprint_v2.1.md).
 
-**Status:** M2 (files). Explorer, viewer and notes work. There is no case to play yet.
+**Status:** M3 (cases). A case package can be imported and explored, but not solved yet.
 
 ## Play
 
@@ -19,6 +19,7 @@ Requires Node.js 22.18 or newer and Microsoft Edge (used by the browser tests).
 | `npm install` | Install dependencies |
 | `npm run dev` | Development server at `http://localhost:5190` |
 | `npm run play` | Production build and preview at `http://localhost:4190` |
+| `npm run build:fixture` | Rebuild the public `smoke-case` after changing its source |
 | `npm test` | Unit tests |
 | `npm run test:e2e` | Browser tests; close the game and the development server first |
 | `npm run check` | Lint, type check, unit tests, build and browser tests |

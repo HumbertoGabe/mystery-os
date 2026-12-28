@@ -1,16 +1,28 @@
 import { applicationIds, type Application } from "../desktop/application.ts";
 import {
+  CaseIcon,
   FolderSearchIcon,
   ImageIcon,
   InfoIcon,
   NoteIcon,
 } from "../shared/components/icons.tsx";
+import { CaseCenter } from "./cases/CaseCenter.tsx";
 import { Explorer } from "./explorer/Explorer.tsx";
 import { Notepad } from "./notepad/Notepad.tsx";
 import { Properties } from "./properties/Properties.tsx";
 import { Viewer, viewerExtensions } from "./viewer/Viewer.tsx";
 
 export const applications: Application[] = [
+  {
+    id: applicationIds.cases,
+    title: "Central de casos",
+    icon: CaseIcon,
+    component: CaseCenter,
+    defaultSize: { width: 860, height: 540 },
+    minSize: { width: 560, height: 320 },
+    allowsMultiple: false,
+    isListed: true,
+  },
   {
     id: applicationIds.explorer,
     title: "Explorador de arquivos",

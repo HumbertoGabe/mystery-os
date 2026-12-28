@@ -1,0 +1,33 @@
+import { notify } from "../../desktop/notifications.tsx";
+import { packageLimits } from "../../case-engine/package.ts";
+import type { CaseErrorCode } from "../../case-engine/cases.ts";
+import { cases } from "../../case-engine/workspace.ts";
+import { caseErrorMessages } from "../../shared/errors.ts";
+
+function report(code: CaseErrorCode, detail: string): void {
+  // IDs and field paths only, never titles or content.
+  console.warn("case import", code, detail);
+  const { title, body } = caseErrorMessages[code];
+  notify(title, body);
+}
+
+export type ImportOutcome =
+  | { status: "done"; caseId: string }
+  | { status: "needsReset"; data: Uint8Array }
+  | { status: "failed" };
+
+export async function importData(data: Uint8Array, allowsReset = false): Promise<ImportOutcome> {
+  const result = await cases.importPackage(data, { allowsReset });
+  if (result.ok) return { status: "done", caseId: result.value };
+  if (result.error.code === "RESET_REQUIRED") return { status: "needsReset", data };
+  report(result.error.code, result.error.detail);
+  return { status: "failed" };
+}
+
+export async function importFile(file: File): Promise<ImportOutcome> {
+  if (file.size > packageLimits.packedBytes) {
+    report("TOO_LARGE", "packed");
+    return { status: "failed" };
+  }
+  return importData(new Uint8Array(await file.arrayBuffer()));
+}

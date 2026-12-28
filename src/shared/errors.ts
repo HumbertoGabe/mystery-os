@@ -1,3 +1,4 @@
+import type { CaseErrorCode } from "../case-engine/cases.ts";
 import type { VfsErrorCode } from "../services/vfs/types.ts";
 
 type Message = { title: string; body: string };
@@ -41,5 +42,30 @@ export const vfsErrorMessages: Record<VfsErrorCode, Message> = {
   QUOTA_EXCEEDED: {
     title: "Sem espaço",
     body: "O navegador não tem mais espaço para salvar. Exclua arquivos e esvazie a lixeira.",
+  },
+};
+
+export const caseErrorMessages: Record<CaseErrorCode, Message> = {
+  NOT_A_PACKAGE: {
+    title: "Este arquivo não é um caso",
+    body: "Ele pode estar incompleto. Baixe de novo e tente importar outra vez.",
+  },
+  TOO_LARGE: { title: "Caso grande demais", body: "O arquivo passa do limite que o jogo aceita." },
+  NEWER_FORMAT: {
+    title: "O jogo precisa ser atualizado",
+    body: "Este caso usa um formato mais novo do que esta versão do Mystery OS entende.",
+  },
+  INVALID_CONTENT: {
+    title: "O caso está danificado",
+    body: "Nada foi instalado. Peça o arquivo de novo a quem criou o caso.",
+  },
+  ALREADY_INSTALLED: { title: "Caso já instalado", body: "Esta versão já está na lista." },
+  RESET_REQUIRED: {
+    title: "O caso precisa ser reiniciado",
+    body: "Esta versão mudou itens que você já usou.",
+  },
+  QUOTA_EXCEEDED: {
+    title: "Sem espaço para o caso",
+    body: "Nada foi instalado. Libere espaço no computador e tente de novo.",
   },
 };

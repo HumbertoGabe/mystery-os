@@ -1,0 +1,235 @@
+import { z } from "zod";
+
+// One schema per type of blueprint 12.6. Unknown fields are always rejected.
+
+const id = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/);
+const time = z.iso.datetime();
+const base64 = z.base64();
+const timeZone = z.string().refine((zone) => {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: zone });
+    return true;
+  } catch {
+    return false;
+  }
+});
+
+export const manifestSchema = z.strictObject({
+  formatVersion: z.literal(1),
+  id,
+  version: z.string().min(1).max(32),
+  title: z.string().min(1).max(120),
+  summary: z.string().max(1000),
+  estimatedMinutes: z.int().positive(),
+  difficulty: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  packing: z.strictObject({ key: base64.length(44), iv: base64.length(16) }),
+  kdfIterations: z.int().min(1).max(10_000_000),
+});
+
+export const briefingSchema = z.strictObject({ body: z.string(), startsAt: time, timeZone });
+
+export const personSchema = z.strictObject({ id, name: z.string(), description: z.string() });
+
+export const deviceSchema = z.strictObject({
+  id,
+  name: z.string().min(1),
+  kind: z.enum(["laptop", "phone", "usb"]),
+  timeZone,
+  volumeIds: z.array(id).min(1),
+  isInitial: z.boolean(),
+});
+
+const volumeRecordSchema = z.strictObject({ id, name: z.string().min(1), rootId: id });
+
+const entryRecord = {
+  id,
+  volumeId: id,
+  parentId: id.nullable(),
+  name: z.string(),
+  createdAt: time,
+  modifiedAt: time,
+  accessedAt: time.exactOptional(),
+  isHidden: z.boolean(),
+};
+
+const entryRecordSchema = z.discriminatedUnion("kind", [
+  z.strictObject({ ...entryRecord, kind: z.literal("directory") }),
+  z.strictObject({ ...entryRecord, kind: z.literal("file"), size: z.int().min(0), blobId: id }),
+]);
+
+export const devicesSchema = z.strictObject({
+  devices: z.array(deviceSchema).min(1),
+  volumes: z.array(volumeRecordSchema).min(1),
+  entries: z.array(entryRecordSchema).max(2000),
+});
+
+export const mailMessageSchema = z.strictObject({
+  id,
+  deviceId: id,
+  folder: z.string().min(1),
+  threadId: id,
+  from: z.string(),
+  to: z.array(z.string()),
+  cc: z.array(z.string()),
+  subject: z.string(),
+  body: z.string(),
+  sentAt: time,
+  isRead: z.boolean(),
+  attachmentIds: z.array(id),
+});
+
+export const conversationSchema = z.strictObject({
+  id,
+  deviceId: id,
+  title: z.string(),
+  participants: z.array(z.string()),
+  messages: z.array(
+    z.strictObject({
+      id,
+      sender: z.string(),
+      sentAt: time,
+      text: z.string(),
+      attachmentIds: z.array(id),
+    }),
+  ),
+});
+
+export const toolIdSchema = z.enum([
+  "hash",
+  "hex",
+  "signature",
+  "strings",
+  "metadata",
+  "decoder",
+]);
+
+const flag = { name: id, value: z.boolean() };
+
+export type Condition =
+  | { type: "opened"; targetId: string }
+  | { type: "analyzed"; targetId: string; tool: z.infer<typeof toolIdSchema> }
+  | { type: "unlocked"; lockId: string }
+  | { type: "evidenceSaved"; targetId: string }
+  | { type: "flag"; name: string; value: boolean }
+  | { type: "all"; of: Condition[] }
+  | { type: "any"; of: Condition[] };
+
+export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
+  z.discriminatedUnion("type", [
+    z.strictObject({ type: z.literal("opened"), targetId: id }),
+    z.strictObject({ type: z.literal("analyzed"), targetId: id, tool: toolIdSchema }),
+    z.strictObject({ type: z.literal("unlocked"), lockId: id }),
+    z.strictObject({ type: z.literal("evidenceSaved"), targetId: id }),
+    z.strictObject({ type: z.literal("flag"), ...flag }),
+    z.strictObject({ type: z.literal("all"), of: z.array(conditionSchema).min(1) }),
+    z.strictObject({ type: z.literal("any"), of: z.array(conditionSchema).min(1) }),
+  ]),
+);
+
+export const actionSchema = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("notify"), title: z.string(), body: z.string() }),
+  z.strictObject({ type: z.literal("setFlag"), ...flag }),
+  z.strictObject({ type: z.literal("addDevice"), deviceId: id }),
+  z.strictObject({ type: z.literal("revealQuestion"), questionId: id }),
+  z.strictObject({ type: z.literal("deliverToInbox"), messageId: id }),
+]);
+
+export const ruleSchema = z.strictObject({
+  id,
+  when: conditionSchema,
+  then: z.array(actionSchema).min(1),
+});
+
+export const hintSchema = z.strictObject({
+  factId: id,
+  questionId: id,
+  order: z.int(),
+  needsFacts: z.array(id),
+  reachedWhen: conditionSchema,
+  texts: z.tuple([z.string(), z.string(), z.string()]),
+});
+
+export const questionSchema = z.strictObject({
+  id,
+  text: z.string().min(1),
+  type: z.enum(["single", "multiple", "date", "code"]),
+  options: z.array(z.strictObject({ id, label: z.string() })).min(2).exactOptional(),
+  precision: z.enum(["day", "hour", "minute"]).exactOptional(),
+  timeZone: timeZone.exactOptional(),
+  startsHidden: z.boolean(),
+  salt: base64,
+  digests: z.array(base64).min(1),
+  acceptedEvidence: z.array(id),
+  minimumEvidence: z.int().min(0).max(5),
+});
+
+export const sealedSchema = z.strictObject({ iv: base64.length(16), data: base64 });
+
+export const endingBodySchema = z.strictObject({
+  title: z.string(),
+  whenProven: z.string().exactOptional(),
+  whenNotProven: z.string(),
+});
+
+export const endingSchema = z.strictObject({
+  id,
+  selectedBy: z.array(id).min(1),
+  salt: base64,
+  wrappedKeys: z.array(sealedSchema).min(1).max(16),
+  body: sealedSchema,
+});
+
+export const reportSchema = z.strictObject({
+  questions: z.array(questionSchema),
+  endings: z.array(endingSchema),
+  defaultEnding: endingBodySchema,
+});
+
+/** Every JSON file inside `content.bin`, by name. */
+export const contentSchemas = {
+  "briefing.json": briefingSchema,
+  "people.json": z.array(personSchema),
+  "devices.json": devicesSchema,
+  "mail.json": z.array(mailMessageSchema),
+  "messages.json": z.array(conversationSchema),
+  "events.json": z.array(ruleSchema),
+  "hints.json": z.array(hintSchema),
+  "report.json": reportSchema,
+} as const;
+
+export type Manifest = z.infer<typeof manifestSchema>;
+export type Briefing = z.infer<typeof briefingSchema>;
+export type Person = z.infer<typeof personSchema>;
+export type Device = z.infer<typeof deviceSchema>;
+export type VolumeRecord = z.infer<typeof volumeRecordSchema>;
+export type EntryRecord = z.infer<typeof entryRecordSchema>;
+export type MailMessage = z.infer<typeof mailMessageSchema>;
+export type Conversation = z.infer<typeof conversationSchema>;
+export type ToolId = z.infer<typeof toolIdSchema>;
+export type Action = z.infer<typeof actionSchema>;
+export type Rule = z.infer<typeof ruleSchema>;
+export type Hint = z.infer<typeof hintSchema>;
+export type Question = z.infer<typeof questionSchema>;
+export type Sealed = z.infer<typeof sealedSchema>;
+export type Ending = z.infer<typeof endingSchema>;
+export type EndingBody = z.infer<typeof endingBodySchema>;
+export type Report = z.infer<typeof reportSchema>;
+
+export type CaseContent = {
+  briefing: Briefing;
+  people: Person[];
+  devices: Device[];
+  volumes: VolumeRecord[];
+  entries: EntryRecord[];
+  mail: MailMessage[];
+  conversations: Conversation[];
+  rules: Rule[];
+  hints: Hint[];
+  report: Report;
+};
+
+export type CasePackage = {
+  manifest: Manifest;
+  content: CaseContent;
+  blobs: Map<string, Uint8Array>;
+};

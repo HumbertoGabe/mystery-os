@@ -1,0 +1,304 @@
+import { freeName, normalizeName } from "../services/vfs/names.ts";
+import {
+  blobIdsOf,
+  childrenOf,
+  dropUnusedBlobs,
+  isQuotaError,
+  removeEntries,
+  withDescendants,
+} from "../services/vfs/tree.ts";
+import type { Result, VirtualEntry, Volume } from "../services/vfs/types.ts";
+import {
+  CASE_FOLDER_PREFIX,
+  WORKSTATION,
+  type CaseProgress,
+  type MysteryDatabase,
+  type StoredCase,
+} from "../storage/database.ts";
+import { storedId } from "./ids.ts";
+import { readPackage, type PackageErrorCode } from "./package.ts";
+import type { Briefing, CasePackage, Device, Person } from "./schemas.ts";
+
+export type CaseErrorCode =
+  | PackageErrorCode
+  | "ALREADY_INSTALLED"
+  | "RESET_REQUIRED"
+  | "QUOTA_EXCEEDED";
+export type CaseError = { code: CaseErrorCode; detail: string };
+
+export type CaseSummary = {
+  id: string;
+  title: string;
+  summary: string;
+  version: string;
+  estimatedMinutes: number;
+  difficulty: 1 | 2 | 3;
+  status: "new" | CaseProgress["status"];
+  isActive: boolean;
+};
+
+export type CaseDetails = CaseSummary & {
+  briefing: Briefing;
+  people: Person[];
+  /** Only the devices the player already received. */
+  devices: (Pick<Device, "id" | "name" | "kind"> & { rootIds: string[] })[];
+  folderId: string;
+};
+
+export const caseFolderId = (caseId: string) => `${CASE_FOLDER_PREFIX}${caseId}`;
+
+export interface Cases {
+  /** Resolves to the case ID. Reads and checks everything before storing anything. */
+  importPackage(
+    data: Uint8Array,
+    options?: { allowsReset?: boolean },
+  ): Promise<Result<string, CaseError>>;
+  list(): Promise<CaseSummary[]>;
+  get(caseId: string): Promise<CaseDetails | null>;
+  active(): Promise<CaseDetails | null>;
+  /** Starts or resumes. Only the devices of the open case are mounted. */
+  open(caseId: string): Promise<void>;
+  /** Back to the state right after importing. */
+  reset(caseId: string): Promise<void>;
+}
+
+type Prepared = {
+  stored: StoredCase;
+  volumes: Volume[];
+  entries: VirtualEntry[];
+  blobs: { id: string; bytes: Uint8Array }[];
+};
+
+function prepare({ manifest, content, blobs }: CasePackage): Prepared {
+  const caseId = manifest.id;
+  // Working copies share bytes with the device. A new batch per import keeps an update from
+  // changing the bytes under a copy made from the previous version.
+  const batch = crypto.randomUUID();
+  const blobKey = (id: string) => storedId(caseId, `${batch}:${id}`);
+  const { volumes, entries, ...rest } = content;
+  return {
+    stored: { id: caseId, manifest, content: rest },
+    volumes: volumes.map((volume) => {
+      const device = content.devices.find(({ volumeIds }) => volumeIds.includes(volume.id));
+      return {
+        id: storedId(caseId, volume.id),
+        name: volume.name,
+        access: "read",
+        rootId: storedId(caseId, volume.rootId),
+        isMounted: false,
+        caseId,
+        ...(device && { timeZone: device.timeZone }),
+      };
+    }),
+    entries: entries.map((entry) => ({
+      ...entry,
+      id: storedId(caseId, entry.id),
+      volumeId: storedId(caseId, entry.volumeId),
+      parentId: entry.parentId === null ? null : storedId(caseId, entry.parentId),
+      ...(entry.kind === "file" && { blobId: blobKey(entry.blobId) }),
+    })),
+    blobs: [...blobs].map(([id, bytes]) => ({ id: blobKey(id), bytes })),
+  };
+}
+
+class CaseFailure extends Error {
+  readonly code: CaseErrorCode;
+
+  constructor(code: CaseErrorCode) {
+    super(code);
+    this.code = code;
+  }
+}
+
+export function createCases(db: MysteryDatabase): Cases {
+  // The callbacks are declared async on purpose: see workspace.ts of the file system.
+  const run = <T>(mode: "r" | "rw", work: () => Promise<T>): Promise<T> =>
+    db.transaction(
+      mode,
+      [db.volumes, db.entries, db.blobs, db.trash, db.cases, db.progress, db.settings],
+      async () => work(),
+    );
+
+  // Everything until `return` runs inside a transaction started by `run`.
+
+  async function mountDevices(): Promise<void> {
+    const activeId = (await db.settings.get("activeCaseId"))?.value;
+    const active = activeId === undefined ? undefined : await db.cases.get(activeId);
+    const progress = active && (await db.progress.get(active.id));
+    const mounted = new Set(
+      active?.content.devices
+        .filter(({ id }) => progress?.revealedDeviceIds.includes(id))
+        .flatMap(({ volumeIds }) => volumeIds.map((id) => storedId(active.id, id))),
+    );
+    await db.volumes.toCollection().modify((volume) => {
+      if (volume.caseId !== undefined) volume.isMounted = mounted.has(volume.id);
+    });
+  }
+
+  async function removeProgress(caseId: string): Promise<void> {
+    const folder = await db.entries.get(caseFolderId(caseId));
+    if (folder) {
+      const inside = await withDescendants(db, folder);
+      const folderIds = new Set(inside.map(({ id }) => id));
+      // What was deleted from the case folder is still in the trash.
+      for (const record of await db.trash.toArray()) {
+        if (!folderIds.has(record.originalParentId)) continue;
+        const entry = await db.entries.get(record.entryId);
+        if (entry) inside.push(...(await withDescendants(db, entry)));
+      }
+      await removeEntries(db, inside);
+    }
+    await db.progress.delete(caseId);
+    if ((await db.settings.get("activeCaseId"))?.value === caseId) {
+      await db.settings.delete("activeCaseId");
+    }
+  }
+
+  async function keepsEveryReference(caseId: string, next: Prepared): Promise<boolean> {
+    const progress = await db.progress.get(caseId);
+    if (!progress) return true;
+    const deviceIds = new Set(next.stored.content.devices.map(({ id }) => id));
+    if (progress.revealedDeviceIds.some((id) => !deviceIds.has(id))) return false;
+    const itemIds = new Set(next.entries.map(({ id }) => id));
+    const copies = await db.entries
+      .filter((entry) => entry.kind === "file" && entry.origin?.method === "copy")
+      .toArray();
+    return copies.every((entry) => {
+      const itemId = entry.kind === "file" ? (entry.origin?.itemId ?? "") : "";
+      return !itemId.startsWith(storedId(caseId, "")) || itemIds.has(itemId);
+    });
+  }
+
+  async function removeDevices(caseId: string): Promise<void> {
+    const volumes = await db.volumes.where("caseId").equals(caseId).toArray();
+    const volumeIds = volumes.map(({ id }) => id);
+    const entries = await db.entries.where("volumeId").anyOf(volumeIds).toArray();
+    await db.entries.bulkDelete(entries.map(({ id }) => id));
+    await dropUnusedBlobs(db, blobIdsOf(entries));
+    await db.volumes.bulkDelete(volumeIds);
+  }
+
+  async function summarize({ id, manifest }: StoredCase): Promise<CaseSummary> {
+    const { title, summary, version, estimatedMinutes, difficulty } = manifest;
+    return {
+      id,
+      title,
+      summary,
+      version,
+      estimatedMinutes,
+      difficulty,
+      status: (await db.progress.get(id))?.status ?? "new",
+      isActive: (await db.settings.get("activeCaseId"))?.value === id,
+    };
+  }
+
+  async function describe(caseId: string): Promise<CaseDetails | null> {
+    const stored = await db.cases.get(caseId);
+    if (!stored) return null;
+    const revealed = (await db.progress.get(caseId))?.revealedDeviceIds ?? [];
+    const devices: CaseDetails["devices"] = [];
+    for (const { id, name, kind, volumeIds } of stored.content.devices) {
+      if (!revealed.includes(id)) continue;
+      const volumes = await db.volumes.bulkGet(volumeIds.map((one) => storedId(caseId, one)));
+      devices.push({ id, name, kind, rootIds: volumes.flatMap((one) => (one ? [one.rootId] : [])) });
+    }
+    return {
+      ...(await summarize(stored)),
+      briefing: stored.content.briefing,
+      people: stored.content.people,
+      devices,
+      folderId: caseFolderId(caseId),
+    };
+  }
+
+  return {
+    async importPackage(data, { allowsReset = false } = {}) {
+      const opened = await readPackage(data);
+      if (!opened.ok) return opened;
+      const next = prepare(opened.value);
+      const caseId = next.stored.id;
+      try {
+        await run("rw", async () => {
+          const installed = await db.cases.get(caseId);
+          if (installed?.manifest.version === next.stored.manifest.version) {
+            throw new CaseFailure("ALREADY_INSTALLED");
+          }
+          if (installed) {
+            if (!(await keepsEveryReference(caseId, next))) {
+              if (!allowsReset) throw new CaseFailure("RESET_REQUIRED");
+              await removeProgress(caseId);
+            }
+            await removeDevices(caseId);
+          }
+          await db.cases.put(next.stored);
+          await db.volumes.bulkAdd(next.volumes);
+          await db.entries.bulkAdd(next.entries);
+          await db.blobs.bulkAdd(next.blobs);
+          await mountDevices();
+        });
+      } catch (error) {
+        if (error instanceof CaseFailure) {
+          return { ok: false, error: { code: error.code, detail: caseId } };
+        }
+        if (isQuotaError(error)) {
+          return { ok: false, error: { code: "QUOTA_EXCEEDED", detail: caseId } };
+        }
+        throw error;
+      }
+      return { ok: true, value: caseId };
+    },
+
+    list: () =>
+      run("r", async () => {
+        const summaries: CaseSummary[] = [];
+        for (const stored of await db.cases.toArray()) summaries.push(await summarize(stored));
+        return summaries;
+      }),
+
+    get: (caseId) => run("r", () => describe(caseId)),
+
+    active: () =>
+      run("r", async () => {
+        const activeId = (await db.settings.get("activeCaseId"))?.value;
+        return activeId === undefined ? null : describe(activeId);
+      }),
+
+    open: (caseId) =>
+      run("rw", async () => {
+        const stored = await db.cases.get(caseId);
+        if (!stored) return;
+        if (!(await db.progress.get(caseId))) {
+          const initial = stored.content.devices.filter(({ isInitial }) => isInitial);
+          await db.progress.add({
+            caseId,
+            status: "active",
+            revealedDeviceIds: initial.map(({ id }) => id),
+          });
+          const siblings = await childrenOf(db, WORKSTATION.casesId);
+          const createdAt = new Date().toISOString();
+          await db.entries.add({
+            id: caseFolderId(caseId),
+            volumeId: WORKSTATION.volumeId,
+            parentId: WORKSTATION.casesId,
+            // A title may hold characters that a folder name cannot.
+            name: freeName(
+              normalizeName(stored.manifest.title.replaceAll("/", "-")) ?? caseId,
+              new Set(siblings.map(({ name }) => name)),
+            ),
+            kind: "directory",
+            createdAt,
+            modifiedAt: createdAt,
+            isHidden: false,
+          });
+        }
+        await db.settings.put({ key: "activeCaseId", value: caseId });
+        await mountDevices();
+      }),
+
+    reset: (caseId) =>
+      run("rw", async () => {
+        await removeProgress(caseId);
+        await mountDevices();
+      }),
+  };
+}

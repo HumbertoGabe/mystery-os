@@ -1,0 +1,140 @@
+import { normalizeName } from "../services/vfs/names.ts";
+import type { CaseContent, Condition } from "./schemas.ts";
+
+const DERIVED_ID = /^d-[0-9a-f]{16}$/;
+
+/**
+ * Problems a schema cannot see: repeated IDs, broken references and impossible trees.
+ * Each one names IDs only, never titles or content.
+ */
+export function findBrokenReferences(
+  content: CaseContent,
+  blobs: ReadonlyMap<string, Uint8Array>,
+): string[] {
+  const problems: string[] = [];
+  const { devices, volumes, entries, mail, conversations, rules, hints, report } = content;
+
+  const seen = new Set<string>();
+  const messages = conversations.flatMap((conversation) => conversation.messages);
+  for (const { id } of [
+    ...content.people,
+    ...devices,
+    ...volumes,
+    ...entries,
+    ...mail,
+    ...conversations,
+    ...messages,
+    ...rules,
+    ...report.questions,
+    ...report.endings,
+  ]) {
+    if (seen.has(id)) problems.push(`repeated id ${id}`);
+    seen.add(id);
+  }
+
+  const entryById = new Map(entries.map((entry) => [entry.id, entry]));
+  const deviceIds = new Set(devices.map(({ id }) => id));
+  const questionIds = new Set(report.questions.map(({ id }) => id));
+  const factIds = new Set(hints.map(({ factId }) => factId));
+  const mailIds = new Set(mail.map(({ id }) => id));
+  const targetIds = new Set([...entryById.keys(), ...mailIds, ...messages.map(({ id }) => id)]);
+
+  const need = (known: { has(id: string): boolean }, id: string, from: string) => {
+    if (!known.has(id)) problems.push(`${from} refers to missing ${id}`);
+  };
+  const needTarget = (id: string, from: string) => {
+    if (!DERIVED_ID.test(id)) need(targetIds, id, from);
+  };
+
+  const mounted = devices.flatMap((device) => device.volumeIds);
+  if (new Set(mounted).size !== mounted.length) problems.push("volume in two devices");
+  const volumeById = new Map(volumes.map((volume) => [volume.id, volume]));
+  for (const device of devices) {
+    for (const volumeId of device.volumeIds) need(volumeById, volumeId, device.id);
+  }
+  for (const volume of volumes) {
+    if (!mounted.includes(volume.id)) problems.push(`volume ${volume.id} has no device`);
+    const root = entryById.get(volume.rootId);
+    if (root?.kind !== "directory" || root.parentId !== null || root.volumeId !== volume.id) {
+      problems.push(`volume ${volume.id} has an invalid root`);
+    }
+  }
+
+  const names = new Set<string>();
+  for (const entry of entries) {
+    if (entry.kind === "file") {
+      const size = blobs.get(entry.blobId)?.length;
+      if (size === undefined) problems.push(`${entry.id} has no bytes`);
+      else if (size !== entry.size) problems.push(`${entry.id} has the wrong size`);
+    }
+    if (entry.parentId === null) {
+      if (volumeById.get(entry.volumeId)?.rootId !== entry.id) {
+        problems.push(`${entry.id} is outside every folder`);
+      }
+      continue;
+    }
+    if (normalizeName(entry.name) !== entry.name) problems.push(`${entry.id} has an invalid name`);
+    const key = `${entry.parentId}/${entry.name}`;
+    if (names.has(key)) problems.push(`${entry.id} repeats a name`);
+    names.add(key);
+    const parent = entryById.get(entry.parentId);
+    if (parent?.kind !== "directory" || parent.volumeId !== entry.volumeId) {
+      problems.push(`${entry.id} has an invalid parent`);
+    }
+    let above = parent;
+    for (let depth = 0; above?.parentId; depth += 1) {
+      if (depth > entries.length) {
+        problems.push(`${entry.id} is inside itself`);
+        break;
+      }
+      above = entryById.get(above.parentId);
+    }
+  }
+
+  for (const message of mail) {
+    need(deviceIds, message.deviceId, message.id);
+    for (const id of message.attachmentIds) need(entryById, id, message.id);
+  }
+  for (const conversation of conversations) {
+    need(deviceIds, conversation.deviceId, conversation.id);
+    for (const message of conversation.messages) {
+      for (const id of message.attachmentIds) need(entryById, id, message.id);
+    }
+  }
+
+  const checkCondition = (condition: Condition, from: string) => {
+    if ("targetId" in condition) needTarget(condition.targetId, from);
+    if ("of" in condition) {
+      for (const part of condition.of) checkCondition(part, from);
+    }
+  };
+  for (const rule of rules) {
+    checkCondition(rule.when, rule.id);
+    for (const action of rule.then) {
+      if (action.type === "addDevice") need(deviceIds, action.deviceId, rule.id);
+      if (action.type === "revealQuestion") need(questionIds, action.questionId, rule.id);
+      if (action.type === "deliverToInbox") need(mailIds, action.messageId, rule.id);
+    }
+  }
+  for (const hint of hints) {
+    need(questionIds, hint.questionId, hint.factId);
+    for (const id of hint.needsFacts) need(factIds, id, hint.factId);
+    checkCondition(hint.reachedWhen, hint.factId);
+  }
+
+  for (const question of report.questions) {
+    const isChoice = question.type === "single" || question.type === "multiple";
+    if (isChoice !== (question.options !== undefined)) {
+      problems.push(`${question.id} has the wrong options`);
+    }
+    const isDate = question.type === "date";
+    if (isDate !== (question.precision !== undefined && question.timeZone !== undefined)) {
+      problems.push(`${question.id} has the wrong precision`);
+    }
+    for (const id of question.acceptedEvidence) needTarget(id, question.id);
+  }
+  for (const ending of report.endings) {
+    for (const id of ending.selectedBy) need(questionIds, id, ending.id);
+  }
+  return problems;
+}

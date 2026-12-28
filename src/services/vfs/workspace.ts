@@ -2,8 +2,10 @@ import { liveQuery } from "dexie";
 import { openDatabase } from "../../storage/database.ts";
 import { createVfs } from "./vfs.ts";
 
+export const database = openDatabase();
+
 /** The one file system of the running game. Tests create their own. */
-export const vfs = createVfs(openDatabase());
+export const vfs = createVfs(database);
 
 /** Runs a query now and again whenever something it read changes. Returns the unsubscriber. */
 export function observe<T>(

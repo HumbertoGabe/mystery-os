@@ -1,6 +1,6 @@
 # Troubleshooting
 
-**Updated at:** M2
+**Updated at:** M3
 
 ## "A porta 4190 já está em uso" (or 5190)
 
@@ -47,6 +47,23 @@ The database could not be read. Reload the page. If it persists, open the browse
 line that starts with `storage` names the error.
 
 - `PrematureCommitError`: a programming error. A function given to Dexie is not declared `async`.
+
+## A case cannot be imported
+
+The notification explains the reason to the player. The browser console (F12) has a line that starts
+with `case import`, with the error code and an ID or field path, never case content.
+
+| Code | Meaning |
+|---|---|
+| `NOT_A_PACKAGE` | Not a case, or an incomplete download |
+| `TOO_LARGE` | Over 60 MB packed, 150 MB unpacked or 2,000 files |
+| `NEWER_FORMAT` | Built for a newer version of the game |
+| `INVALID_CONTENT` | Damaged, or built incorrectly. The detail names the field or ID |
+| `QUOTA_EXCEEDED` | The browser ran out of space |
+
+## A test says the fixture is out of date
+
+Run `npm run build:fixture` after changing `fixtures/smoke-case/source.ts` or the package format.
 
 ## Missing packages or strange errors after an interrupted install
 

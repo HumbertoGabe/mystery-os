@@ -17,6 +17,7 @@ const workstationPlaces: Place[] = [
   { id: WORKSTATION.rootId, name: "Estação de trabalho", icon: ComputerIcon },
   { id: WORKSTATION.desktopId, name: "Área de trabalho", icon: FolderIcon },
   { id: WORKSTATION.documentsId, name: "Documentos", icon: FolderIcon },
+  { id: WORKSTATION.casesId, name: "Casos", icon: FolderIcon },
   { id: TRASH_ID, name: TRASH_NAME, icon: TrashIcon },
 ];
 

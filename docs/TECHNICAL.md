@@ -3,7 +3,7 @@
 Describes what exists today. The full design is in
 [`Mystery_OS_Blueprint_v2.1.md`](Mystery_OS_Blueprint_v2.1.md).
 
-**Updated at:** M2
+**Updated at:** M3
 
 ## Layout
 
@@ -17,6 +17,10 @@ Describes what exists today. The full design is in
 | `src/applications/registry.ts` | Every application the desktop can open |
 | `src/desktop/associations.ts` | Which application opens each extension |
 | `src/services/vfs/` | Virtual file system |
+| `src/services/crypto/` | AES-GCM and byte encodings |
+| `src/case-engine/` | Package format, validation, installed cases |
+| `tools/case-builder/` | Turns a case source into a `.mystery` file |
+| `fixtures/smoke-case/` | The public test case: source and built package |
 | `src/storage/database.ts` | Database schema, versions and the initial workstation |
 | `src/shared/` | Icons and the player-facing error messages |
 | `src/index.css` | Tailwind and the color tokens from blueprint 11.3 |
@@ -68,6 +72,31 @@ instance from `workspace.ts`, through `useLive`, which repeats a query when its 
 
 **Notes** save 600 ms after typing stops and when the window closes. A new note becomes a file in
 Documentos on its first save. If its file was deleted, the text goes to a new file.
+
+## Cases
+
+**Reading.** `readPackage` checks limits, structure, schemas and references in memory, and returns
+either the whole case or an error whose detail has only IDs and field paths. `createCases` then
+stores everything in one transaction.
+
+**IDs.** Item IDs are unique only inside a case, so the database stores `<case>:<item>`. Use
+`storedId` and `splitStoredId` from `src/case-engine/ids.ts` at the border. Bytes also carry a batch
+ID per import, so updating a case cannot change the bytes under an existing copy.
+
+**Mounting.** Importing stores every device unmounted. Opening a case mounts the devices the player
+has received, and only for that case. `vfs.volumes()` lists mounted volumes only.
+
+**Case folder.** Opening a case for the first time creates its folder inside Casos, with the fixed ID
+`case-folder:<case>`. Resetting deletes it, what was deleted from it, and the progress.
+
+**Clock.** While a case is open, the taskbar shows its fixed date and time.
+
+**Building.** `node tools/case-builder/cli.ts <folder> <output.mystery>` reads `source.ts` from the
+folder and ends by running the game's own reader on the result. The fixture uses predictable random
+bytes to be reproducible; real cases never do. A test fails if the fixture is out of date.
+
+**Database versions.** Never edit a released version in `database.ts`. Add the next one, with an
+upgrade and a test that starts from the old version.
 
 ## Decisions
 

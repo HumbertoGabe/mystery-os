@@ -89,3 +89,4 @@ export const HiddenIcon = icon(
   </>,
 );
 export const NewFolderIcon = icon(<path d="M12 19H3.5V5h6l2 2.5h9V11M17.5 14v6M14.5 17h6" />);
+export const CaseIcon = icon(<path d="M4 8h16v11.5H4zM9 8V4.5h6V8M4 13h16M12 11.5v3" />);

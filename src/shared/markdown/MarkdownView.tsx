@@ -62,12 +62,10 @@ function MarkdownBlock({ block }: { block: Block }) {
 
 export function MarkdownView({ text }: { text: string }) {
   return (
-    <div className="h-full overflow-auto p-6 select-text">
-      <article className="mx-auto flex max-w-[70ch] flex-col gap-3 text-sm leading-6 wrap-anywhere">
-        {parseMarkdown(text).map((block, index) => (
-          <MarkdownBlock key={index} block={block} />
-        ))}
-      </article>
-    </div>
+    <article className="mx-auto flex max-w-[70ch] flex-col gap-3 p-6 text-sm leading-6 wrap-anywhere select-text">
+      {parseMarkdown(text).map((block, index) => (
+        <MarkdownBlock key={index} block={block} />
+      ))}
+    </article>
   );
 }

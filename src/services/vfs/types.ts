@@ -3,6 +3,11 @@ export type Volume = {
   name: string;
   access: "read" | "read-write";
   rootId: string;
+  /** Devices are only shown while their case is open and the player has received them. */
+  isMounted: boolean;
+  /** Set on evidence devices. */
+  caseId?: string;
+  timeZone?: string;
 };
 
 type EntryBase = {

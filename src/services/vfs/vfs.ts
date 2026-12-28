@@ -1,6 +1,13 @@
 import type { MysteryDatabase } from "../../storage/database.ts";
-import { WORKSTATION } from "../../storage/database.ts";
+import { CASE_FOLDER_PREFIX, WORKSTATION } from "../../storage/database.ts";
 import { foldText, freeName, normalizeName } from "./names.ts";
+import {
+  childrenOf,
+  dropUnusedBlobs,
+  isQuotaError,
+  removeEntries,
+  withDescendants,
+} from "./tree.ts";
 import type {
   FileOrigin,
   TrashRecord,
@@ -16,6 +23,7 @@ export type NewFileOrigin = Omit<FileOrigin, "initialBlobId">;
 export type TrashItem = { entry: VirtualEntry; record: TrashRecord };
 
 export interface Vfs {
+  /** The mounted ones only. */
   volumes(): VfsResult<Volume[]>;
   list(directoryId: string): VfsResult<VirtualEntry[]>;
   get(entryId: string): VfsResult<VirtualEntry>;
@@ -54,17 +62,14 @@ class VfsFailure extends Error {
   }
 }
 
-function isQuotaError(error: unknown): boolean {
-  if (typeof error !== "object" || error === null) return false;
-  if ("name" in error && error.name === "QuotaExceededError") return true;
-  return "inner" in error && isQuotaError(error.inner);
-}
-
 const protectedIds = new Set<string>([
   WORKSTATION.rootId,
   WORKSTATION.desktopId,
   WORKSTATION.documentsId,
+  WORKSTATION.casesId,
 ]);
+
+const isProtected = (id: string) => protectedIds.has(id) || id.startsWith(CASE_FOLDER_PREFIX);
 
 type Options = { now?: () => string };
 
@@ -144,20 +149,8 @@ export function createVfs(
   async function changeable(id: string): Promise<VirtualEntry> {
     const entry = await find(id);
     await requireWritable(entry);
-    if (protectedIds.has(id)) throw new VfsFailure("INVALID_MOVE", id);
+    if (isProtected(id)) throw new VfsFailure("INVALID_MOVE", id);
     return entry;
-  }
-
-  function childrenOf(directoryId: string): Promise<VirtualEntry[]> {
-    return db.entries.where("parentId").equals(directoryId).toArray();
-  }
-
-  async function withDescendants(entry: VirtualEntry): Promise<VirtualEntry[]> {
-    const all = [entry];
-    for (const current of all) {
-      if (current.kind === "directory") all.push(...(await childrenOf(current.id)));
-    }
-    return all;
   }
 
   async function claimName(parentId: string, name: string, ownId?: string): Promise<string> {
@@ -166,15 +159,6 @@ export function createVfs(
     const holder = await db.entries.where("[parentId+name]").equals([parentId, valid]).first();
     if (holder && holder.id !== ownId) throw new VfsFailure("NAME_CONFLICT", holder.id);
     return valid;
-  }
-
-  async function dropUnusedBlobs(ids: Iterable<string>): Promise<void> {
-    for (const id of new Set(ids)) {
-      const uses =
-        (await db.entries.where("blobId").equals(id).count()) +
-        (await db.entries.where("origin.initialBlobId").equals(id).count());
-      if (uses === 0) await db.blobs.delete(id);
-    }
   }
 
   function newEntry(parent: VirtualDirectory, name: string) {
@@ -208,7 +192,7 @@ export function createVfs(
       isHidden: source.isHidden,
     };
     if (source.kind === "directory") {
-      const children = await childrenOf(source.id);
+      const children = await childrenOf(db, source.id);
       const directory: VirtualDirectory = { ...base, kind: "directory" };
       await db.entries.add(directory);
       for (const child of children) await copyInto(child, directory, child.name, isFromDevice);
@@ -231,10 +215,10 @@ export function createVfs(
   }
 
   return {
-    volumes: () => run("r", () => db.volumes.toArray()),
+    volumes: () => run("r", () => db.volumes.filter(({ isMounted }) => isMounted).toArray()),
 
     list: (directoryId) =>
-      run("r", async () => childrenOf((await findDirectory(directoryId)).id)),
+      run("r", async () => childrenOf(db, (await findDirectory(directoryId)).id)),
 
     get: (entryId) => run("r", () => find(entryId)),
 
@@ -312,7 +296,7 @@ export function createVfs(
           modifiedAt: now(),
         };
         await db.entries.put(next);
-        await dropUnusedBlobs([file.blobId]);
+        await dropUnusedBlobs(db, [file.blobId]);
         return next;
       });
     },
@@ -383,7 +367,7 @@ export function createVfs(
           if (top.id === (await volumeOf(original)).rootId) parentId = original.id;
         }
 
-        const taken = new Set((await childrenOf(parentId)).map(({ name }) => name));
+        const taken = new Set((await childrenOf(db, parentId)).map(({ name }) => name));
         const next = { ...entry, parentId, name: freeName(entry.name, taken) };
         await db.entries.put(next);
         await db.trash.delete(entryId);
@@ -392,16 +376,8 @@ export function createVfs(
 
     deletePermanently: (entryId) =>
       run("rw", async () => {
-        const all = await withDescendants(await changeable(entryId));
-        await db.entries.bulkDelete(all.map(({ id }) => id));
-        await db.trash.delete(entryId);
-        await dropUnusedBlobs(
-          all.flatMap((entry) =>
-            entry.kind === "file"
-              ? [entry.blobId, ...(entry.origin ? [entry.origin.initialBlobId] : [])]
-              : [],
-          ),
-        );
+        const all = await withDescendants(db, await changeable(entryId));
+        await removeEntries(db, all);
       }),
 
     search: (volumeIds, text) =>
@@ -411,7 +387,7 @@ export function createVfs(
         const found: VirtualEntry[] = [];
         for (const volume of await db.volumes.bulkGet(volumeIds)) {
           if (!volume) continue;
-          const [, ...inside] = await withDescendants(await find(volume.rootId));
+          const [, ...inside] = await withDescendants(db, await find(volume.rootId));
           found.push(...inside.filter((entry) => foldText(entry.name).includes(wanted)));
         }
         return found;

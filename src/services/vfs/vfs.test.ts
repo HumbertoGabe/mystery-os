@@ -21,7 +21,7 @@ beforeEach(async () => {
   vfs = createVfs(db, { now: () => now });
 
   const base = { volumeId: "dev", createdAt: now, modifiedAt: now, isHidden: false };
-  await db.volumes.add({ id: "dev", name: "Notebook", access: "read", rootId: "dev-root" });
+  await db.volumes.add({ id: "dev", name: "Notebook", access: "read", rootId: "dev-root", isMounted: true });
   await db.entries.bulkAdd([
     { ...base, id: "dev-root", parentId: null, name: "", kind: "directory" },
     { ...base, id: "f-0001", parentId: "dev-root", name: "pasta", kind: "directory" },
@@ -64,7 +64,7 @@ async function snapshot() {
 
 describe("reading", () => {
   it("starts with the workstation folders", async () => {
-    expect(await names(rootId)).toEqual(["Documentos", "Área de trabalho"]);
+    expect(await names(rootId)).toEqual(["Casos", "Documentos", "Área de trabalho"]);
     expect((await value(vfs.volumes())).map((volume) => volume.id).sort()).toEqual([
       "dev",
       "workstation",
@@ -265,7 +265,7 @@ describe("move", () => {
   });
 
   it("protects the folders the workstation depends on", async () => {
-    for (const id of [rootId, desktopId, documentsId]) {
+    for (const id of [rootId, desktopId, documentsId, WORKSTATION.casesId]) {
       expect(await code(vfs.trash(id))).toBe("INVALID_MOVE");
       expect(await code(vfs.rename(id, "x"))).toBe("INVALID_MOVE");
       expect(await code(vfs.move(id, documentsId))).toBe("INVALID_MOVE");

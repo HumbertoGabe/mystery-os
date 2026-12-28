@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { caseFolderId } from "../../case-engine/cases.ts";
 import { notify } from "../../desktop/notifications.tsx";
 import { reportVfsError } from "../../desktop/report-error.ts";
 import { freeName } from "../../services/vfs/names.ts";
@@ -43,9 +44,14 @@ export async function paste(directoryId: string): Promise<VirtualEntry | null> {
   return moved;
 }
 
-export async function copyToWorkstation(entryId: string): Promise<void> {
-  const copied = await copyInto(entryId, WORKSTATION.documentsId);
-  if (copied) notify("Cópia criada", `${copied.name} está em Documentos.`);
+/** Into the folder of the case the item belongs to, or Documentos. */
+export async function copyToWorkstation(entryId: string, caseId?: string): Promise<void> {
+  const target = caseId === undefined ? WORKSTATION.documentsId : caseFolderId(caseId);
+  const copied = await copyInto(entryId, target);
+  if (copied) {
+    const place = caseId === undefined ? "em Documentos" : "na pasta do caso";
+    notify("Cópia criada", `${copied.name} está ${place}.`);
+  }
 }
 
 export async function createFolder(directoryId: string): Promise<VirtualEntry | null> {

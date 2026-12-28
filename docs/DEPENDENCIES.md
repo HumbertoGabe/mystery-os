@@ -2,7 +2,7 @@
 
 Installed versions. `package-lock.json` is authoritative. Requires Node.js 22.18 or newer.
 
-**Updated at:** M2
+**Updated at:** M3
 
 ## Runtime
 
@@ -12,7 +12,8 @@ Installed versions. `package-lock.json` is authoritative. Requires Node.js 22.18
 | @fontsource-variable/inter | 6.0.1 | Interface font, bundled locally |
 | zustand | 5.1.1 | Window, context menu and notification state |
 | dexie | 4.4.7 | IndexedDB access and live queries |
-| zod | 4.6.7 | Validates the saved desktop session |
+| fflate | 0.8.4 | Reads and writes ZIP files |
+| zod | 4.6.7 | Validates case packages and the saved desktop session |
 
 ## Development
 
@@ -44,5 +45,4 @@ Installed versions. `package-lock.json` is authoritative. Requires Node.js 22.18
 
 ## Not installed yet
 
-fflate and exifr are in the blueprint stack. Each one is added when the
-first code that needs it is written.
+exifr is in the blueprint stack. It is added when the first code that needs it is written.

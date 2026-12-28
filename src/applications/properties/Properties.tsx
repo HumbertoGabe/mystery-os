@@ -19,6 +19,7 @@ async function load(entryId: string) {
     entry: entry.value,
     place: isInTree ? [volume?.name ?? "", ...folders].join("/") : "Lixeira",
     isReadOnly: volume?.access === "read",
+    timeZone: volume?.timeZone,
   };
 }
 
@@ -28,7 +29,7 @@ export function Properties({ windowId }: ApplicationProps) {
   if (details === undefined) return null;
   if (details === null) return <Message>{errorMessages.fileMissing}</Message>;
 
-  const { entry, place, isReadOnly } = details;
+  const { entry, place, isReadOnly, timeZone } = details;
   const { label, icon: Icon } = typeOf(entry);
   const rows: [string, string][] = [
     ["Tipo", label],
@@ -41,11 +42,12 @@ export function Properties({ windowId }: ApplicationProps) {
           ] satisfies [string, string],
         ]
       : []),
-    ["Criado", formatDateTime(entry.createdAt)],
-    ["Modificado", formatDateTime(entry.modifiedAt)],
+    ["Criado", formatDateTime(entry.createdAt, timeZone)],
+    ["Modificado", formatDateTime(entry.modifiedAt, timeZone)],
     ...(entry.accessedAt
-      ? [["Acessado", formatDateTime(entry.accessedAt)] satisfies [string, string]]
+      ? [["Acessado", formatDateTime(entry.accessedAt, timeZone)] satisfies [string, string]]
       : []),
+    ...(timeZone ? [["Fuso horário", timeZone] satisfies [string, string]] : []),
     ["Oculto", entry.isHidden ? "Sim" : "Não"],
     ["Acesso", isReadOnly ? "Somente leitura" : "Leitura e gravação"],
   ];

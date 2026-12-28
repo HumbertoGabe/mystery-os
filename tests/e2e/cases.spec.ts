@@ -1,0 +1,78 @@
+import { readFileSync } from "node:fs";
+import { expect, test, type Page } from "@playwright/test";
+
+const fixture = "fixtures/smoke-case/smoke-case.mystery";
+const appWindow = (page: Page, title: string) =>
+  page.getByRole("dialog", { name: title, exact: true });
+const item = (page: Page, name: string) => page.getByRole("option", { name, exact: true });
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+  await page
+    .getByRole("group", { name: "Ícones da área de trabalho" })
+    .getByRole("button", { name: "Central de casos" })
+    .dblclick();
+});
+
+test("imports, starts and explores the fixture", async ({ page }) => {
+  await page.getByLabel("Arquivo do caso").setInputFiles(fixture);
+  await expect(page.getByRole("heading", { name: "Caso de teste" })).toBeVisible();
+  await expect(page.getByText("Pessoa Um")).toBeHidden();
+
+  await page.getByRole("button", { name: "Iniciar caso" }).click();
+  // Next to the briefing, not pushed below the fold.
+  await expect(page.getByText("Pessoa Um")).toBeInViewport();
+  const clock = page.getByRole("navigation", { name: "Barra de tarefas" }).getByRole("time");
+  await expect(clock).toHaveText("09:3010/03/2026");
+
+  await page.getByRole("button", { name: "Notebook de teste (Notebook)" }).click();
+  const explorer = appWindow(page, "Notebook de teste");
+  await expect(explorer.getByText("Somente leitura")).toBeVisible();
+  await expect(explorer.getByRole("button", { name: "Nova pasta" })).toBeDisabled();
+  await expect(page.getByRole("option")).toHaveCount(1);
+  await explorer.getByRole("button", { name: "Mostrar itens ocultos" }).click();
+  // 03:15 UTC, shown in the device's own time zone (UTC-4).
+  await expect(item(page, ".oculto.txt")).toContainText("28/02/2026, 23:15");
+
+  await item(page, "Documentos").dblclick();
+  await item(page, "leia-me.txt").click({ button: "right" });
+  await expect(page.getByRole("menuitem", { name: "Renomear" })).toHaveCount(0);
+  await page.getByRole("menuitem", { name: "Copiar para a estação de trabalho" }).click();
+  await expect(page.getByRole("status")).toContainText("na pasta do caso");
+
+  await item(page, "leia-me.txt").dblclick();
+  const text = page.getByRole("textbox", { name: "Texto" });
+  await expect(text).toHaveValue("Arquivo de texto de teste.\n");
+  await expect(text).not.toBeEditable();
+});
+
+test("the case survives a reload and resetting clears it", async ({ page }) => {
+  await page.getByLabel("Arquivo do caso").setInputFiles(fixture);
+  await page.getByRole("button", { name: "Iniciar caso" }).click();
+  await expect(page.getByText("Aberto agora")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Aberto agora")).toBeVisible();
+
+  await page.getByRole("button", { name: "Reiniciar" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Reiniciar" }).click();
+  await expect(page.getByRole("button", { name: "Iniciar caso" })).toBeVisible();
+  await expect(page.getByText("Novo", { exact: true })).toBeVisible();
+});
+
+test("explains why a file cannot be imported", async ({ page }) => {
+  const input = page.getByLabel("Arquivo do caso");
+  const status = page.getByRole("status");
+  const bytes = readFileSync(fixture);
+  await input.setInputFiles({
+    name: "cortado.mystery",
+    mimeType: "application/octet-stream",
+    buffer: bytes.subarray(0, 900),
+  });
+  await expect(status).toContainText("Este arquivo não é um caso");
+  await expect(page.getByText("Nenhum caso instalado")).toBeVisible();
+
+  await input.setInputFiles(fixture);
+  await expect(page.getByRole("heading", { name: "Caso de teste" })).toBeVisible();
+  await input.setInputFiles(fixture);
+  await expect(status).toContainText("Caso já instalado");
+});
