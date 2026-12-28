@@ -152,27 +152,59 @@ describe("verifyCase", () => {
       "r-0001 can never fire",
     ],
     [
-      "a message to the inbox, which arrives in M6",
+      "a message to the investigator that no rule delivers",
       (copy) => {
-        copy.mail = [
+        required(copy.rules[0]).then.pop();
+      },
+      "m-0003 is never delivered",
+    ],
+    [
+      "a message whose file never arrives",
+      (copy) => {
+        copy.rules = [
           {
-            id: "m-0001",
-            deviceId: "dev-0001",
-            folder: "Entrada",
-            threadId: "m-0001",
-            from: "a@teste.example",
-            to: [],
-            cc: [],
-            subject: "",
-            body: "",
-            sentAt: "2026-03-02T12:00:00Z",
-            isRead: true,
-            attachmentIds: [],
+            id: "r-0001",
+            when: { type: "opened", targetId: "m-0102" },
+            then: [{ type: "deliverToInbox", messageId: "m-0003" }],
           },
         ];
-        required(copy.rules[0]).then.push({ type: "deliverToInbox", messageId: "m-0001" });
       },
-      "r-0001 uses the inbox, which does not exist yet",
+      "m-0003 has an attachment on a device that never arrives",
+    ],
+    [
+      "a message with a file of another device",
+      (copy) => {
+        required(copy.mail[1]).attachmentIds = ["f-0101"];
+      },
+      "m-0002 has an attachment on another device",
+    ],
+    [
+      "a folder as attachment",
+      (copy) => {
+        required(copy.mail[1]).attachmentIds = ["f-0001"];
+      },
+      "m-0002 has an attachment that is not a file",
+    ],
+    [
+      "a sender who is not in the conversation",
+      (copy) => {
+        required(copy.conversations[0]).participants = ["Pessoa Dois"];
+      },
+      "m-0101 has a sender outside the conversation",
+    ],
+    [
+      "a message to the investigator as evidence",
+      (copy) => {
+        required(copy.questions[0]).acceptedEvidence = ["m-0003"];
+      },
+      "q-0001 accepts a message to the investigator, which is not evidence",
+    ],
+    [
+      "a case where everything happens at the start",
+      (copy) => {
+        required(copy.rules[0]).when = { type: "flag", name: "x", value: false };
+      },
+      "too little happens: 0 reactions, needs 1",
     ],
     [
       "a case that is only reading",
@@ -217,6 +249,19 @@ describe("verifyCase", () => {
   ])("fails %s", async (_name, edit, failure) => {
     const { failures } = await verify(change(edit));
     expect(failures).toContain(failure);
+  });
+
+  it("finds clues in e-mails and conversations", async () => {
+    const { failures, variety } = await verify(
+      change(({ facts }) => {
+        required(facts[0]).sources = [
+          { item: "m-0002", needsFacts: [], proof: { check: "textContains", value: "7788" } },
+          { item: "m-0102", needsFacts: [], proof: { check: "textContains", value: "portão azul" } },
+        ];
+      }),
+    );
+    expect(failures).toEqual([]);
+    expect(variety).toBe(7);
   });
 
   it("fails a clue that was declared but never written into the file", async () => {

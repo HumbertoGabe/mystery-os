@@ -19,7 +19,7 @@ import type {
   VirtualFile,
 } from "../vfs/types.ts";
 import type { NewFileOrigin, Vfs } from "../vfs/vfs.ts";
-import { chainOf, custodyOf, deviceOf, openProgress, react, record, type TimeSource } from "./log.ts";
+import { chainOf, custodyOf, deviceOf, findRecord, openProgress, react, record, type TimeSource } from "./log.ts";
 import type { Custody, DerivedItem, EvidenceItem, Finding } from "./types.ts";
 
 export type InvestigationErrorCode =
@@ -43,6 +43,8 @@ export type Collected = {
 export interface Investigation {
   /** Accepts a device file, a copy, or an extracted or decrypted file. */
   collect(fileId: string): InvestigationResult<Collected>;
+  /** An e-mail or a chat message of a device. */
+  collectMessage(caseId: string, itemId: string): InvestigationResult<Collected>;
   /** Collects the item first if needed. */
   addFinding(fileId: string, finding: Finding): InvestigationResult<Collected>;
   removeFinding(evidenceId: string, index: number): Promise<void>;
@@ -57,6 +59,7 @@ export interface Investigation {
   analyzed(fileId: string, tool: ToolId): Promise<void>;
   /** The player looked at the content. */
   opened(fileId: string): Promise<void>;
+  openedMessages(caseId: string, itemIds: string[]): Promise<void>;
   /** Copies like the file system does, and records it when the source is a device. */
   copy(entryId: string, directoryId: string, name: string): InvestigationResult<VirtualEntry>;
   /** Into a new folder: beside the archive or, for a device, in the case folder. */
@@ -127,29 +130,24 @@ export function createInvestigation(
     return progress;
   }
 
-  async function collectInside(
-    { caseId, itemId, isModified }: Identity,
-    hash: string,
-  ): Promise<Collected> {
-    const progress = await needProgress(caseId);
-    const existing = await db.evidence
-      .where("[caseId+source.itemId]")
-      .equals([caseId, itemId])
-      .first();
-    if (existing) return { evidence: existing, isNew: false, isModified };
+  const evidenceOf = (caseId: string, itemId: string) =>
+    db.evidence.where("[caseId+source.itemId]").equals([caseId, itemId]).first();
 
-    const chain = await chainOf(db, caseId, itemId);
-    const device = await deviceOf(db, caseId, chain[0]?.itemId ?? "");
-    if (!device) throw new InvestigationFailure("NO_ORIGIN");
+  async function addEvidence(
+    progress: CaseProgress,
+    source: EvidenceItem["source"],
+    title: string,
+    sha256?: string,
+  ): Promise<EvidenceItem> {
     progress.lastEvidenceNumber += 1;
-    await record(db, progress, itemId, "collected");
+    await record(db, progress, source.itemId, "collected");
     const evidence: EvidenceItem = {
       id: crypto.randomUUID(),
-      caseId,
+      caseId: progress.caseId,
       number: progress.lastEvidenceNumber,
-      source: { kind: "file", itemId, deviceId: device.id },
-      sha256: hash,
-      title: chain.at(-1)?.name ?? "",
+      source,
+      ...(sha256 !== undefined && { sha256 }),
+      title,
       description: "",
       tags: [],
       findings: [],
@@ -157,9 +155,40 @@ export function createInvestigation(
       investigationMs: progress.investigationMs,
     };
     await db.evidence.add(evidence);
+    return evidence;
+  }
+
+  async function collectInside(
+    { caseId, itemId, isModified }: Identity,
+    hash: string,
+  ): Promise<Collected> {
+    const progress = await needProgress(caseId);
+    const existing = await evidenceOf(caseId, itemId);
+    if (existing) return { evidence: existing, isNew: false, isModified };
+
+    const chain = await chainOf(db, caseId, itemId);
+    const device = await deviceOf(db, caseId, chain[0]?.itemId ?? "");
+    if (!device) throw new InvestigationFailure("NO_ORIGIN");
+    const source = { kind: "file" as const, itemId, deviceId: device.id };
+    const evidence = await addEvidence(progress, source, chain.at(-1)?.name ?? "", hash);
     await record(db, progress, itemId, "hashed");
     await react(db, progress);
     return { evidence, isNew: true, isModified };
+  }
+
+  async function collectMessageInside(caseId: string, itemId: string): Promise<Collected> {
+    const progress = await needProgress(caseId);
+    const existing = await evidenceOf(caseId, itemId);
+    if (existing) return { evidence: existing, isNew: false, isModified: false };
+    const stored = await db.cases.get(caseId);
+    const found = stored && findRecord(stored, itemId);
+    if (!found || !progress.revealedDeviceIds.includes(found.deviceId)) {
+      throw new InvestigationFailure("NO_ORIGIN");
+    }
+    const { kind, deviceId, title } = found;
+    const evidence = await addEvidence(progress, { kind, itemId, deviceId }, title);
+    await react(db, progress);
+    return { evidence, isNew: true, isModified: false };
   }
 
   /** Changes evidence only while its case is still open. */
@@ -245,6 +274,9 @@ export function createInvestigation(
         return transact("rw", () => collectInside(identity, hash));
       }),
 
+    collectMessage: (caseId, itemId) =>
+      attempt(() => transact("rw", () => collectMessageInside(caseId, itemId))),
+
     addFinding: (fileId, finding) =>
       attempt(async () => {
         const { identity, hash } = await prepareCollect(fileId);
@@ -319,6 +351,16 @@ export function createInvestigation(
         const progress = await progressIfOpen(identity);
         if (!progress || progress.openedIds.includes(identity.itemId)) return;
         progress.openedIds.push(identity.itemId);
+        await react(db, progress);
+      }),
+
+    openedMessages: (caseId, itemIds) =>
+      transact("rw", async () => {
+        const progress = await openProgress(db, clock, caseId);
+        if (typeof progress === "string") return;
+        const news = itemIds.filter((id) => !progress.openedIds.includes(id));
+        if (news.length === 0) return;
+        progress.openedIds.push(...news);
         await react(db, progress);
       }),
 

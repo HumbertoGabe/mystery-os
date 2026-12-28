@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 import { describeAnswer, isAnswered } from "../../src/applications/report/answers.ts";
 import { createCases } from "../../src/case-engine/cases.ts";
+import { createCommunications } from "../../src/case-engine/communications.ts";
 import type { StoredAnswer, VisibleQuestion } from "../../src/case-engine/report-types.ts";
 import { createReports } from "../../src/case-engine/reports.ts";
 import type { Answer } from "../../src/services/crypto/canonical.ts";
@@ -23,7 +24,14 @@ const HELP = `Commands:
   extract <file>                extract a ZIP, whatever its name
   unlock <file> <password>      open a protected file
   passwords                     passwords that worked
+  mail                          list the e-mails, numbered
+  mail <number>                 read an e-mail
+  chats                         list the conversations, numbered
+  chats <number>                read a conversation, with its messages numbered
   collect <file>                save as evidence
+  collect mail <number>         save an e-mail as evidence
+  collect chat <number> <message>
+                                save a message of a conversation as evidence
   evidence                      list the evidence, with its origin
   questions                     questions of the report and current answers
   answer <question> <value>     option number (1 or 1,3), date (2026-01-31T14:05) or code
@@ -59,6 +67,7 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
   const cases = createCases(db);
   const investigation = createInvestigation(db, vfs, clock);
   const reports = createReports(db, clock);
+  const communications = createCommunications(db);
 
   const imported = await cases.importPackage(packed);
   if (!imported.ok) throw new Error(`${imported.error.code} ${imported.error.detail}`);
@@ -104,6 +113,20 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
     const details = await cases.get(caseId);
     return (details?.notices ?? []).slice(start).map(({ title, body }) => `[${title}] ${body}`);
   }
+
+  /** Numbered from 1, in the order of the mailboxes. */
+  async function mails() {
+    const mailboxes = (await communications.mail())?.mailboxes ?? [];
+    return mailboxes.flatMap(({ messages, ...mailbox }) =>
+      messages.map((message) => ({ mailbox, message })),
+    );
+  }
+
+  const chatAt = async (position: string | undefined) =>
+    (await communications.chats())?.chats[Number(position) - 1] ?? usage();
+
+  const pathsOf = async (files: VirtualFile[]) =>
+    (await Promise.all(files.map(pathOf))).map((path) => `   Anexo: ${path}`);
 
   async function draft() {
     const current = await reports.draft(caseId);
@@ -234,8 +257,67 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
     passwords: async () =>
       reply((await investigation.passwords(caseId)).join("\n") || "Nenhuma senha."),
 
-    collect: async ([path]) => {
-      const { evidence } = need(await investigation.collect((await findFile(path)).id));
+    mail: async ([position]) => {
+      const list = await mails();
+      if (position === undefined) {
+        const lines = list.map(
+          ({ mailbox, message }, index) =>
+            `${String(index + 1)}. [${mailbox.name}, ${message.folder}] ${message.from}: ${message.subject} (${formatDateTime(message.sentAt, mailbox.timeZone)})`,
+        );
+        return reply(lines.join("\n") || "Nenhum e-mail.");
+      }
+      const { mailbox, message } = list[Number(position) - 1] ?? usage();
+      await investigation.openedMessages(caseId, [message.id]);
+      return changed(
+        [
+          `Assunto: ${message.subject}`,
+          `De: ${message.from}`,
+          `Para: ${message.to.join(", ")}`,
+          ...(message.cc.length > 0 ? [`Cc: ${message.cc.join(", ")}`] : []),
+          formatDateTime(message.sentAt, mailbox.timeZone),
+          message.body,
+          ...(await pathsOf(message.attachments)),
+        ].join("\n"),
+      );
+    },
+
+    chats: async ([position]) => {
+      if (position === undefined) {
+        const list = (await communications.chats())?.chats ?? [];
+        return reply(
+          list
+            .map(({ title, deviceName }, index) => `${String(index + 1)}. ${title} (${deviceName})`)
+            .join("\n") || "Nenhuma conversa.",
+        );
+      }
+      const { participants, messages, timeZone } = await chatAt(position);
+      await investigation.openedMessages(
+        caseId,
+        messages.map(({ id }) => id),
+      );
+      const lines = [`Participantes: ${participants.join(", ")}`];
+      for (const [index, { sender, sentAt, text, attachments }] of messages.entries()) {
+        lines.push(
+          `${String(index + 1)}. ${formatDateTime(sentAt, timeZone)} ${sender}: ${text}`,
+          ...(await pathsOf(attachments)),
+        );
+      }
+      return changed(lines.join("\n"));
+    },
+
+    collect: async ([path, position, message]) => {
+      const collectOne = async () => {
+        if (path === "mail") {
+          const { id } = ((await mails())[Number(position) - 1] ?? usage()).message;
+          return investigation.collectMessage(caseId, id);
+        }
+        if (path === "chat") {
+          const { id } = (await chatAt(position)).messages[Number(message) - 1] ?? usage();
+          return investigation.collectMessage(caseId, id);
+        }
+        return investigation.collect((await findFile(path)).id);
+      };
+      const { evidence } = need(await collectOne());
       return changed(`Evidência ${String(evidence.number)}: ${evidence.title}`);
     },
 

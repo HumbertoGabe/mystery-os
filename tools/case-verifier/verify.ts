@@ -1,7 +1,7 @@
 import { gradeReport, MAX_EVIDENCE, type GivenAnswer } from "../../src/case-engine/report.ts";
 import { readPackage } from "../../src/case-engine/package.ts";
 import { fireRules, type RuleState } from "../../src/case-engine/rules.ts";
-import type { CasePackage, Condition } from "../../src/case-engine/schemas.ts";
+import { INBOX, type CasePackage, type Condition } from "../../src/case-engine/schemas.ts";
 import {
   canonicalAnswer,
   normalizePassword,
@@ -47,11 +47,13 @@ type DeclaredLock = {
   passwordFact: string;
 };
 
-/** A file the player can get, on a device or out of another file. */
+/** A file or message the player can get. Files may come out of other files. */
 type Item = {
   bytes: Uint8Array;
   name: string;
-  volumeId: string;
+  /** What must arrive first: a volume, a device or, for the inbox, the message itself. */
+  place: string;
+  kind: "file" | "mail" | "message";
   parentId?: string;
   /** Set when the item comes out of a protected file. */
   lock?: DeclaredLock;
@@ -94,12 +96,12 @@ async function collectItems(opened: CasePackage, locks: DeclaredLock[], failures
 
   const add = async (id: string, item: Item): Promise<void> => {
     items.set(id, item);
-    const { bytes, volumeId } = item;
+    const { bytes, place } = item;
     const archive = extractZip(bytes);
     if (archive.ok) {
       for (const { path, bytes: inner } of archive.value) {
         const childId = await derivedItemId(id, "extract", path);
-        await add(childId, { bytes: inner, name: path, volumeId, parentId: id });
+        await add(childId, { kind: "file", bytes: inner, name: path, place, parentId: id });
       }
     }
     const header = readLock(bytes)?.header;
@@ -114,8 +116,9 @@ async function collectItems(opened: CasePackage, locks: DeclaredLock[], failures
     const childId = await derivedItemId(id, "decrypt");
     await add(childId, {
       bytes: content.bytes,
+      kind: "file",
       name: content.name,
-      volumeId,
+      place,
       parentId: id,
       lock,
     });
@@ -124,7 +127,18 @@ async function collectItems(opened: CasePackage, locks: DeclaredLock[], failures
   for (const entry of opened.content.entries) {
     if (entry.kind !== "file") continue;
     const bytes = opened.blobs.get(entry.blobId) ?? new Uint8Array();
-    await add(entry.id, { bytes, name: entry.name, volumeId: entry.volumeId });
+    await add(entry.id, { kind: "file", bytes, name: entry.name, place: entry.volumeId });
+  }
+  const { mail, conversations } = opened.content;
+  const addText = (kind: Item["kind"], id: string, place: string, lines: string[]) => {
+    items.set(id, { kind, name: id, place, bytes: new TextEncoder().encode(lines.join("\n")) });
+  };
+  for (const { id, deviceId, from, to, cc, subject, body } of mail) {
+    const place = deviceId === INBOX ? id : deviceId;
+    addText("mail", id, place, [from, ...to, ...cc, subject, body]);
+  }
+  for (const { deviceId, messages } of conversations) {
+    for (const { id, sender, text } of messages) addText("message", id, deviceId, [sender, text]);
   }
   return { items, openedLocks };
 }
@@ -153,6 +167,7 @@ function reach(
   const reachedFacts = new Set<string>();
   const revealedQuestions = new Set<string>();
   const received = new Set(devices.filter(({ isInitial }) => isInitial).map(({ id }) => id));
+  const delivered = new Set<string>();
   const state: RuleState = { firedRuleIds: [], flags: {} };
   const has = (id: string) => reachedItems.has(id);
   const deeds = {
@@ -166,13 +181,15 @@ function reach(
   let before = -1;
   while (before !== progress()) {
     before = progress();
-    const volumes = new Set(
-      devices.filter(({ id }) => received.has(id)).flatMap(({ volumeIds }) => volumeIds),
-    );
-    for (const [id, { volumeId, parentId, lock }] of items) {
+    const places = new Set([
+      ...received,
+      ...delivered,
+      ...devices.filter(({ id }) => received.has(id)).flatMap(({ volumeIds }) => volumeIds),
+    ]);
+    for (const [id, { place, parentId, lock }] of items) {
       const hasParent = parentId === undefined || reachedItems.has(parentId);
       const hasPassword = !lock || reachedFacts.has(lock.passwordFact);
-      if (volumes.has(volumeId) && hasParent && hasPassword) reachedItems.add(id);
+      if (places.has(place) && hasParent && hasPassword) reachedItems.add(id);
     }
     for (const { id, sources } of facts) {
       const isReached = sources.some(
@@ -183,6 +200,7 @@ function reach(
     }
     for (const action of fireRules(rules, state, deeds)) {
       if (action.type === "addDevice") received.add(action.deviceId);
+      if (action.type === "deliverToInbox") delivered.add(action.messageId);
       if (action.type === "revealQuestion") revealedQuestions.add(action.questionId);
     }
   }
@@ -194,12 +212,16 @@ function waysToFind(item: Item, proof: Proof, isOnInitialDevice: boolean): strin
   const ways: string[] = [];
   if (item.lock) ways.push("password");
   else if (item.parentId !== undefined) ways.push("archive");
-  if (!isOnInitialDevice) ways.push("later device");
+  if (item.kind !== "file") ways.push(item.kind);
+  if (!isOnInitialDevice) ways.push("later arrival");
   if (proof.check === "visual") ways.push("image");
   else if (proof.check !== "textContains") ways.push(proof.check);
   else if (/\.[ct]sv$/i.test(item.name)) ways.push("table");
   return ways.length > 0 ? ways : ["reading"];
 }
+
+/** These ways only ask the player to read. */
+const READING = new Set(["reading", "mail", "message"]);
 
 function targetsOf(condition: Condition): { itemIds: string[]; lockIds: string[] } {
   if ("of" in condition) {
@@ -286,23 +308,25 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
 
   // 2. Clues, against the bytes of the package.
   const { items, openedLocks } = await collectItems(opened, locks, failures);
-  const initialVolumes = new Set(
-    content.devices.filter(({ isInitial }) => isInitial).flatMap(({ volumeIds }) => volumeIds),
+  const initialPlaces = new Set(
+    content.devices
+      .filter(({ isInitial }) => isInitial)
+      .flatMap(({ id, volumeIds }) => [id, ...volumeIds]),
   );
   const ways = new Set<string>();
   let factsOnlyRead = 0;
   const facts: { id: string; sources: ResolvedSource[] }[] = [];
   for (const { id, sources, requiredFor } of source.facts) {
     const resolved: ResolvedSource[] = [];
-    const waysHere = new Set<string>();
+    let isOnlyRead = false;
     for (const [index, { item, needsFacts, proof }] of sources.entries()) {
       const itemId = await resolveItem(item);
       const found = items.get(itemId);
       const bytes = found?.bytes;
       if (found) {
-        for (const way of waysToFind(found, proof, initialVolumes.has(found.volumeId))) {
-          waysHere.add(way);
-        }
+        const waysHere = waysToFind(found, proof, initialPlaces.has(found.place));
+        for (const way of waysHere) ways.add(way);
+        if (waysHere.every((way) => READING.has(way))) isOnlyRead = true;
       }
       let isShown = bytes !== undefined;
       if (!bytes) failures.push(`${id} has a source that does not exist`);
@@ -319,8 +343,7 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
       }
       resolved.push({ itemId, needsFacts, isShown });
     }
-    for (const way of waysHere) ways.add(way);
-    if (waysHere.has("reading")) factsOnlyRead += 1;
+    if (isOnlyRead) factsOnlyRead += 1;
     if (new Set(resolved.map(({ itemId }) => itemId)).size < 2) {
       warnings.push(`${id} has only one source`);
     }
@@ -345,7 +368,7 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
 
   // What keeps the player going: things happen, and not always by reading.
   const lockIds = new Set(locks.map(({ id }) => id));
-  for (const { id, when, then } of content.rules) {
+  for (const { id, when } of content.rules) {
     const targets = targetsOf(when);
     const isKnown =
       targets.itemIds.every((itemId) => items.has(itemId)) &&
@@ -353,12 +376,15 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
     if (!isKnown) failures.push(`${id} waits for something that does not exist`);
     else if (firedRuleIds.includes(id)) result.reactions.passed += 1;
     else failures.push(`${id} can never fire`);
-    if (then.some(({ type }) => type === "deliverToInbox")) {
-      failures.push(`${id} uses the inbox, which does not exist yet`);
-    }
   }
+  // What waits for the player at the start is not an answer to anything they did.
+  const atStart: RuleState = { firedRuleIds: [], flags: {} };
+  const no = () => false;
+  fireRules(content.rules, atStart, { opened: no, analyzed: no, unlocked: no, evidenceSaved: no });
   const visibleReactions = content.rules.filter(
-    ({ id, then }) => firedRuleIds.includes(id) && then.some(({ type }) => type !== "setFlag"),
+    ({ id, then }) =>
+      firedRuleIds.includes(id) &&
+      !atStart.firedRuleIds.includes(id) && then.some(({ type }) => type !== "setFlag"),
   ).length;
   const neededReactions = Math.max(1, Math.floor(manifest.estimatedMinutes / MINUTES_PER_REACTION));
   if (visibleReactions < neededReactions) {
@@ -366,6 +392,30 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
       `too little happens: ${String(visibleReactions)} reactions, needs ${String(neededReactions)}`,
     );
   }
+  // Messages and the files attached to them.
+  const placeOf = new Map(content.entries.map(({ id, volumeId }) => [id, volumeId]));
+  const checkAttachments = (id: string, deviceId: string, attachmentIds: string[]) => {
+    const own = content.devices.find((device) => device.id === deviceId)?.volumeIds;
+    for (const attachmentId of attachmentIds) {
+      if (!items.has(attachmentId)) failures.push(`${id} has an attachment that is not a file`);
+      else if (own && !own.includes(placeOf.get(attachmentId) ?? "")) {
+        failures.push(`${id} has an attachment on another device`);
+      } else if (!own && !reachedItems.has(attachmentId)) {
+        failures.push(`${id} has an attachment on a device that never arrives`);
+      }
+    }
+  };
+  for (const { id, deviceId, attachmentIds } of content.mail) {
+    if (deviceId === INBOX && !reachedItems.has(id)) failures.push(`${id} is never delivered`);
+    checkAttachments(id, deviceId, attachmentIds);
+  }
+  for (const { deviceId, participants, messages } of content.conversations) {
+    for (const { id, sender, attachmentIds } of messages) {
+      if (!participants.includes(sender)) failures.push(`${id} has a sender outside the conversation`);
+      checkAttachments(id, deviceId, attachmentIds);
+    }
+  }
+
   result.variety = ways.size;
   if (ways.size < LEAST_VARIETY) {
     failures.push(`too little variety: ${String(ways.size)} ways, needs ${String(LEAST_VARIETY)}`);
@@ -414,6 +464,10 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
     const acceptedIds = await Promise.all(question.acceptedEvidence.map(resolveItem));
     if (acceptedIds.some((id) => !items.has(id))) {
       problems.add("accepts evidence that does not exist");
+    }
+    const inbox = content.mail.filter(({ deviceId }) => deviceId === INBOX).map(({ id }) => id);
+    if (acceptedIds.some((id) => inbox.includes(id))) {
+      problems.add("accepts a message to the investigator, which is not evidence");
     }
     evidenceFor.set(
       question.id,

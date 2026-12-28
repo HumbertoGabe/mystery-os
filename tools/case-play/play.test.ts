@@ -31,6 +31,13 @@ describe("looking around", () => {
     [["search", "TABELA"], `${laptop}/tabela.csv`],
     [["meta", `${laptop}/foto.jpg`], "DateTimeOriginal: 2026:02:27 22:41:09"],
     [["questions"], "2. Qual é o código do arquivo protegido?"],
+    [["mail"], "2. [Notebook de teste, Enviados] Pessoa Dois <dois@teste.example>: Re: Planilha"],
+    [["mail", "1"], `Anexo: ${laptop}/tabela.csv`],
+    [["chats"], "1. Pessoa Um (Notebook de teste)"],
+    [["chats", "1"], "2. 28/02/2026, 08:15 Pessoa Dois: Encontro às 15h no portão azul."],
+    [["collect", "mail", "2"], "Re: Planilha de teste"],
+    [["collect", "chat", "1", "2"], "Pessoa Dois: Encontro"],
+    [["mail", "9"], "Commands:"],
     [["cat", "/Notebook de teste/nada"], "Item não encontrado"],
     [["extract", `${laptop}/leia-me.txt`], "Não há nada para extrair"],
     [["dance"], "Commands:"],
@@ -82,6 +89,7 @@ describe("solving", () => {
     const output = await play(player, ...solution.slice(0, 2));
     expect(output).toContain("[Novo dispositivo] Pen drive de teste");
     expect(await play(player, ["ls"])).toContain("Pen drive");
+    expect(await play(player, ["mail", "1"])).toContain("Anexo: /Pen drive de teste/etiqueta.txt");
     expect(await play(player, ["questions"])).toContain("4. O que está escrito");
   });
 

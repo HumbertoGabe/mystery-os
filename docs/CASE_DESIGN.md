@@ -26,6 +26,8 @@ number instead of a person, find another case.
 - Never ask for the same kind of action twice in a row.
 - Mix what the game offers: photos and drawings to look at closely, tables to cross-check, metadata that
   contradicts a story, disguised archives, protected files, hidden files, a device that arrives later.
+- Let people speak. A conversation with pictures, gaps and a sudden change of tone tells more than a
+  report about the same people, and an e-mail in the trash asks why it was thrown away.
 - Give documents different voices and shapes: a receipt, a torn note, a chat export, a floor plan, a
   list of calls. Avoid several reports in the same tone.
 - Let the player combine two sources to find something out. Do not write the conclusion in a file.
@@ -81,7 +83,9 @@ rules: [
 
 Conditions: `opened`, `analyzed` (only the `metadata` tool today), `unlocked`, `evidenceSaved`, `flag`,
 `all` and `any`. A device given by a rule has `isInitial: false`, and a question has
-`startsHidden: true`. New devices and questions announce themselves. `deliverToInbox` arrives in M6.
+`startsHidden: true`. New devices and questions announce themselves. `deliverToInbox` brings an e-mail to
+the investigator: a client who insists, a colleague with a result, a threat. See "E-mail and conversations"
+in `TECHNICAL.md`.
 
 An item inside a ZIP or a protected file is named by its derived ID. Get it with `resolveItem` of
 `tools/case-builder/seal.ts`.

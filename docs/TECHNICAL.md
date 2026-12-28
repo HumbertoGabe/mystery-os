@@ -3,7 +3,7 @@
 Describes what exists today. The full design is in
 [`Mystery_OS_Blueprint_v2.1.md`](Mystery_OS_Blueprint_v2.1.md).
 
-**Updated at:** M5, platform part
+**Updated at:** M6
 
 ## Layout
 
@@ -155,9 +155,22 @@ imported by address, such as `file:///C:/.../misterio/tools/case-builder/exif.ts
 **What the verifier checks today:** IDs, clues against the packaged bytes, reachable facts, locks,
 questions, endings in every combination and version, passwords or answers in the manifest, rules, and
 the variety and reactions that `docs/CASE_DESIGN.md` asks for. It plays the rules with the game's own
-`fireRules`, so devices and questions that arrive later are covered. Hints are not checked yet, and
-`deliverToInbox` fails until M6. Clues that need the tools of M7 (signatures and decoders) cannot be
-declared yet.
+`fireRules`, so devices, questions and messages that arrive later are covered. Hints are not checked yet.
+Clues that need the tools of M7 (signatures and decoders) cannot be declared yet.
+
+**E-mail and conversations.** They are records of a device, not files. The rules that the schema does not
+show:
+
+- Attachments are files of the same device.
+- In a conversation, the first participant is the owner of the device, shown on the right.
+- `isRead` is what the owner of the mailbox had read, so it may be a clue.
+- A message to the investigator has `deviceId: "inbox"` and reaches the player only through a
+  `deliverToInbox` rule. It is never evidence. A file attached to it must be on a device that the player
+  has received: put `addDevice` in the same rule, before it.
+- A rule with a flag that is never set, such as `{ type: "flag", name: "start", value: false }`, fires when
+  the case starts. The verifier does not count it as a reaction.
+- Opening a conversation counts as `opened` for all its messages, and opening an e-mail thread for the
+  messages of that folder.
 
 **Read `docs/CASE_DESIGN.md` first.** Rules came earlier than the blueprint planned (M8), because the
 player found the first case boring.
@@ -173,6 +186,12 @@ seed, so the same source gives the same file on the same computer.
 `react` in `src/services/evidence/log.ts` runs after each player action, in the same transaction, and
 applies what `fireRules` returns. What the case says is kept in `progress.notices`: Central de casos
 lists it, and `CaseNotices` shows only what arrives while the game is open. A closed case does not react.
+
+## Communications
+
+`createCommunications` in `src/case-engine/communications.ts` reads the open case and leaves out devices
+that did not arrive. A thread shows only one folder and names the others, so that a message in the trash is
+found but not handed over. Attachments open through `openEntry`, like any file.
 
 ## Decisions
 

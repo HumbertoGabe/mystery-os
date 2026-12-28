@@ -166,6 +166,8 @@ describe("updating", () => {
         manifest: { ...source.manifest, version: "10.0.0" },
         questions: [],
         rules: [],
+        mail: [],
+        conversations: [],
         endings: [],
         devices: [
           { ...laptop, volumes: laptop.volumes.map((volume) => ({ ...volume, children: [] })) },
@@ -244,6 +246,7 @@ describe("database upgrade", () => {
       openedIds: [],
       unlockedIds: [],
       notices: [],
+      inboxIds: [],
     });
     await upgraded.delete();
   });

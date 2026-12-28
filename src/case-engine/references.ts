@@ -1,6 +1,6 @@
 import { normalizeName } from "../services/vfs/names.ts";
 import { DERIVED_ID } from "./ids.ts";
-import type { CaseContent, Condition } from "./schemas.ts";
+import { INBOX, type CaseContent, type Condition } from "./schemas.ts";
 
 /**
  * Problems a schema cannot see: repeated IDs, broken references and impossible trees.
@@ -36,6 +36,10 @@ export function findBrokenReferences(
   const questionIds = new Set(report.questions.map(({ id }) => id));
   const factIds = new Set(hints.map(({ factId }) => factId));
   const mailIds = new Set(mail.map(({ id }) => id));
+  const inboxIds = new Set(
+    mail.filter(({ deviceId }) => deviceId === INBOX).map(({ id }) => id),
+  );
+  if (deviceIds.has(INBOX)) problems.push(`${INBOX} is a reserved id`);
   const targetIds = new Set([...entryById.keys(), ...mailIds, ...messages.map(({ id }) => id)]);
 
   const need = (known: { has(id: string): boolean }, id: string, from: string) => {
@@ -91,7 +95,7 @@ export function findBrokenReferences(
   }
 
   for (const message of mail) {
-    need(deviceIds, message.deviceId, message.id);
+    if (message.deviceId !== INBOX) need(deviceIds, message.deviceId, message.id);
     for (const id of message.attachmentIds) need(entryById, id, message.id);
   }
   for (const conversation of conversations) {
@@ -112,7 +116,7 @@ export function findBrokenReferences(
     for (const action of rule.then) {
       if (action.type === "addDevice") need(deviceIds, action.deviceId, rule.id);
       if (action.type === "revealQuestion") need(questionIds, action.questionId, rule.id);
-      if (action.type === "deliverToInbox") need(mailIds, action.messageId, rule.id);
+      if (action.type === "deliverToInbox") need(inboxIds, action.messageId, rule.id);
     }
   }
   for (const hint of hints) {

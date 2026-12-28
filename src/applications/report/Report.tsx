@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { cases, investigation, reports } from "../../case-engine/workspace.ts";
-import { applicationIds, type ApplicationProps } from "../../desktop/application.ts";
+import type { ApplicationProps } from "../../desktop/application.ts";
 import { useDesktop } from "../../desktop/store.ts";
 import { useLive } from "../../desktop/use-live.ts";
-import { Button, Message } from "../../shared/components/controls.tsx";
+import { Button } from "../../shared/components/controls.tsx";
 import { formatDateTime } from "../../shared/text.ts";
+import { NoCase } from "../NoCase.tsx";
 import { ReportDocument } from "./ReportDocument.tsx";
 import { ReportForm } from "./ReportForm.tsx";
 
@@ -22,7 +23,7 @@ async function load() {
 
 export function Report({ windowId }: ApplicationProps) {
   const chosenId = useDesktop((state) => state.windows[windowId]?.params?.reportId);
-  const { setDetails, open } = useDesktop.getState();
+  const { setDetails } = useDesktop.getState();
   const [printCount, setPrintCount] = useState(0);
   const data = useLive("report", load);
   if (!data) return null;
@@ -36,19 +37,7 @@ export function Report({ windowId }: ApplicationProps) {
     (current ? undefined : (closed.find(({ caseId }) => caseId === closedCaseId) ?? closed[0]));
 
   if (!current && !chosen) {
-    return (
-      <Message>
-        <p>Abra um caso para responder aos quesitos.</p>
-        <Button
-          tone="primary"
-          onClick={() => {
-            open(applicationIds.cases);
-          }}
-        >
-          Abrir Central de casos
-        </Button>
-      </Message>
-    );
+    return <NoCase>Abra um caso para responder aos quesitos.</NoCase>;
   }
   const tabStyle =
     "w-full rounded px-3 py-2 text-left text-sm hover:bg-elevated aria-[current=true]:bg-elevated";

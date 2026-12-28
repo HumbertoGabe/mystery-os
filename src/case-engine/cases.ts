@@ -1,3 +1,4 @@
+import { react } from "../services/evidence/log.ts";
 import { freeName, normalizeName } from "../services/vfs/names.ts";
 import {
   blobIdsOf,
@@ -317,12 +318,15 @@ export function createCases(db: MysteryDatabase): Cases {
         if (!stored) return;
         if (!(await db.progress.get(caseId))) {
           const initial = stored.content.devices.filter(({ isInitial }) => isInitial);
-          await db.progress.add({
+          const progress: CaseProgress = {
             caseId,
             status: "active",
             revealedDeviceIds: initial.map(({ id }) => id),
             ...structuredClone(newProgress),
-          });
+          };
+          await db.progress.add(progress);
+          // A case may have something to say from the start.
+          await react(db, progress);
           const siblings = await childrenOf(db, WORKSTATION.casesId);
           const createdAt = new Date().toISOString();
           await db.entries.add({

@@ -1,6 +1,6 @@
 # Troubleshooting
 
-**Updated at:** M5, platform part
+**Updated at:** M6
 
 ## "A porta 4190 já está em uso" (or 5190)
 
@@ -92,6 +92,8 @@ Each `failure:` line names the ID and the problem.
 | `cannot be reached` | Facts that depend on each other, or a device the player never receives |
 | `too little happens`, `too little variety`, `plain reading` | The case would be boring. See `CASE_DESIGN.md` |
 | `can never fire`, `can never be revealed` | The rule waits for something out of reach, or that only it gives |
+| `is never delivered` | No rule has `deliverToInbox` for the message |
+| `has an attachment on a device that never arrives` | The rule that delivers the message lacks `addDevice` |
 | `cannot be proven` | Fewer reachable accepted items than `minimumEvidence` |
 | `does not open` | An earlier ending already accepts the same answers |
 | `never shows its proven version` | `whenProven` on a wrong answer |

@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { cases, investigation } from "../../case-engine/workspace.ts";
-import { applicationIds, type ApplicationProps } from "../../desktop/application.ts";
+import type { ApplicationProps } from "../../desktop/application.ts";
 import { useDesktop } from "../../desktop/store.ts";
 import { useLive } from "../../desktop/use-live.ts";
 import type { EvidenceItem } from "../../services/evidence/types.ts";
 import { ConfirmDialog } from "../../shared/components/ConfirmDialog.tsx";
 import { Button, IconButton, inputStyle, Message } from "../../shared/components/controls.tsx";
 import { CloseIcon } from "../../shared/components/icons.tsx";
+import { NoCase } from "../NoCase.tsx";
 import { CustodyLog, toolLabels } from "./CustodyLog.tsx";
 
 const parseTags = (text: string) => [
@@ -112,25 +113,13 @@ async function load() {
 
 export function Evidence({ windowId }: ApplicationProps) {
   const chosenId = useDesktop((state) => state.windows[windowId]?.params?.evidenceId);
-  const { setDetails, open } = useDesktop.getState();
+  const { setDetails } = useDesktop.getState();
   const [removing, setRemoving] = useState<EvidenceItem | null>(null);
   const data = useLive("evidence", load);
 
   if (data === undefined) return null;
   if (data === null) {
-    return (
-      <Message>
-        <p>Abra um caso para reunir evidências.</p>
-        <Button
-          tone="primary"
-          onClick={() => {
-            open(applicationIds.cases);
-          }}
-        >
-          Abrir Central de casos
-        </Button>
-      </Message>
-    );
+    return <NoCase>Abra um caso para reunir evidências.</NoCase>;
   }
   const { active, items } = data;
   const selected = items.find(({ id }) => id === chosenId) ?? items[0];
@@ -138,8 +127,8 @@ export function Evidence({ windowId }: ApplicationProps) {
     return (
       <Message>
         <p className="max-w-sm">
-          Nenhuma evidência ainda. Clique com o botão direito em um arquivo do dispositivo e escolha
-          “Salvar como evidência”.
+          Nenhuma evidência ainda. Escolha “Salvar como evidência” no botão direito de um arquivo do
+          dispositivo ou ao lado de uma mensagem.
         </p>
       </Message>
     );

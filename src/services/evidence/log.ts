@@ -1,10 +1,27 @@
 import { splitStoredId, storedId } from "../../case-engine/ids.ts";
 import { fireRules } from "../../case-engine/rules.ts";
-import type { Action, ToolId } from "../../case-engine/schemas.ts";
-import type { CaseProgress, MysteryDatabase, Notice } from "../../storage/database.ts";
+import { INBOX, type Action, type ToolId } from "../../case-engine/schemas.ts";
+import type { CaseProgress, MysteryDatabase, Notice, StoredCase } from "../../storage/database.ts";
 import type { Custody, CustodyAction, ChainLink, CustodyLine, EvidenceItem } from "./types.ts";
 
 // Building blocks that must run inside a transaction started by the caller.
+
+/** A message, which is evidence without being a file. Null for messages to the investigator. */
+export function findRecord({ content }: StoredCase, itemId: string) {
+  const mail = content.mail.find(({ id }) => id === itemId);
+  if (mail) {
+    if (mail.deviceId === INBOX) return null;
+    return { kind: "mail" as const, deviceId: mail.deviceId, title: mail.subject || "(sem assunto)" };
+  }
+  for (const { deviceId, messages } of content.conversations) {
+    const message = messages.find(({ id }) => id === itemId);
+    if (!message) continue;
+    const { sender, text } = message;
+    const start = text.length > 60 ? `${text.slice(0, 60).trimEnd()}…` : text;
+    return { kind: "message" as const, deviceId, title: `${sender}: ${start || "anexo"}` };
+  }
+  return null;
+}
 
 export type TimeSource = { take(): number };
 
@@ -54,7 +71,7 @@ export async function react(db: MysteryDatabase, progress: CaseProgress): Promis
   const { caseId } = progress;
   const stored = await db.cases.get(caseId);
   if (!stored) return;
-  const { rules, devices, report } = stored.content;
+  const { rules, devices, report, mail } = stored.content;
   const log = await db.actions.where("caseId").equals(caseId).toArray();
   const actions = fireRules(rules, progress, {
     opened: (id) => progress.openedIds.includes(id),
@@ -82,6 +99,12 @@ export async function react(db: MysteryDatabase, progress: CaseProgress): Promis
       progress.revealedQuestionIds.push(question.id);
       return { title: "Novo quesito no laudo", body: question.text };
     }
+    if (action.type === "deliverToInbox") {
+      const message = mail.find(({ id }) => id === action.messageId);
+      if (!message || progress.inboxIds.includes(message.id)) return undefined;
+      progress.inboxIds.push(message.id);
+      return { title: "Novo e-mail para você", body: `${message.from}: ${message.subject}` };
+    }
     return undefined;
   };
   for (const action of actions) {
@@ -106,7 +129,9 @@ export async function chainOf(
     current = derived.parentItemId;
   }
   const original = await db.entries.get(storedId(caseId, current));
-  chain.unshift({ itemId: current, name: original?.name ?? "" });
+  const stored = original ? undefined : await db.cases.get(caseId);
+  const name = original?.name ?? (stored && findRecord(stored, current)?.title) ?? "";
+  chain.unshift({ itemId: current, name });
   return chain;
 }
 

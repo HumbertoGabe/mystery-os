@@ -334,6 +334,10 @@ describe("reactions", () => {
       { title: "Aviso de teste", body: "O arquivo protegido foi aberto." },
       { title: "Novo dispositivo", body: "Pen drive de teste" },
       { title: "Novo quesito no laudo", body: "O que está escrito na etiqueta do pen drive?" },
+      {
+        title: "Novo e-mail para você",
+        body: "Cliente de teste <cliente@teste.example>: Pen drive encontrado",
+      },
     ];
     expect(await cases.active()).toMatchObject({ notices });
     ok(await investigation.unlock(await inFolder("imagem/interno/segredo.cofre"), "aguia 7"));

@@ -26,14 +26,21 @@ async function settle<T>(result: InvestigationResult<T>): Promise<T | null> {
 const nameOf = ({ evidence }: Collected) => `Evidência ${String(evidence.number)}`;
 const warning = "A cópia foi alterada, então o original foi salvo.";
 
-export async function saveEvidence(fileId: string): Promise<void> {
-  const collected = await settle(investigation.collect(fileId));
+function announce(collected: Collected | null): void {
   if (!collected) return;
   const { evidence, isNew, isModified } = collected;
   notify(
     isNew ? `${nameOf(collected)} salva` : `Já é a ${nameOf(collected).toLowerCase()}`,
     isModified ? warning : evidence.title,
   );
+}
+
+export async function saveEvidence(fileId: string): Promise<void> {
+  announce(await settle(investigation.collect(fileId)));
+}
+
+export async function saveMessage(caseId: string, itemId: string): Promise<void> {
+  announce(await settle(investigation.collectMessage(caseId, itemId)));
 }
 
 export async function saveFinding(fileId: string, finding: Finding): Promise<void> {

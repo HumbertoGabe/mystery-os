@@ -63,6 +63,9 @@ export const devicesSchema = z.strictObject({
   entries: z.array(entryRecordSchema).max(2000),
 });
 
+/** Used as `deviceId` by messages to the investigator, which a rule delivers. */
+export const INBOX = "inbox";
+
 export const mailMessageSchema = z.strictObject({
   id,
   deviceId: id,

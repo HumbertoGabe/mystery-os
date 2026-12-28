@@ -1,11 +1,13 @@
 import { applicationIds, type Application } from "../desktop/application.ts";
 import {
   CaseIcon,
+  ChatIcon,
   EvidenceIcon,
   FolderSearchIcon,
   ImageIcon,
   InfoIcon,
   LockIcon,
+  MailIcon,
   MetadataIcon,
   NoteIcon,
   ReportIcon,
@@ -13,6 +15,8 @@ import {
 import { CaseCenter } from "./cases/CaseCenter.tsx";
 import { Evidence } from "./evidence/Evidence.tsx";
 import { Explorer } from "./explorer/Explorer.tsx";
+import { MailApp } from "./mail/MailApp.tsx";
+import { MessagesApp } from "./messages/MessagesApp.tsx";
 import { Metadata } from "./metadata/Metadata.tsx";
 import { Notepad } from "./notepad/Notepad.tsx";
 import { Properties } from "./properties/Properties.tsx";
@@ -39,6 +43,26 @@ export const applications: Application[] = [
     defaultSize: { width: 860, height: 520 },
     minSize: { width: 560, height: 300 },
     allowsMultiple: true,
+    isListed: true,
+  },
+  {
+    id: "mail",
+    title: "E-mail",
+    icon: MailIcon,
+    component: MailApp,
+    defaultSize: { width: 960, height: 560 },
+    minSize: { width: 720, height: 320 },
+    allowsMultiple: false,
+    isListed: true,
+  },
+  {
+    id: "messages",
+    title: "Mensagens",
+    icon: ChatIcon,
+    component: MessagesApp,
+    defaultSize: { width: 780, height: 560 },
+    minSize: { width: 560, height: 320 },
+    allowsMultiple: false,
     isListed: true,
   },
   {

@@ -109,3 +109,5 @@ export const ReportIcon = icon(
     <path d="M9 8h6M9 11.5h6M9 16.5c1.5-2 2.5 1.5 6-.5" />
   </>,
 );
+export const MailIcon = icon(<path d="M3.5 6h17v12.5h-17zM3.5 7l8.5 6.5L20.5 7" />);
+export const ChatIcon = icon(<path d="M4 5h16v11h-8.5L7 20v-4H4zM8 9h8M8 12h5" />);

@@ -45,6 +45,8 @@ export type CaseProgress = {
   unlockedIds: string[];
   /** What the case told the player, oldest first. */
   notices: Notice[];
+  /** Messages delivered to the investigator, oldest first. */
+  inboxIds: string[];
 };
 
 export type Notice = { title: string; body: string };
@@ -64,7 +66,13 @@ const reactionsOfVersion4 = {
   notices: [],
 } satisfies Partial<CaseProgress>;
 
-export const newProgress = { ...countersOfVersion3, ...reactionsOfVersion4 };
+const inboxOfVersion5 = { inboxIds: [] } satisfies Partial<CaseProgress>;
+
+export const newProgress = {
+  ...countersOfVersion3,
+  ...reactionsOfVersion4,
+  ...inboxOfVersion5,
+};
 
 export type Setting = { key: "activeCaseId"; value: string };
 
@@ -162,6 +170,11 @@ export function openDatabase(name = "mystery-os"): MysteryDatabase {
     .stores({})
     .upgrade(async (transaction) => {
       await transaction.table("progress").toCollection().modify(reactionsOfVersion4);
+    });
+  db.version(5)
+    .stores({})
+    .upgrade(async (transaction) => {
+      await transaction.table("progress").toCollection().modify(inboxOfVersion5);
     });
   db.on("populate", () => {
     createWorkstation(db);
