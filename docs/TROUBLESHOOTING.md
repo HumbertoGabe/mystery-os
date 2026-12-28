@@ -1,6 +1,6 @@
 # Troubleshooting
 
-**Updated at:** M1
+**Updated at:** M2
 
 ## "A porta 4190 já está em uso" (or 5190)
 
@@ -40,6 +40,13 @@ location.reload();
 
 The browser refused to write, usually because its storage is full or blocked for this address. Copy
 any unsaved text elsewhere before reloading.
+
+## "Não foi possível acessar os arquivos"
+
+The database could not be read. Reload the page. If it persists, open the browser console (F12): the
+line that starts with `storage` names the error.
+
+- `PrematureCommitError`: a programming error. A function given to Dexie is not declared `async`.
 
 ## Missing packages or strange errors after an interrupted install
 

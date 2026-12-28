@@ -12,7 +12,8 @@ const SAVE_DELAY_MS = 200;
 type DesktopState = DesktopSession & { applications: Application[]; area: manager.Size };
 
 type DesktopActions = {
-  open: (appId: string) => void;
+  open: (appId: string, details?: manager.WindowDetails) => void;
+  setDetails: (id: string, details: manager.WindowDetails) => void;
   focus: (id: string) => void;
   unfocus: () => void;
   minimize: (id: string) => void;
@@ -22,7 +23,12 @@ type DesktopActions = {
   move: (id: string, position: manager.Point) => void;
   setBounds: (id: string, bounds: manager.Bounds) => void;
   setDraft: (id: string, text: string) => void;
+  clearDraft: (id: string) => void;
 };
+
+function withoutKey(record: Record<string, string>, key: string): Record<string, string> {
+  return Object.fromEntries(Object.entries(record).filter(([other]) => other !== key));
+}
 
 function measureArea(): manager.Size {
   return { width: window.innerWidth, height: Math.max(0, window.innerHeight - TASKBAR_HEIGHT) };
@@ -32,14 +38,17 @@ export const useDesktop = create<DesktopState & DesktopActions>()((set) => ({
   ...manager.emptyWindowManager,
   drafts: {},
   applications: [],
-  area: measureArea(),
+  area: { width: 0, height: 0 },
 
-  open: (appId) => {
+  open: (appId, details) => {
     set((state) => {
       const application = state.applications.find((candidate) => candidate.id === appId);
       if (!application) return state;
-      return manager.openWindow(state, application, state.area, crypto.randomUUID());
+      return manager.openWindow(state, application, state.area, crypto.randomUUID(), details);
     });
+  },
+  setDetails: (id, details) => {
+    set((state) => manager.setWindowDetails(state, id, details));
   },
   focus: (id) => {
     set((state) => manager.focusWindow(state, id));
@@ -59,7 +68,7 @@ export const useDesktop = create<DesktopState & DesktopActions>()((set) => ({
   close: (id) => {
     set((state) => ({
       ...manager.closeWindow(state, id),
-      drafts: Object.fromEntries(Object.entries(state.drafts).filter(([key]) => key !== id)),
+      drafts: withoutKey(state.drafts, id),
     }));
   },
   move: (id, position) => {
@@ -70,6 +79,9 @@ export const useDesktop = create<DesktopState & DesktopActions>()((set) => ({
   },
   setDraft: (id, text) => {
     set((state) => ({ drafts: { ...state.drafts, [id]: text } }));
+  },
+  clearDraft: (id) => {
+    set((state) => ({ drafts: withoutKey(state.drafts, id) }));
   },
 }));
 

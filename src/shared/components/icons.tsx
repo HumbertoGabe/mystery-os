@@ -44,3 +44,48 @@ export const WindowsIcon = icon(
     <path d="M3.5 8.5H16v11H3.5zM3.5 12H16" />
   </>,
 );
+export const FileIcon = icon(<path d="M6 3.5h8.5L19 8v12.5H6zM14 3.5V8.5h5" />);
+export const FolderIcon = icon(<path d="M3.5 19V5h6l2 2.5h9V19z" />);
+export const FolderSearchIcon = icon(
+  <>
+    <path d="M12 19H3.5V5h6l2 2.5h9V11" />
+    <circle cx="16.5" cy="15.5" r="2.8" />
+    <path d="m18.6 17.6 2.4 2.4" />
+  </>,
+);
+export const ImageIcon = icon(
+  <>
+    <path d="M4 5h16v14H4z" />
+    <path d="m4 16 4.5-4.5 4 4L15 13l5 5" />
+    <circle cx="15.5" cy="9" r="1.2" />
+  </>,
+);
+export const TableIcon = icon(<path d="M4 5h16v14H4zM4 9.7h16M4 14.3h16M10 5v14" />);
+export const NoteIcon = icon(
+  <>
+    <path d="M12 20.5H5v-17h13V10" />
+    <path d="M8.5 8h6M8.5 12h3" />
+    <path d="m14.5 20.5.6-2.8 5-5 2.2 2.2-5 5z" />
+  </>,
+);
+export const TrashIcon = icon(<path d="M4.5 7h15M9.5 7V4h5v3M6.5 7l1 13.5h9l1-13.5M10 11v5.5M14 11v5.5" />);
+export const InfoIcon = icon(
+  <>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 11v5.5M12 7.8v.1" />
+  </>,
+);
+export const ComputerIcon = icon(<path d="M3.5 5h17v11h-17zM9 20h6M12 16v4" />);
+export const DeviceIcon = icon(<path d="M5 13.5 7.5 5h9l2.5 8.5V19H5zM5 13.5h14M15.5 16.3h.1" />);
+export const BackIcon = icon(<path d="M19 12H5.5M11 6l-6 6 6 6" />);
+export const ForwardIcon = icon(<path d="M5 12h13.5M13 6l6 6-6 6" />);
+export const UpIcon = icon(<path d="M12 19V5.5M6 11l6-6 6 6" />);
+export const ListIcon = icon(<path d="M4 6.5h16M4 12h16M4 17.5h16" />);
+export const GridIcon = icon(<path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z" />);
+export const HiddenIcon = icon(
+  <>
+    <path d="M3 12s3.2-5.5 9-5.5S21 12 21 12s-3.2 5.5-9 5.5S3 12 3 12z" />
+    <circle cx="12" cy="12" r="2.4" />
+  </>,
+);
+export const NewFolderIcon = icon(<path d="M12 19H3.5V5h6l2 2.5h9V11M17.5 14v6M14.5 17h6" />);

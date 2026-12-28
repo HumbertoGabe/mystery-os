@@ -1,51 +1,12 @@
 import { useCallback, useRef, useState } from "react";
 import { ContextMenu, openContextMenu } from "./ContextMenu.tsx";
+import { DesktopIcons } from "./DesktopIcons.tsx";
 import { Menu } from "./Menu.tsx";
 import { Notifications } from "./notifications.tsx";
 import { isAnyWindowVisible, TASKBAR_HEIGHT, useDesktop } from "./store.ts";
 import { Taskbar } from "./Taskbar.tsx";
 import { Wallpaper } from "./Wallpaper.tsx";
 import { Window } from "./Window.tsx";
-
-function DesktopIcons() {
-  const applications = useDesktop((state) => state.applications);
-  const { open } = useDesktop.getState();
-  return (
-    <div
-      role="group"
-      aria-label="Ícones da área de trabalho"
-      className="absolute top-4 left-4 flex flex-col gap-2"
-    >
-      {applications.map(({ id, title, icon: Icon }) => (
-        <button
-          key={id}
-          type="button"
-          onDoubleClick={() => {
-            open(id);
-          }}
-          onClick={(event) => {
-            // Zero clicks means the keyboard or a screen reader activated it.
-            if (event.detail === 0) open(id);
-          }}
-          onContextMenu={(event) => {
-            openContextMenu(event, [
-              {
-                label: "Abrir",
-                onSelect: () => {
-                  open(id);
-                },
-              },
-            ]);
-          }}
-          className="flex w-24 flex-col items-center gap-2 rounded-md px-1 py-2 text-center text-xs hover:bg-elevated/60 focus:bg-elevated"
-        >
-          <Icon className="size-9 text-accent" />
-          {title}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 function Windows() {
   const windows = useDesktop((state) => state.windows);
@@ -115,7 +76,7 @@ export function Desktop() {
               label="Menu iniciar"
               triggerRef={startRef}
               onClose={closeStart}
-              items={applications.map(({ id, title, icon }) => ({
+              items={applications.filter(({ isListed }) => isListed).map(({ id, title, icon }) => ({
                 label: title,
                 icon,
                 onSelect: () => {

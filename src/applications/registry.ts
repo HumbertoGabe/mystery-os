@@ -1,25 +1,56 @@
-import type { Application } from "../desktop/application.ts";
-import { TextIcon, WindowsIcon } from "../shared/components/icons.tsx";
-import { TextTest } from "./text-test/TextTest.tsx";
-import { WindowTest } from "./window-test/WindowTest.tsx";
+import { applicationIds, type Application } from "../desktop/application.ts";
+import {
+  FolderSearchIcon,
+  ImageIcon,
+  InfoIcon,
+  NoteIcon,
+} from "../shared/components/icons.tsx";
+import { Explorer } from "./explorer/Explorer.tsx";
+import { Notepad } from "./notepad/Notepad.tsx";
+import { Properties } from "./properties/Properties.tsx";
+import { Viewer, viewerExtensions } from "./viewer/Viewer.tsx";
 
 export const applications: Application[] = [
   {
-    id: "text-test",
-    title: "Teste de texto",
-    icon: TextIcon,
-    component: TextTest,
-    defaultSize: { width: 560, height: 380 },
-    minSize: { width: 320, height: 240 },
-    allowsMultiple: false,
+    id: applicationIds.explorer,
+    title: "Explorador de arquivos",
+    icon: FolderSearchIcon,
+    component: Explorer,
+    defaultSize: { width: 860, height: 520 },
+    minSize: { width: 560, height: 300 },
+    allowsMultiple: true,
+    isListed: true,
   },
   {
-    id: "window-test",
-    title: "Teste de janelas",
-    icon: WindowsIcon,
-    component: WindowTest,
-    defaultSize: { width: 440, height: 300 },
-    minSize: { width: 280, height: 200 },
+    id: "viewer",
+    title: "Visualizador",
+    icon: ImageIcon,
+    component: Viewer,
+    defaultSize: { width: 720, height: 520 },
+    minSize: { width: 360, height: 240 },
     allowsMultiple: true,
+    isListed: true,
+    opens: viewerExtensions,
+  },
+  {
+    id: "notepad",
+    title: "Bloco de notas",
+    icon: NoteIcon,
+    component: Notepad,
+    defaultSize: { width: 560, height: 380 },
+    minSize: { width: 320, height: 240 },
+    allowsMultiple: true,
+    isListed: true,
+    opens: ["txt"],
+  },
+  {
+    id: applicationIds.properties,
+    title: "Propriedades",
+    icon: InfoIcon,
+    component: Properties,
+    defaultSize: { width: 400, height: 380 },
+    minSize: { width: 300, height: 240 },
+    allowsMultiple: true,
+    isListed: false,
   },
 ];

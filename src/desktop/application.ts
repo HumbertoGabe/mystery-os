@@ -8,4 +8,11 @@ export type ApplicationProps = { windowId: string };
 export type Application = WindowRules & {
   icon: ComponentType<IconProps>;
   component: ComponentType<ApplicationProps>;
+  /** Extensions it opens by default, lowercase and without the dot. */
+  opens?: readonly string[];
+  /** False for windows that only make sense for an item, such as properties. */
+  isListed: boolean;
 };
+
+/** IDs that the desktop itself opens. */
+export const applicationIds = { explorer: "explorer", properties: "properties" } as const;

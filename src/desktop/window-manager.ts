@@ -69,8 +69,9 @@ function focusTopmost(state: WindowManagerState): WindowManagerState {
   return { ...state, focusedId: visible.at(-1) ?? null };
 }
 
-function uniqueTitle(state: WindowManagerState, title: string): string {
-  const used = new Set(Object.values(state.windows).map((window) => window.title));
+function uniqueTitle(state: WindowManagerState, title: string, ownId: string): string {
+  const others = Object.values(state.windows).filter((window) => window.id !== ownId);
+  const used = new Set(others.map((window) => window.title));
   if (!used.has(title)) return title;
   let number = 2;
   while (used.has(`${title} (${String(number)})`)) number += 1;
@@ -81,14 +82,24 @@ function cascade(count: number, start: number, room: number): number {
   return room <= 0 ? 0 : (start + count * CASCADE_STEP) % (room + 1);
 }
 
+export type WindowDetails = { title?: string; params?: Record<string, string> };
+
+function shows(window: WindowState, params: Record<string, string>): boolean {
+  return Object.entries(params).every(([key, value]) => window.params?.[key] === value);
+}
+
 export function openWindow(
   state: WindowManagerState,
   app: WindowRules,
   area: Size,
   id: string,
+  { title = app.title, params }: WindowDetails = {},
 ): WindowManagerState {
-  const existing = Object.values(state.windows).find((window) => window.appId === app.id);
-  if (existing && !app.allowsMultiple) return focusWindow(state, existing.id);
+  const existing = Object.values(state.windows).find(
+    (window) =>
+      window.appId === app.id && (!app.allowsMultiple || (params && shows(window, params))),
+  );
+  if (existing) return focusWindow(state, existing.id);
 
   const width = Math.max(app.minSize.width, Math.min(app.defaultSize.width, area.width));
   const height = Math.max(app.minSize.height, Math.min(app.defaultSize.height, area.height));
@@ -96,7 +107,7 @@ export function openWindow(
   const window: WindowState = {
     id,
     appId: app.id,
-    title: uniqueTitle(state, app.title),
+    title: uniqueTitle(state, title, id),
     bounds: {
       x: cascade(count, CASCADE_START.x, area.width - width),
       y: cascade(count, CASCADE_START.y, area.height - height),
@@ -105,12 +116,25 @@ export function openWindow(
     },
     mode: "normal",
     isMinimized: false,
+    ...(params && { params }),
   };
   return {
     windows: { ...state.windows, [id]: window },
     stack: [...state.stack, id],
     focusedId: id,
   };
+}
+
+export function setWindowDetails(
+  state: WindowManagerState,
+  id: string,
+  { title, params }: WindowDetails,
+): WindowManagerState {
+  return update(state, id, (window) => {
+    const nextTitle = title === undefined ? window.title : uniqueTitle(state, title, id);
+    if (nextTitle === window.title && params === undefined) return window;
+    return { ...window, title: nextTitle, ...(params && { params }) };
+  });
 }
 
 export function focusWindow(state: WindowManagerState, id: string): WindowManagerState {

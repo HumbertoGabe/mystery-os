@@ -3,7 +3,7 @@
 Describes what exists today. The full design is in
 [`Mystery_OS_Blueprint_v2.1.md`](Mystery_OS_Blueprint_v2.1.md).
 
-**Updated at:** M1
+**Updated at:** M2
 
 ## Layout
 
@@ -15,6 +15,9 @@ Describes what exists today. The full design is in
 | `src/desktop/store.ts` | Desktop state, saving and browser resize |
 | `src/desktop/*.tsx` | Shell, windows, taskbar, menus, clock, wallpaper, notifications |
 | `src/applications/registry.ts` | Every application the desktop can open |
+| `src/desktop/associations.ts` | Which application opens each extension |
+| `src/services/vfs/` | Virtual file system |
+| `src/storage/database.ts` | Database schema, versions and the initial workstation |
 | `src/shared/` | Icons and the player-facing error messages |
 | `src/index.css` | Tailwind and the color tokens from blueprint 11.3 |
 | `tools/check-port.ts` | Port check that runs before `dev` and `play` |
@@ -46,8 +49,25 @@ and is not changed by a browser resize; it is adjusted on restore, only if it no
 desktop. Windows of applications that no longer exist are dropped. An application keeps unsaved
 text by reading `drafts[windowId]` and calling `setDraft`. Closing a window discards its text.
 
-**The two test windows** (`text-test` and `window-test`) are temporary and leave when real
-applications arrive.
+**Opening files.** `openEntry` in `src/desktop/entries.tsx` is the single way in. The extension
+decides the application, through the `opens` list each one declares in `registry.ts`. A window keeps
+its file ID in `params.fileId`, so opening the same file again focuses that window.
+
+## Files
+
+`createVfs` in `src/services/vfs/vfs.ts` holds every rule. It extends blueprint 10.3 with
+`volumes`, `ancestors`, `listTrash` and an optional name for `copy`. Applications use the shared
+instance from `workspace.ts`, through `useLive`, which repeats a query when its data changes.
+
+- An item in the trash has a null parent and a `TrashRecord`. Its children stay attached to it.
+- Copies share bytes. Writing creates new bytes, and bytes without references are deleted. The bytes
+  a copy started from (`origin.initialBlobId`) count as a reference.
+- Names are compared exactly, after Unicode normalization. Search ignores case and accents.
+- The root, Área de trabalho and Documentos cannot be renamed, moved or deleted.
+- Restoring uses a numbered name if the old one was taken.
+
+**Notes** save 600 ms after typing stops and when the window closes. A new note becomes a file in
+Documentos on its first save. If its file was deleted, the text goes to a new file.
 
 ## Decisions
 
@@ -58,7 +78,10 @@ applications arrive.
 - **Editable text keeps the browser's right-click menu,** which provides copy, paste and spelling.
   Everything else uses the system menu.
 - **Resize handles sit outside the window frame.** Its rounded corners also clip mouse input.
-- **The file association registry of blueprint 11.2 is not here yet.** It arrives with files, in M2.
+- **Functions given to Dexie are declared `async`.** Dexie checks the declaration to follow native
+  awaits. Without it, queries fail now and then with `PrematureCommitError`.
+- **Notes refuse files that are not valid UTF-8,** because saving would damage them. The viewer shows
+  them using the old Windows encoding.
 
 - **TypeScript runs directly in Node.js.** Scripts in `tools/` have no build step. This needs
   Node.js 22.18 and only erasable syntax, which `erasableSyntaxOnly` enforces.

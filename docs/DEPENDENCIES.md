@@ -2,7 +2,7 @@
 
 Installed versions. `package-lock.json` is authoritative. Requires Node.js 22.18 or newer.
 
-**Updated at:** M1
+**Updated at:** M2
 
 ## Runtime
 
@@ -11,6 +11,7 @@ Installed versions. `package-lock.json` is authoritative. Requires Node.js 22.18
 | react, react-dom | 19.3.1 | Interface |
 | @fontsource-variable/inter | 6.0.1 | Interface font, bundled locally |
 | zustand | 5.1.1 | Window, context menu and notification state |
+| dexie | 4.4.7 | IndexedDB access and live queries |
 | zod | 4.6.7 | Validates the saved desktop session |
 
 ## Development
@@ -23,6 +24,8 @@ Installed versions. `package-lock.json` is authoritative. Requires Node.js 22.18
 | typescript | 6.0.3 | Type checking |
 | vitest | 5.1.2 | Unit tests |
 | @playwright/test | 1.66.1 | Browser tests |
+| fake-indexeddb | 6.2.9 | IndexedDB for unit tests |
+| fast-check | 5.0.1 | Randomized (property) tests |
 | eslint | 10.17.0 | Linting |
 | @eslint/js | 10.0.1 | Base lint rules |
 | typescript-eslint | 8.78.0 | TypeScript lint rules |
@@ -41,5 +44,5 @@ Installed versions. `package-lock.json` is authoritative. Requires Node.js 22.18
 
 ## Not installed yet
 
-Dexie, fflate and exifr are in the blueprint stack. Each one is added when the
+fflate and exifr are in the blueprint stack. Each one is added when the
 first code that needs it is written.

@@ -1,7 +1,9 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-const TEXT_APP = "Teste de texto";
-const WINDOW_APP = "Teste de janelas";
+const TEXT_APP = "Bloco de notas";
+const WINDOW_APP = "Explorador de arquivos";
+/** The Explorer names its window after the folder it shows. */
+const WINDOW_TITLE = "Estação de trabalho";
 
 const taskbar = (page: Page) => page.getByRole("navigation", { name: "Barra de tarefas" });
 const taskbarItem = (page: Page, title: string) =>
@@ -56,16 +58,18 @@ test("opens applications from the desktop, the start menu and the keyboard", asy
 
   await page.getByRole("button", { name: "Menu iniciar" }).click();
   await page.getByRole("menuitem", { name: WINDOW_APP }).click();
-  await expect(appWindow(page, WINDOW_APP)).toBeVisible();
+  await expect(appWindow(page, WINDOW_TITLE)).toBeVisible();
   await expect(page.getByRole("menu")).toBeHidden();
 
   await desktopIcon(page, WINDOW_APP).press("Enter");
-  await expect(appWindow(page, `${WINDOW_APP} (2)`)).toBeVisible();
+  await expect(appWindow(page, `${WINDOW_TITLE} (2)`)).toBeVisible();
 });
 
 test("start menu works with the keyboard and closes outside", async ({ page }) => {
   const start = page.getByRole("button", { name: "Menu iniciar" });
   await start.press("Enter");
+  await expect(page.getByRole("menuitem", { name: WINDOW_APP })).toBeFocused();
+  await page.keyboard.press("End");
   await expect(page.getByRole("menuitem", { name: TEXT_APP })).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(page.getByRole("menuitem", { name: WINDOW_APP })).toBeFocused();
@@ -83,26 +87,17 @@ test("start menu works with the keyboard and closes outside", async ({ page }) =
   await expect(page.getByRole("menu")).toBeHidden();
 });
 
-test("allows several windows only where the application does", async ({ page }) => {
-  await desktopIcon(page, TEXT_APP).dblclick();
-  await desktopIcon(page, TEXT_APP).dblclick();
-  await expect(page.getByRole("dialog")).toHaveCount(1);
-  await desktopIcon(page, WINDOW_APP).dblclick();
-  await desktopIcon(page, WINDOW_APP).dblclick();
-  await expect(page.getByRole("dialog")).toHaveCount(3);
-});
-
 test("clicking a window brings it to the front", async ({ page }) => {
   await desktopIcon(page, TEXT_APP).dblclick();
   await desktopIcon(page, WINDOW_APP).dblclick();
   const back = appWindow(page, TEXT_APP);
-  await expect(taskbarItem(page, WINDOW_APP)).toHaveAttribute("aria-current", "true");
+  await expect(taskbarItem(page, WINDOW_TITLE)).toHaveAttribute("aria-current", "true");
 
   const box = await boxOf(back);
   await page.mouse.click(box.x + 8, box.y + 80);
 
   await expect(taskbarItem(page, TEXT_APP)).toHaveAttribute("aria-current", "true");
-  const front = await boxOf(appWindow(page, WINDOW_APP));
+  const front = await boxOf(appWindow(page, WINDOW_TITLE));
   const isOnTop = await back.evaluate(
     (element, point) => element.contains(document.elementFromPoint(point.x, point.y)),
     { x: front.x + 20, y: front.y + 60 },
@@ -194,31 +189,30 @@ test("clicking the active taskbar item minimizes it", async ({ page }) => {
   await expect(taskbarItem(page, TEXT_APP)).toHaveAttribute("aria-current", "true");
   await taskbarItem(page, TEXT_APP).click();
   await expect(appWindow(page, TEXT_APP)).toBeHidden();
-  await expect(taskbarItem(page, WINDOW_APP)).toHaveAttribute("aria-current", "true");
+  await expect(taskbarItem(page, WINDOW_TITLE)).toHaveAttribute("aria-current", "true");
 
-  await appWindow(page, WINDOW_APP).getByRole("button", { name: "Fechar" }).click();
-  await expect(taskbarItem(page, WINDOW_APP)).toBeHidden();
+  await appWindow(page, WINDOW_TITLE).getByRole("button", { name: "Fechar" }).click();
+  await expect(taskbarItem(page, WINDOW_TITLE)).toBeHidden();
 });
 
 test("windows, positions and unsaved text survive a reload", async ({ page }) => {
+  await desktopIcon(page, WINDOW_APP).dblclick();
+  await appWindow(page, WINDOW_TITLE).getByRole("button", { name: "Maximizar" }).click();
+  await appWindow(page, WINDOW_TITLE).getByRole("button", { name: "Minimizar" }).click();
   await desktopIcon(page, TEXT_APP).dblclick();
   await dragWindow(page, TEXT_APP, { x: 300, y: 200 });
-  await page.getByRole("textbox", { name: "Texto" }).fill("Anotação não salva\nlinha 2");
-  await desktopIcon(page, WINDOW_APP).dblclick();
-  await appWindow(page, WINDOW_APP).getByRole("button", { name: "Maximizar" }).click();
-  await appWindow(page, WINDOW_APP).getByRole("button", { name: "Minimizar" }).click();
   const before = await boxOf(appWindow(page, TEXT_APP));
+  const text = page.getByRole("textbox", { name: "Texto" });
+  await text.fill("Anotação não salva\nlinha 2");
 
   await page.reload();
 
-  expect(await boxOf(appWindow(page, TEXT_APP))).toEqual(before);
-  await expect(page.getByRole("textbox", { name: "Texto" })).toHaveValue(
-    "Anotação não salva\nlinha 2",
-  );
-  await expect(appWindow(page, WINDOW_APP)).toBeHidden();
-  await taskbarItem(page, WINDOW_APP).click();
+  await expect(text).toHaveValue("Anotação não salva\nlinha 2");
+  expect(await boxOf(page.getByRole("dialog").filter({ has: text }))).toEqual(before);
+  await expect(appWindow(page, WINDOW_TITLE)).toBeHidden();
+  await taskbarItem(page, WINDOW_TITLE).click();
   await expect(
-    appWindow(page, WINDOW_APP).getByRole("button", { name: "Restaurar" }),
+    appWindow(page, WINDOW_TITLE).getByRole("button", { name: "Restaurar" }),
   ).toBeVisible();
 });
 
@@ -256,16 +250,25 @@ test("the context menu stays on screen at the corner", async ({ page }) => {
 test("notifications appear, can be dismissed and leave on their own", async ({ page }) => {
   await page.clock.install();
   await page.reload();
-  await desktopIcon(page, TEXT_APP).dblclick();
-  const send = page.getByRole("button", { name: "Enviar notificação" });
+  const setFailure = (isFailing: boolean) =>
+    page.evaluate((fails) => {
+      Storage.prototype.setItem = () => {
+        if (fails) throw new DOMException("full", "QuotaExceededError");
+      };
+    }, isFailing);
   const toasts = page.getByRole("status").getByRole("listitem");
 
-  await send.click();
+  await setFailure(true);
+  await desktopIcon(page, TEXT_APP).dblclick();
   await expect(toasts).toHaveCount(1);
   await toasts.getByRole("button", { name: "Dispensar notificação" }).click();
   await expect(toasts).toHaveCount(0);
 
-  await send.click();
+  await setFailure(false);
+  await desktopIcon(page, TEXT_APP).dblclick();
+  await page.clock.runFor(1000);
+  await setFailure(true);
+  await desktopIcon(page, TEXT_APP).dblclick();
   await expect(toasts).toHaveCount(1);
   await page.mouse.move(5, 5);
   await page.clock.runFor(10_000);

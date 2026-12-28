@@ -1,0 +1,66 @@
+import { create } from "zustand";
+import { notify } from "../../desktop/notifications.tsx";
+import { reportVfsError } from "../../desktop/report-error.ts";
+import { freeName } from "../../services/vfs/names.ts";
+import type { VfsResult, VirtualEntry } from "../../services/vfs/types.ts";
+import { vfs } from "../../services/vfs/workspace.ts";
+import { WORKSTATION } from "../../storage/database.ts";
+
+type Clipboard = { mode: "copy" | "cut"; entryId: string };
+
+/** Shared by all Explorer windows. */
+export const useClipboard = create<{ content: Clipboard | null }>()(() => ({ content: null }));
+
+export function putOnClipboard(mode: Clipboard["mode"], entryId: string): void {
+  useClipboard.setState({ content: { mode, entryId } });
+}
+
+async function settle<T>(result: VfsResult<T>): Promise<T | null> {
+  const settled = await result;
+  if (settled.ok) return settled.value;
+  reportVfsError(settled.error);
+  return null;
+}
+
+async function freeNameIn(directoryId: string, name: string): Promise<string> {
+  const entries = await vfs.list(directoryId);
+  return freeName(name, new Set(entries.ok ? entries.value.map((entry) => entry.name) : []));
+}
+
+async function copyInto(entryId: string, directoryId: string): Promise<VirtualEntry | null> {
+  const source = await settle(vfs.get(entryId));
+  if (!source) return null;
+  return settle(vfs.copy(entryId, directoryId, await freeNameIn(directoryId, source.name)));
+}
+
+/** Returns the pasted item, so it can be selected. */
+export async function paste(directoryId: string): Promise<VirtualEntry | null> {
+  const { content } = useClipboard.getState();
+  if (!content) return null;
+  if (content.mode === "copy") return copyInto(content.entryId, directoryId);
+  const moved = await settle(vfs.move(content.entryId, directoryId));
+  if (moved) useClipboard.setState({ content: null });
+  return moved;
+}
+
+export async function copyToWorkstation(entryId: string): Promise<void> {
+  const copied = await copyInto(entryId, WORKSTATION.documentsId);
+  if (copied) notify("Cópia criada", `${copied.name} está em Documentos.`);
+}
+
+export async function createFolder(directoryId: string): Promise<VirtualEntry | null> {
+  return settle(vfs.createDirectory(directoryId, await freeNameIn(directoryId, "Nova pasta")));
+}
+
+export async function renameEntry(entry: VirtualEntry, name: string): Promise<boolean> {
+  if (name === entry.name) return true;
+  return (await settle(vfs.rename(entry.id, name))) !== null;
+}
+
+export async function restoreEntry(entryId: string): Promise<void> {
+  await settle(vfs.restore(entryId));
+}
+
+export async function deleteForever(entryIds: string[]): Promise<void> {
+  for (const id of entryIds) await settle(vfs.deletePermanently(id));
+}

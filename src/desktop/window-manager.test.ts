@@ -10,6 +10,7 @@ import {
   openWindow,
   resizeBounds,
   setWindowBounds,
+  setWindowDetails,
   TITLE_BAR_HEIGHT,
   toggleMaximize,
   unfocusWindows,
@@ -78,6 +79,30 @@ describe("openWindow", () => {
       expect(bounds.x + bounds.width).toBeLessThanOrEqual(area.width);
       expect(bounds.y + bounds.height).toBeLessThanOrEqual(area.height);
     }
+  });
+});
+
+describe("window details", () => {
+  it("opens the same item once, even if the window gained other details", () => {
+    let state = openWindow(emptyWindowManager, multiple, area, "a", {
+      title: "nota.txt",
+      params: { fileId: "f1" },
+    });
+    state = setWindowDetails(state, "a", { params: { fileId: "f1", view: "grid" } });
+    state = openWindow(state, multiple, area, "b", { params: { fileId: "f2" } });
+    state = openWindow(state, multiple, area, "c", { params: { fileId: "f1" } });
+    expect(Object.keys(state.windows)).toEqual(["a", "b"]);
+    expect(state.focusedId).toBe("a");
+    expect(windowOf(state, "a").title).toBe("nota.txt");
+  });
+
+  it("changes title and parameters, keeping titles distinct", () => {
+    let state = withWindows("a", "b");
+    state = setWindowDetails(state, "a", { title: "x" });
+    state = setWindowDetails(state, "b", { title: "x", params: { fileId: "f1" } });
+    expect(windowOf(state, "b")).toMatchObject({ title: "x (2)", params: { fileId: "f1" } });
+    expect(setWindowDetails(state, "b", { title: "x" })).toBe(state);
+    expect(setWindowDetails(state, "ghost", { title: "x" })).toBe(state);
   });
 });
 

@@ -1,0 +1,99 @@
+import type { ComponentType } from "react";
+import { extensionOf } from "../services/vfs/names.ts";
+import type { VirtualEntry } from "../services/vfs/types.ts";
+import { vfs } from "../services/vfs/workspace.ts";
+import {
+  FileIcon,
+  FolderIcon,
+  ImageIcon,
+  TableIcon,
+  TextIcon,
+  type IconProps,
+} from "../shared/components/icons.tsx";
+import { errorMessages } from "../shared/errors.ts";
+import { applicationIds } from "./application.ts";
+import { findAssociation } from "./associations.ts";
+import type { MenuItem } from "./Menu.tsx";
+import { notify } from "./notifications.tsx";
+import { reportVfsError } from "./report-error.ts";
+import { useDesktop } from "./store.ts";
+
+type FileType = { label: string; icon: ComponentType<IconProps> };
+
+const image: FileType = { label: "Imagem", icon: ImageIcon };
+const fileTypes: Partial<Record<string, FileType>> = {
+  txt: { label: "Texto", icon: TextIcon },
+  md: { label: "Markdown", icon: TextIcon },
+  log: { label: "Registro", icon: TextIcon },
+  csv: { label: "Tabela", icon: TableIcon },
+  tsv: { label: "Tabela", icon: TableIcon },
+  png: image,
+  jpg: image,
+  jpeg: image,
+  gif: image,
+  webp: image,
+  bmp: image,
+  svg: image,
+};
+
+/** Judged by the name alone, as a desktop would. The bytes may tell another story. */
+export function typeOf(entry: VirtualEntry): FileType {
+  if (entry.kind === "directory") return { label: "Pasta", icon: FolderIcon };
+  const extension = extensionOf(entry.name);
+  const label = extension === "" ? "Arquivo" : `Arquivo ${extension.toUpperCase()}`;
+  return fileTypes[extension] ?? { label, icon: FileIcon };
+}
+
+function openWith(appId: string, entry: VirtualEntry): void {
+  useDesktop.getState().open(appId, { title: entry.name, params: { fileId: entry.id } });
+}
+
+export function openEntry(entry: VirtualEntry): void {
+  const { applications, open } = useDesktop.getState();
+  if (entry.kind === "directory") {
+    open(applicationIds.explorer, { title: entry.name, params: { directoryId: entry.id } });
+    return;
+  }
+  const application = findAssociation(applications, entry.name);
+  if (application) openWith(application.id, entry);
+  else notify(errorMessages.noAssociation.title, errorMessages.noAssociation.body);
+}
+
+export function openMenuItems(entry: VirtualEntry): MenuItem[] {
+  const items: MenuItem[] = [
+    {
+      label: "Abrir",
+      onSelect: () => {
+        openEntry(entry);
+      },
+    },
+  ];
+  if (entry.kind === "directory") return items;
+  const openers = useDesktop.getState().applications.filter(({ opens }) => opens);
+  return [
+    ...items,
+    ...openers.map(({ id, title }) => ({
+      label: `Abrir com ${title}`,
+      onSelect: () => {
+        openWith(id, entry);
+      },
+    })),
+  ];
+}
+
+export function propertiesMenuItem(entry: VirtualEntry): MenuItem {
+  return {
+    label: "Propriedades",
+    onSelect: () => {
+      useDesktop.getState().open(applicationIds.properties, {
+        title: `Propriedades de ${entry.name}`,
+        params: { entryId: entry.id },
+      });
+    },
+  };
+}
+
+export async function trashEntry(entryId: string): Promise<void> {
+  const result = await vfs.trash(entryId);
+  if (!result.ok) reportVfsError(result.error);
+}

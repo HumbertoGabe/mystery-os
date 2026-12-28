@@ -12,7 +12,7 @@ export default defineConfig({
   forbidOnly: true,
   timeout: 15_000,
   reporter: "list",
-  use: { trace: "retain-on-failure" },
+  use: { trace: "retain-on-failure", screenshot: "only-on-failure" },
   projects: [
     // startup.spec.ts uses the project name as the npm script to run.
     { name: "dev", testMatch: "startup.spec.ts", use: { ...browser, baseURL: devUrl } },

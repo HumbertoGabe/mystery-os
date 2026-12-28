@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { CloseIcon, MaximizeIcon, MinimizeIcon, RestoreIcon } from "../shared/components/icons.tsx";
 import type { Application } from "./application.ts";
 import { openContextMenu } from "./ContextMenu.tsx";
+import type { MenuItem } from "./Menu.tsx";
 import { useDesktop } from "./store.ts";
 import { usePointerDrag } from "./use-pointer-drag.ts";
 import { windowMenu } from "./window-menu.ts";
@@ -42,6 +43,16 @@ function TitleButton(props: { label: string; onClick: () => void; children: Reac
   );
 }
 
+/** Text selected in a viewer can be copied with the mouse too. */
+function selectionMenu(container: Element): MenuItem[] | null {
+  const selected = getSelection();
+  const text = selected?.toString() ?? "";
+  if (text === "" || !container.contains(selected?.anchorNode ?? null)) return null;
+  return [
+    { label: "Copiar texto", onSelect: () => void navigator.clipboard.writeText(text) },
+  ];
+}
+
 type WindowProps = { window: WindowState; application: Application };
 
 export function Window({ window, application }: WindowProps) {
@@ -80,7 +91,7 @@ export function Window({ window, application }: WindowProps) {
         focus(id);
       }}
       onContextMenu={(event) => {
-        openContextMenu(event, windowMenu(window));
+        openContextMenu(event, selectionMenu(event.currentTarget) ?? windowMenu(window));
       }}
       style={{
         left: bounds.x,
