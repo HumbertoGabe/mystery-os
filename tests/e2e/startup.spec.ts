@@ -11,7 +11,7 @@ test("opens the workstation without browser errors", async ({ page }) => {
   await page.goto("/");
 
   await expect(page).toHaveTitle("Mystery OS");
-  await expect(page.getByRole("heading", { name: "Mystery OS" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Menu iniciar" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(16, 18, 22)");
   await expect

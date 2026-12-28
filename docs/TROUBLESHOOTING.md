@@ -1,6 +1,6 @@
 # Troubleshooting
 
-**Updated at:** M0
+**Updated at:** M1
 
 ## "A porta 4190 já está em uso" (or 5190)
 
@@ -21,6 +21,25 @@ Close that window, or end that process.
 ## The page does not load
 
 The launcher or `npm run play` window was closed. Start it again and keep it open.
+
+## The desktop opens without the previous windows
+
+- Wrong address: use exactly `http://localhost:4190` (5190 in development).
+- The saved session was damaged or cleared by the browser. The desktop starts empty on purpose.
+
+## The desktop opens, but a window makes it unusable
+
+Clear only the saved windows and unsaved text. In the browser console (F12), on the game page:
+
+```js
+addEventListener("pagehide", () => localStorage.removeItem("mystery-os.desktop"));
+location.reload();
+```
+
+## "Não foi possível salvar"
+
+The browser refused to write, usually because its storage is full or blocked for this address. Copy
+any unsaved text elsewhere before reloading.
 
 ## Missing packages or strange errors after an interrupted install
 

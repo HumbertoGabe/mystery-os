@@ -38,7 +38,10 @@ Em conflito, valem nesta ordem: o pedido do Delicinha, as regras de spoiler, o b
 
 ## Regras de trabalho
 
-- Uma etapa por vez, de M0 a M9. Não comece a próxima sem ele pedir.
+- Uma etapa por vez, de M0 a M9.
+- No fim de cada etapa sem nenhum erro, faça commit, envie para o GitHub e comece a próxima, sem perguntar. Decida sozinho o que for detalhe.
+- Com erro ou teste falhando, conserte antes. Não envie nem avance.
+- Pare no portão do M5, que depende da resposta dele, e quando faltar uma decisão que só ele pode tomar. Os casos do M5 e do M9 são escritos em outra conversa.
 - Não diga que algo funciona sem ter rodado.
 - Não adicione funções da fase 2, dependências fora do blueprint nem botões sem função.
 - Interface em português do Brasil. Código e documentação técnica em inglês. Respostas em português, no masculino.

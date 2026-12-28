@@ -1,0 +1,231 @@
+import { describe, expect, it } from "vitest";
+import {
+  closeWindow,
+  emptyWindowManager,
+  fitToArea,
+  focusWindow,
+  minimizeAll,
+  minimizeWindow,
+  moveWindow,
+  openWindow,
+  resizeBounds,
+  setWindowBounds,
+  TITLE_BAR_HEIGHT,
+  toggleMaximize,
+  unfocusWindows,
+  type WindowManagerState,
+  type WindowRules,
+} from "./window-manager.ts";
+
+const area = { width: 1280, height: 672 };
+const single: WindowRules = {
+  id: "single",
+  title: "Único",
+  defaultSize: { width: 600, height: 400 },
+  minSize: { width: 300, height: 200 },
+  allowsMultiple: false,
+};
+const multiple: WindowRules = { ...single, id: "multiple", title: "Vários", allowsMultiple: true };
+
+function withWindows(...ids: string[]): WindowManagerState {
+  return ids.reduce(
+    (state, id) => openWindow(state, multiple, area, id),
+    emptyWindowManager,
+  );
+}
+
+function windowOf(state: WindowManagerState, id: string) {
+  const found = state.windows[id];
+  if (!found) throw new Error(`missing window ${id}`);
+  return found;
+}
+
+describe("openWindow", () => {
+  it("opens focused, on top, at the default size and inside the area", () => {
+    const state = withWindows("a", "b");
+    expect(state.stack).toEqual(["a", "b"]);
+    expect(state.focusedId).toBe("b");
+    expect(windowOf(state, "b").bounds).toMatchObject({ width: 600, height: 400 });
+    expect(windowOf(state, "a").bounds).not.toEqual(windowOf(state, "b").bounds);
+  });
+
+  it("focuses and unminimizes the existing window of a single-window application", () => {
+    let state = openWindow(emptyWindowManager, single, area, "a");
+    state = openWindow(state, multiple, area, "b");
+    state = minimizeWindow(state, "a");
+    state = openWindow(state, single, area, "c");
+    expect(Object.keys(state.windows)).toEqual(["a", "b"]);
+    expect(state.focusedId).toBe("a");
+    expect(windowOf(state, "a").isMinimized).toBe(false);
+  });
+
+  it("numbers titles and reuses a number that was freed", () => {
+    let state = withWindows("a", "b", "c");
+    expect(["a", "b", "c"].map((id) => windowOf(state, id).title)).toEqual([
+      "Vários",
+      "Vários (2)",
+      "Vários (3)",
+    ]);
+    state = openWindow(closeWindow(state, "b"), multiple, area, "d");
+    expect(windowOf(state, "d").title).toBe("Vários (2)");
+  });
+
+  it("keeps every window inside the area, however many are open", () => {
+    const state = withWindows(...Array.from({ length: 60 }, (_, index) => `w${String(index)}`));
+    for (const { bounds } of Object.values(state.windows)) {
+      expect(bounds.x).toBeGreaterThanOrEqual(0);
+      expect(bounds.y).toBeGreaterThanOrEqual(0);
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(area.width);
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(area.height);
+    }
+  });
+});
+
+describe("focus", () => {
+  it("raises the focused window", () => {
+    const state = focusWindow(withWindows("a", "b", "c"), "a");
+    expect(state.stack).toEqual(["b", "c", "a"]);
+    expect(state.focusedId).toBe("a");
+  });
+
+  it("returns the same state when nothing changes", () => {
+    const state = withWindows("a", "b");
+    expect(focusWindow(state, "b")).toBe(state);
+    expect(focusWindow(state, "missing")).toBe(state);
+  });
+
+  it("passes to the next visible window after minimizing or closing", () => {
+    const state = minimizeWindow(withWindows("a", "b", "c"), "b");
+    expect(state.focusedId).toBe("c");
+    expect(minimizeWindow(state, "c").focusedId).toBe("a");
+    expect(closeWindow(state, "c").focusedId).toBe("a");
+  });
+
+  it("is empty when no window is visible", () => {
+    expect(minimizeAll(withWindows("a", "b")).focusedId).toBeNull();
+    expect(closeWindow(withWindows("a"), "a")).toEqual(emptyWindowManager);
+  });
+
+  it("can be cleared without touching the order", () => {
+    const state = unfocusWindows(withWindows("a", "b"));
+    expect(state.focusedId).toBeNull();
+    expect(state.stack).toEqual(["a", "b"]);
+  });
+});
+
+describe("maximize and restore", () => {
+  it("fills the area and returns to the exact previous bounds", () => {
+    const before = moveWindow(withWindows("a"), "a", { x: 37, y: 91 }, area);
+    const maximized = toggleMaximize(before, "a", area);
+    expect(windowOf(maximized, "a").bounds).toEqual({ x: 0, y: 0, ...area });
+    expect(toggleMaximize(maximized, "a", area)).toEqual(before);
+  });
+
+  it("remembers that a minimized window was maximized", () => {
+    const before = moveWindow(withWindows("a"), "a", { x: 37, y: 91 }, area);
+    let state = minimizeWindow(toggleMaximize(before, "a", area), "a");
+    state = focusWindow(state, "a");
+    expect(windowOf(state, "a").mode).toBe("maximized");
+    expect(windowOf(state, "a").bounds).toEqual({ x: 0, y: 0, ...area });
+    expect(toggleMaximize(state, "a", area)).toEqual(before);
+  });
+
+  it("does not move or resize a maximized window", () => {
+    const state = toggleMaximize(withWindows("a"), "a", area);
+    expect(moveWindow(state, "a", { x: 50, y: 50 }, area)).toBe(state);
+    expect(setWindowBounds(state, "a", { x: 1, y: 1, width: 400, height: 300 })).toBe(state);
+  });
+});
+
+describe("moveWindow", () => {
+  it.each([
+    ["top left", { x: -5000, y: -5000 }, { x: 0, y: 0 }],
+    ["bottom right", { x: 5000, y: 5000 }, { x: 680, y: 672 - TITLE_BAR_HEIGHT }],
+  ])("keeps the title bar inside the area at the %s", (_name, target, expected) => {
+    const state = moveWindow(withWindows("a"), "a", target, area);
+    expect(windowOf(state, "a").bounds).toMatchObject(expected);
+  });
+});
+
+describe("resizeBounds", () => {
+  const start = { x: 100, y: 100, width: 600, height: 400 };
+  const min = single.minSize;
+
+  it.each([
+    ["se", { x: 50, y: 40 }, { x: 100, y: 100, width: 650, height: 440 }],
+    ["nw", { x: 50, y: 40 }, { x: 150, y: 140, width: 550, height: 360 }],
+    ["e", { x: 50, y: 40 }, { x: 100, y: 100, width: 650, height: 400 }],
+    ["n", { x: 50, y: 40 }, { x: 100, y: 140, width: 600, height: 360 }],
+  ] as const)("resizes from %s", (edge, delta, expected) => {
+    expect(resizeBounds(start, edge, delta, min, area)).toEqual(expected);
+  });
+
+  it("stops at the minimum size without pushing the opposite edge", () => {
+    expect(resizeBounds(start, "nw", { x: 5000, y: 5000 }, min, area)).toEqual({
+      x: 400,
+      y: 300,
+      width: 300,
+      height: 200,
+    });
+    expect(resizeBounds(start, "se", { x: -5000, y: -5000 }, min, area)).toEqual({
+      x: 100,
+      y: 100,
+      width: 300,
+      height: 200,
+    });
+  });
+
+  it("stops at the edges of the area", () => {
+    expect(resizeBounds(start, "nw", { x: -5000, y: -5000 }, min, area)).toEqual({
+      x: 0,
+      y: 0,
+      width: 700,
+      height: 500,
+    });
+    expect(resizeBounds(start, "se", { x: 5000, y: 5000 }, min, area)).toEqual({
+      x: 100,
+      y: 100,
+      width: 1180,
+      height: 572,
+    });
+  });
+
+  it("does not jump when the window already hangs below the area", () => {
+    const low = { ...start, y: 600 };
+    expect(resizeBounds(low, "e", { x: 10, y: 0 }, min, area)).toEqual({ ...low, width: 610 });
+    expect(resizeBounds(low, "s", { x: 0, y: 0 }, min, area)).toEqual(low);
+  });
+});
+
+describe("fitToArea", () => {
+  const minSizeOf = () => single.minSize;
+  const small = { width: 900, height: 500 };
+
+  it("brings title bars back after the browser shrinks", () => {
+    const state = moveWindow(withWindows("a"), "a", { x: 680, y: 630 }, area);
+    const { bounds } = windowOf(fitToArea(state, small, minSizeOf), "a");
+    expect(bounds).toEqual({ x: 300, y: 500 - TITLE_BAR_HEIGHT, width: 600, height: 400 });
+  });
+
+  it("keeps maximized windows filling the area and their previous bounds intact", () => {
+    const before = moveWindow(withWindows("a"), "a", { x: 680, y: 200 }, area);
+    let state = fitToArea(toggleMaximize(before, "a", area), small, minSizeOf);
+    expect(windowOf(state, "a").bounds).toEqual({ x: 0, y: 0, ...small });
+    state = fitToArea(state, area, minSizeOf);
+    expect(toggleMaximize(state, "a", area)).toEqual(before);
+  });
+
+  it("restores inside the area if the browser shrank while maximized", () => {
+    const before = moveWindow(withWindows("a"), "a", { x: 680, y: 630 }, area);
+    const state = fitToArea(toggleMaximize(before, "a", area), small, minSizeOf);
+    expect(windowOf(toggleMaximize(state, "a", small), "a").bounds).toMatchObject({
+      x: 300,
+      y: 500 - TITLE_BAR_HEIGHT,
+    });
+  });
+
+  it("shrinks a window larger than the area, never below its minimum", () => {
+    const state = fitToArea(withWindows("a"), { width: 200, height: 300 }, minSizeOf);
+    expect(windowOf(state, "a").bounds).toMatchObject({ x: 0, width: 300, height: 300 });
+  });
+});

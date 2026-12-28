@@ -1,0 +1,98 @@
+import { useEffect, useRef, useState, type ComponentType, type KeyboardEvent, type RefObject } from "react";
+import type { IconProps } from "../shared/components/icons.tsx";
+
+export type MenuItem = {
+  label: string;
+  icon?: ComponentType<IconProps>;
+  isDisabled?: boolean;
+  onSelect: () => void;
+};
+
+type MenuProps = {
+  label: string;
+  items: MenuItem[];
+  onClose: () => void;
+  /** The button that toggles this menu, which handles its own clicks. */
+  triggerRef?: RefObject<HTMLElement | null>;
+};
+
+export function Menu({ label, items, onClose, triggerRef }: MenuProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [previousFocus] = useState(() => document.activeElement);
+
+  const enabledItems = () => [
+    ...(ref.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? []),
+  ];
+
+  useEffect(() => {
+    ref.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
+  }, []);
+
+  useEffect(() => {
+    const closeOutside = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (ref.current?.contains(target) || triggerRef?.current?.contains(target)) return;
+      onClose();
+    };
+    document.addEventListener("pointerdown", closeOutside, true);
+    window.addEventListener("blur", onClose);
+    window.addEventListener("resize", onClose);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside, true);
+      window.removeEventListener("blur", onClose);
+      window.removeEventListener("resize", onClose);
+    };
+  }, [onClose, triggerRef]);
+
+  const closeAndReturnFocus = () => {
+    if (previousFocus instanceof HTMLElement) previousFocus.focus({ preventScroll: true });
+    onClose();
+  };
+
+  const handleKeyDown = (event: KeyboardEvent) => {
+    const buttons = enabledItems();
+    const index = buttons.findIndex((button) => button === document.activeElement);
+    const targets: Partial<Record<string, number>> = {
+      ArrowDown: (index + 1) % buttons.length,
+      ArrowUp: (index - 1 + buttons.length) % buttons.length,
+      Home: 0,
+      End: buttons.length - 1,
+    };
+    const target = targets[event.key];
+    if (target !== undefined) buttons[target]?.focus();
+    else if (event.key === "Escape" || event.key === "Tab") closeAndReturnFocus();
+    else return;
+    event.preventDefault();
+  };
+
+  return (
+    <div
+      ref={ref}
+      role="menu"
+      aria-label={label}
+      onKeyDown={handleKeyDown}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+      }}
+      className="rounded-md border border-border bg-elevated p-1 shadow-xl shadow-black/40"
+    >
+      {items.map(({ label: itemLabel, icon: Icon, isDisabled = false, onSelect }) => (
+        <button
+          key={itemLabel}
+          type="button"
+          role="menuitem"
+          disabled={isDisabled}
+          onClick={() => {
+            closeAndReturnFocus();
+            onSelect();
+          }}
+          className="flex h-8 w-full items-center gap-3 rounded px-3 text-left text-sm hover:bg-border focus:bg-border disabled:bg-transparent disabled:text-text-secondary/50"
+        >
+          {Icon && <Icon className="size-5 shrink-0 text-accent" />}
+          <span className="truncate">{itemLabel}</span>
+        </button>
+      ))}
+    </div>
+  );
+}

@@ -1,0 +1,133 @@
+import { create } from "zustand";
+import { errorMessages } from "../shared/errors.ts";
+import type { Application } from "./application.ts";
+import { notify } from "./notifications.tsx";
+import { parseSession, serializeSession, type DesktopSession } from "./session.ts";
+import * as manager from "./window-manager.ts";
+
+export const TASKBAR_HEIGHT = 48;
+const SESSION_KEY = "mystery-os.desktop";
+const SAVE_DELAY_MS = 200;
+
+type DesktopState = DesktopSession & { applications: Application[]; area: manager.Size };
+
+type DesktopActions = {
+  open: (appId: string) => void;
+  focus: (id: string) => void;
+  unfocus: () => void;
+  minimize: (id: string) => void;
+  minimizeAll: () => void;
+  toggleMaximize: (id: string) => void;
+  close: (id: string) => void;
+  move: (id: string, position: manager.Point) => void;
+  setBounds: (id: string, bounds: manager.Bounds) => void;
+  setDraft: (id: string, text: string) => void;
+};
+
+function measureArea(): manager.Size {
+  return { width: window.innerWidth, height: Math.max(0, window.innerHeight - TASKBAR_HEIGHT) };
+}
+
+export const useDesktop = create<DesktopState & DesktopActions>()((set) => ({
+  ...manager.emptyWindowManager,
+  drafts: {},
+  applications: [],
+  area: measureArea(),
+
+  open: (appId) => {
+    set((state) => {
+      const application = state.applications.find((candidate) => candidate.id === appId);
+      if (!application) return state;
+      return manager.openWindow(state, application, state.area, crypto.randomUUID());
+    });
+  },
+  focus: (id) => {
+    set((state) => manager.focusWindow(state, id));
+  },
+  unfocus: () => {
+    set((state) => manager.unfocusWindows(state));
+  },
+  minimize: (id) => {
+    set((state) => manager.minimizeWindow(state, id));
+  },
+  minimizeAll: () => {
+    set((state) => manager.minimizeAll(state));
+  },
+  toggleMaximize: (id) => {
+    set((state) => manager.toggleMaximize(state, id, state.area));
+  },
+  close: (id) => {
+    set((state) => ({
+      ...manager.closeWindow(state, id),
+      drafts: Object.fromEntries(Object.entries(state.drafts).filter(([key]) => key !== id)),
+    }));
+  },
+  move: (id, position) => {
+    set((state) => manager.moveWindow(state, id, position, state.area));
+  },
+  setBounds: (id, bounds) => {
+    set((state) => manager.setWindowBounds(state, id, bounds));
+  },
+  setDraft: (id, text) => {
+    set((state) => ({ drafts: { ...state.drafts, [id]: text } }));
+  },
+}));
+
+export function isAnyWindowVisible(state: manager.WindowManagerState): boolean {
+  return Object.values(state.windows).some((window) => !window.isMinimized);
+}
+
+function fitWindows(): void {
+  useDesktop.setState((state) => {
+    const area = measureArea();
+    const minSizeOf = (appId: string) =>
+      state.applications.find((application) => application.id === appId)?.minSize ?? {
+        width: 0,
+        height: 0,
+      };
+    return { ...manager.fitToArea(state, area, minSizeOf), area };
+  });
+}
+
+function readSession(): string | null {
+  try {
+    return localStorage.getItem(SESSION_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function saveChanges(): void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let hasWarned = false;
+
+  const save = () => {
+    clearTimeout(timer);
+    timer = undefined;
+    try {
+      localStorage.setItem(SESSION_KEY, serializeSession(useDesktop.getState()));
+      hasWarned = false;
+    } catch {
+      if (hasWarned) return;
+      hasWarned = true;
+      notify(errorMessages.sessionNotSaved.title, errorMessages.sessionNotSaved.body);
+    }
+  };
+
+  // Dragging changes state on every pointer move, so writes are grouped.
+  useDesktop.subscribe(() => {
+    timer ??= setTimeout(save, SAVE_DELAY_MS);
+  });
+  window.addEventListener("pagehide", () => {
+    if (timer !== undefined) save();
+  });
+}
+
+/** Restores the previous session. Call once, before the first render. */
+export function startDesktop(applications: Application[]): void {
+  const knownIds = new Set(applications.map((application) => application.id));
+  useDesktop.setState({ applications, ...parseSession(readSession(), knownIds) });
+  fitWindows();
+  window.addEventListener("resize", fitWindows);
+  saveChanges();
+}
