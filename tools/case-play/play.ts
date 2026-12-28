@@ -1,0 +1,322 @@
+import "fake-indexeddb/auto";
+import { describeAnswer, isAnswered } from "../../src/applications/report/answers.ts";
+import { createCases } from "../../src/case-engine/cases.ts";
+import type { StoredAnswer, VisibleQuestion } from "../../src/case-engine/report-types.ts";
+import { createReports } from "../../src/case-engine/reports.ts";
+import type { Answer } from "../../src/services/crypto/canonical.ts";
+import { createInvestigation } from "../../src/services/evidence/investigation.ts";
+import { readMetadata } from "../../src/services/forensics/metadata.ts";
+import type { Result, VirtualEntry, VirtualFile } from "../../src/services/vfs/types.ts";
+import { createVfs } from "../../src/services/vfs/vfs.ts";
+import { investigationErrorMessages } from "../../src/shared/errors.ts";
+import { decodeText, formatDateTime } from "../../src/shared/text.ts";
+import { openDatabase } from "../../src/storage/database.ts";
+
+// Offers what the interface offers, and nothing else: no IDs, no accepted answers, no fact graph.
+const HELP = `Commands:
+  briefing                      case briefing and people
+  ls [folder]                   list a folder, or the volumes
+  cat <file>                    read text
+  view <file>                   save the file to look at it as an image
+  meta <file>                   embedded and file system metadata
+  search <text>                 find files by name
+  extract <file>                extract a ZIP, whatever its name
+  unlock <file> <password>      open a protected file
+  passwords                     passwords that worked
+  collect <file>                save as evidence
+  evidence                      list the evidence, with its origin
+  questions                     questions of the report and current answers
+  answer <question> <value>     option number (1 or 1,3), date (2026-01-31T14:05) or code
+  attach <question> <evidence>  evidence numbers (1 or 1,3), up to five, replacing the previous
+  check                         what is missing in the report
+  submit                        deliver the report and close the case
+Paths start with the volume, such as "/Volume/Folder/file.txt". Quote paths with spaces.`;
+
+const resultLabels = {
+  proven: "Comprovado",
+  unproven: "Correto, sem prova suficiente",
+  unconfirmed: "Não confirmado",
+};
+
+export type Reply = {
+  output: string;
+  /** Must be run again, in order, to rebuild this state. */
+  isChange: boolean;
+  file?: { name: string; bytes: Uint8Array };
+};
+export type Player = { run(command: string[]): Promise<Reply> };
+
+/** Shown to the player as it is. */
+class PlayFailure extends Error {}
+
+let count = 0;
+
+export async function createPlayer(packed: Uint8Array): Promise<Player> {
+  count += 1;
+  const db = openDatabase(`case-play-${String(count)}`);
+  const vfs = createVfs(db);
+  const clock = { take: () => 0 };
+  const cases = createCases(db);
+  const investigation = createInvestigation(db, vfs, clock);
+  const reports = createReports(db, clock);
+
+  const imported = await cases.importPackage(packed);
+  if (!imported.ok) throw new Error(`${imported.error.code} ${imported.error.detail}`);
+  const caseId = imported.value;
+  await cases.open(caseId);
+
+  function need<T>(
+    result: Result<T, { code: keyof typeof investigationErrorMessages }>,
+  ): T {
+    if (result.ok) return result.value;
+    const { title, body } = investigationErrorMessages[result.error.code];
+    throw new PlayFailure(`${title}: ${body}`);
+  }
+  const usage = (): never => {
+    throw new PlayFailure(HELP);
+  };
+  const reply = (output: string): Reply => ({ output, isChange: false });
+  const changed = (output: string): Reply => ({ output, isChange: true });
+
+  async function find(path: string | undefined): Promise<VirtualEntry> {
+    const [, volumeName, ...rest] = (path ?? usage()).split("/");
+    const volume = need(await vfs.volumes()).find(({ name }) => name === volumeName);
+    if (!volume) return need({ ok: false, error: { code: "NOT_FOUND" } });
+    return need(await vfs.resolvePath(volume.id, rest.join("/")));
+  }
+
+  async function findFile(path: string | undefined): Promise<VirtualFile> {
+    const entry = await find(path);
+    return entry.kind === "file" ? entry : need({ ok: false, error: { code: "WRONG_KIND" } });
+  }
+
+  async function pathOf(entry: VirtualEntry): Promise<string> {
+    const volume = need(await vfs.volumes()).find(({ id }) => id === entry.volumeId);
+    const above = need(await vfs.ancestors(entry.id)).slice(1);
+    return ["", volume?.name ?? "", ...above.map(({ name }) => name), entry.name].join("/");
+  }
+
+  async function zoneOf(entry: VirtualEntry): Promise<string | undefined> {
+    return need(await vfs.volumes()).find(({ id }) => id === entry.volumeId)?.timeZone;
+  }
+
+  async function draft() {
+    const current = await reports.draft(caseId);
+    if (!current) throw new PlayFailure("O caso está encerrado.");
+    return current;
+  }
+
+  /** Questions are numbered from 1, as in the interface. */
+  async function questionAt(position: string | undefined) {
+    const { questions, answers } = await draft();
+    const question = questions[Number(position) - 1] ?? usage();
+    const stored = answers.find(({ questionId }) => questionId === question.id);
+    const empty = { caseId, questionId: question.id, explanation: "", evidenceIds: [] };
+    return { question, answer: stored ?? (empty satisfies StoredAnswer) };
+  }
+
+  function parseAnswer(question: VisibleQuestion, value: string): Answer {
+    if (question.type === "single" || question.type === "multiple") {
+      const ids = value.split(",").map((part) => question.options?.[Number(part) - 1]?.id);
+      const known = ids.filter((id) => id !== undefined);
+      const [first] = known;
+      const isValid = known.length === ids.length && (question.type === "multiple" || ids.length === 1);
+      if (!isValid || first === undefined) throw new PlayFailure("Use the option numbers.");
+      return question.type === "multiple" ? known : first;
+    }
+    if (!isAnswered(question, value)) {
+      throw new PlayFailure("Use a date such as 2026-01-31, 2026-01-31T14 or 2026-01-31T14:05.");
+    }
+    return value;
+  }
+
+  const commands: Record<string, (args: string[]) => Promise<Reply>> = {
+    briefing: async () => {
+      const details = await cases.get(caseId);
+      if (!details) return usage();
+      const { title, briefing, people } = details;
+      const list = people.map(({ name, description }) => `- ${name}: ${description}`);
+      return reply(
+        [
+          title,
+          formatDateTime(briefing.startsAt, briefing.timeZone),
+          briefing.body,
+          "Pessoas:",
+          ...list,
+        ].join("\n"),
+      );
+    },
+
+    ls: async ([path]) => {
+      if (path === undefined || path === "/") {
+        const volumes = need(await vfs.volumes());
+        return reply(
+          volumes
+            .map(({ name, access }) => `/${name}${access === "read" ? " (somente leitura)" : ""}`)
+            .join("\n"),
+        );
+      }
+      const directory = await find(path);
+      const zone = await zoneOf(directory);
+      const entries = need(await vfs.list(directory.id));
+      const lines = entries
+        .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+        .map((entry) =>
+          [
+            entry.kind === "directory" ? `${entry.name}/` : entry.name,
+            entry.kind === "file" ? `${String(entry.size)} B` : "pasta",
+            formatDateTime(entry.modifiedAt, zone),
+            ...(entry.isHidden ? ["[oculto]"] : []),
+          ].join("  "),
+        );
+      return reply(lines.join("\n") || "(vazio)");
+    },
+
+    cat: async ([path]) => {
+      const bytes = need(await vfs.read((await findFile(path)).id));
+      if (bytes.includes(0)) return reply("Este arquivo não é texto.");
+      return reply(decodeText(bytes));
+    },
+
+    view: async ([path]) => {
+      const file = await findFile(path);
+      const bytes = need(await vfs.read(file.id));
+      return { ...reply(file.name), file: { name: file.name, bytes } };
+    },
+
+    meta: async ([path]) => {
+      const file = await findFile(path);
+      await investigation.analyzed(file.id, "metadata");
+      const zone = await zoneOf(file);
+      const fields = await readMetadata(need(await vfs.read(file.id)));
+      return changed(
+        [
+          `Criado: ${formatDateTime(file.createdAt, zone)}`,
+          `Modificado: ${formatDateTime(file.modifiedAt, zone)}`,
+          ...(file.accessedAt === undefined
+            ? []
+            : [`Acessado: ${formatDateTime(file.accessedAt, zone)}`]),
+          ...(zone === undefined ? [] : [`Fuso horário: ${zone}`]),
+          ...(fields.length === 0
+            ? ["Nenhum dado embutido foi encontrado."]
+            : fields.map(({ name, value }) => `${name}: ${value}`)),
+        ].join("\n"),
+      );
+    },
+
+    search: async ([text]) => {
+      const volumes = need(await vfs.volumes());
+      const ids = volumes.map(({ id }) => id);
+      const found = need(await vfs.search(ids, text ?? usage()));
+      return reply((await Promise.all(found.map(pathOf))).join("\n") || "Nada encontrado.");
+    },
+
+    extract: async ([path]) => {
+      const directory = need(await investigation.extract((await findFile(path)).id));
+      return changed(`Extraído em ${await pathOf(directory)}`);
+    },
+
+    unlock: async ([path, password]) => {
+      const file = await findFile(path);
+      const opened = need(await investigation.unlock(file.id, password ?? usage()));
+      return changed(`Aberto: ${await pathOf(opened)}`);
+    },
+
+    passwords: async () =>
+      reply((await investigation.passwords(caseId)).join("\n") || "Nenhuma senha."),
+
+    collect: async ([path]) => {
+      const { evidence } = need(await investigation.collect((await findFile(path)).id));
+      return changed(`Evidência ${String(evidence.number)}: ${evidence.title}`);
+    },
+
+    evidence: async () => {
+      const lines: string[] = [];
+      for (const { id, number, sha256 } of await investigation.list(caseId)) {
+        const custody = await investigation.custody(id);
+        const chain = custody?.chain.map(({ name }) => name).join(" → ") ?? "";
+        lines.push(`${String(number)}. ${chain} (${custody?.deviceName ?? ""})  ${sha256 ?? ""}`);
+      }
+      return reply(lines.join("\n") || "Nenhuma evidência.");
+    },
+
+    questions: async () => {
+      const { questions, answers } = await draft();
+      const evidence = await investigation.list(caseId);
+      const lines = questions.flatMap((question, index) => {
+        const stored = answers.find(({ questionId }) => questionId === question.id);
+        const numbers = evidence
+          .filter(({ id }) => stored?.evidenceIds.includes(id))
+          .map(({ number }) => String(number));
+        const { options = [], precision, timeZone } = question;
+        return [
+          `${String(index + 1)}. ${question.text}`,
+          ...options.map(({ label }, option) => `   ${String(option + 1)}) ${label}`),
+          ...(question.type === "multiple" ? ["   Aceita várias opções."] : []),
+          ...(precision ? [`   Precisão: ${precision}, fuso ${timeZone ?? ""}`] : []),
+          `   Resposta: ${describeAnswer(question, stored?.answer)}`,
+          `   Evidências: ${numbers.join(", ") || "nenhuma"}`,
+        ];
+      });
+      return reply(lines.join("\n"));
+    },
+
+    answer: async ([position, value]) => {
+      const { question, answer } = await questionAt(position);
+      const next = parseAnswer(question, value ?? usage());
+      await reports.saveAnswer({ ...answer, answer: next });
+      return changed(describeAnswer(question, next));
+    },
+
+    attach: async ([position, list]) => {
+      const { answer } = await questionAt(position);
+      const evidence = await investigation.list(caseId);
+      const evidenceIds = (list ?? usage()).split(",").map((part) => {
+        const item = evidence.find(({ number }) => number === Number(part));
+        if (!item) throw new PlayFailure("No such evidence.");
+        return item.id;
+      });
+      if (evidenceIds.length > 5) throw new PlayFailure("At most five.");
+      await reports.saveAnswer({ ...answer, evidenceIds });
+      return changed(`${String(evidenceIds.length)} anexada(s)`);
+    },
+
+    check: async () => {
+      const { questions, answers } = await draft();
+      const issues = questions.flatMap((question, index) => {
+        const stored = answers.find(({ questionId }) => questionId === question.id);
+        const name = `Quesito ${String(index + 1)}`;
+        if (!isAnswered(question, stored?.answer)) return [`${name}: sem resposta.`];
+        return stored?.evidenceIds.length ? [] : [`${name}: resposta sem evidência.`];
+      });
+      return reply(issues.join("\n") || "Todos os quesitos têm resposta e evidência.");
+    },
+
+    submit: async () => {
+      const result = await reports.submit(caseId);
+      const { ending, questions } = need(result);
+      return changed(
+        [
+          ending.title,
+          ending.text,
+          ...questions.map(
+            ({ result: grade }, index) => `Quesito ${String(index + 1)}: ${resultLabels[grade]}`,
+          ),
+        ].join("\n"),
+      );
+    },
+  };
+
+  return {
+    run: async ([name = "", ...args]) => {
+      const command = Object.hasOwn(commands, name) ? commands[name] : undefined;
+      if (!command) return reply(HELP);
+      try {
+        return await command(args);
+      } catch (error) {
+        if (error instanceof PlayFailure) return reply(error.message);
+        throw error;
+      }
+    },
+  };
+}

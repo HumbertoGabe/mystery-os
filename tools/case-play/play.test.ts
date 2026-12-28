@@ -1,0 +1,108 @@
+import { readFile } from "node:fs/promises";
+import { beforeAll, describe, expect, it } from "vitest";
+import { createPlayer, type Player } from "./play.ts";
+
+const fixture = new Uint8Array(
+  await readFile(new URL("../../fixtures/smoke-case/smoke-case.mystery", import.meta.url)),
+);
+const laptop = "/Notebook de teste/Documentos";
+const caseFolder = "/Estação de trabalho/Casos/Caso de teste";
+
+async function play(player: Player, ...commands: string[][]) {
+  let output = "";
+  for (const command of commands) ({ output } = await player.run(command));
+  return output;
+}
+
+describe("looking around", () => {
+  let player: Player;
+  beforeAll(async () => {
+    player = await createPlayer(fixture);
+  });
+
+  it.each<[string[], string | RegExp]>([
+    [["briefing"], "Este caso verifica a plataforma."],
+    [["briefing"], "Pessoa Um"],
+    [["ls"], "/Notebook de teste (somente leitura)"],
+    [["ls", laptop], /foto\.jpg.*01\/03\/2026, 10:00/],
+    [["ls", "/Notebook de teste"], /\.oculto\.txt.*\[oculto\]/],
+    [["cat", `${laptop}/leia-me.txt`], "Arquivo de texto de teste."],
+    [["cat", `${laptop}/foto.jpg`], "não é texto"],
+    [["search", "TABELA"], `${laptop}/tabela.csv`],
+    [["meta", `${laptop}/foto.jpg`], "DateTimeOriginal: 2026:02:27 22:41:09"],
+    [["questions"], "2. Qual é o código do arquivo protegido?"],
+    [["cat", "/Notebook de teste/nada"], "Item não encontrado"],
+    [["extract", `${laptop}/leia-me.txt`], "Não há nada para extrair"],
+    [["dance"], "Commands:"],
+    [["cat"], "Commands:"],
+  ])("%j", async (command, expected) => {
+    expect(await play(player, command)).toMatch(
+      expected instanceof RegExp ? expected : new RegExp(expected.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
+    );
+  });
+
+  it("does not show devices the player has not received", async () => {
+    expect(await play(player, ["ls"])).not.toContain("Pen drive");
+  });
+
+  it("gives images as files to look at", async () => {
+    const { file } = await player.run(["view", `${laptop}/foto.jpg`]);
+    expect(file?.name).toBe("foto.jpg");
+    expect(file?.bytes.length).toBeGreaterThan(1000);
+  });
+});
+
+const solution = [
+  ["extract", `${laptop}/imagem.jpg`],
+  ["unlock", `${caseFolder}/imagem/interno/segredo.cofre`, "aguia 7"],
+  ["collect", `${laptop}/leia-me.txt`],
+  ["collect", `${caseFolder}/imagem/interno/codigo.txt`],
+  ["answer", "1", "2"],
+  ["attach", "1", "1"],
+  ["answer", "2", "AB-1234"],
+  ["attach", "2", "2"],
+];
+
+describe("solving", () => {
+  it("reaches the proven ending with the interface's own actions", async () => {
+    const player = await createPlayer(fixture);
+    await play(player, ...solution);
+    expect(await play(player, ["evidence"])).toContain("imagem.jpg → segredo.cofre → codigo.txt");
+    expect(await play(player, ["check"])).toBe("Quesito 3: sem resposta.");
+    const output = await play(player, ["submit"]);
+    expect(output).toContain("Versão comprovada do final certo.");
+    expect(output).toContain("Quesito 1: Comprovado");
+    expect(output).toContain("Quesito 3: Não confirmado");
+  });
+
+  it("says only that a wrong password did not work, and does not save the attempt", async () => {
+    const player = await createPlayer(fixture);
+    await play(player, ["extract", `${laptop}/imagem.jpg`]);
+    const attempt = ["unlock", `${caseFolder}/imagem/interno/segredo.cofre`, "errada"];
+    expect(await player.run(attempt)).toEqual({
+      output: "O arquivo não abriu: Essa senha não funcionou.",
+      isChange: false,
+    });
+  });
+
+  it("marks what must be replayed to continue later", async () => {
+    const player = await createPlayer(fixture);
+    const changes = [];
+    for (const command of [["ls"], ...solution, ["check"]]) {
+      const { isChange } = await player.run(command);
+      if (isChange) changes.push(command);
+    }
+    expect(changes).toEqual(solution);
+    const again = await createPlayer(fixture);
+    await play(again, ...changes);
+    expect(await play(again, ["submit"])).toContain("Versão comprovada");
+  });
+
+  it("refuses answers and evidence that do not exist", async () => {
+    const player = await createPlayer(fixture);
+    expect(await play(player, ["answer", "9", "1"])).toContain("Commands:");
+    expect(await play(player, ["answer", "1", "7"])).toContain("Use the option numbers");
+    expect(await play(player, ["answer", "3", "ontem"])).toContain("2026-01-31T14:05");
+    expect(await play(player, ["attach", "1", "4"])).toContain("No such evidence");
+  });
+});

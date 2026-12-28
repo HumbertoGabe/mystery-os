@@ -2,7 +2,7 @@
 
 Installed versions. `package-lock.json` is authoritative. Requires Node.js 22.18 or newer.
 
-**Updated at:** M4
+**Updated at:** M5, platform part
 
 ## Runtime
 
@@ -27,7 +27,7 @@ Installed versions. `package-lock.json` is authoritative. Requires Node.js 22.18
 | typescript | 6.0.3 | Type checking |
 | vitest | 5.1.2 | Unit tests |
 | @playwright/test | 1.66.1 | Browser tests |
-| fake-indexeddb | 6.2.9 | IndexedDB for unit tests |
+| fake-indexeddb | 6.2.9 | IndexedDB for unit tests and `case-play` |
 | fast-check | 5.0.1 | Randomized (property) tests |
 | piexifjs | 1.0.6 | Writes photo metadata when building a case |
 | eslint | 10.17.0 | Linting |

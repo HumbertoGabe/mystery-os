@@ -18,7 +18,13 @@ export type SourceContent =
   | Uint8Array
   | { zip: Record<string, SourceContent> }
   | {
-      lock: { id: string; password: string; normalization?: Normalization };
+      /** `passwordFact` is the fact that tells the player the password. */
+      lock: {
+        id: string;
+        password: string;
+        normalization?: Normalization;
+        passwordFact: string;
+      };
       name: string;
       content: SourceContent;
     };
@@ -68,6 +74,23 @@ export type SourceEnding = {
   body: EndingBody;
 };
 
+/** What a tool must return when the player examines the item. */
+export type Proof =
+  | { check: "textContains"; value: string }
+  /** `field` is the technical name, such as DateTimeOriginal. */
+  | { check: "metadata"; field: string; value: string }
+  | { check: "hashDiffers"; reference: string }
+  /** Only the blind playthrough can check it. */
+  | { check: "visual"; note: string };
+
+/** Never enters the package. */
+export type Fact = {
+  id: string;
+  /** Question IDs. */
+  requiredFor: string[];
+  sources: { item: SourceItem; needsFacts: string[]; proof: Proof }[];
+};
+
 /** What a case author writes. `source.ts` in the case folder exports one as default. */
 export type CaseSource = {
   manifest: Omit<Manifest, "formatVersion" | "packing" | "kdfIterations">;
@@ -78,6 +101,7 @@ export type CaseSource = {
   conversations: Conversation[];
   rules: Rule[];
   hints: Hint[];
+  facts: Fact[];
   questions: SourceQuestion[];
   endings: SourceEnding[];
   defaultEnding: EndingBody;

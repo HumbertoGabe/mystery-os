@@ -3,7 +3,7 @@
 Personal, single-player digital forensics game that runs in a desktop browser.
 The specification is [`docs/Mystery_OS_Blueprint_v2.1.md`](docs/Mystery_OS_Blueprint_v2.1.md).
 
-**Status:** M4 (core investigation). The public test case can be played from import to its ending.
+**Status:** M5, platform part. The verifier and the text player are ready; the first sealed case is written elsewhere.
 
 ## Play
 

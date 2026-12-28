@@ -64,7 +64,7 @@ const source: CaseSource = {
                     zip: {
                       "leia.txt": "A senha do arquivo protegido é Águia 7.\n",
                       "interno/segredo.cofre": {
-                        lock: { id: "lock-0001", password: "Águia 7" },
+                        lock: { id: "lock-0001", password: "Águia 7", passwordFact: "k-0002" },
                         name: "codigo.txt",
                         content: "Código do teste: AB-1234.\n",
                       },
@@ -104,6 +104,54 @@ const source: CaseSource = {
   conversations: [],
   rules: [],
   hints: [],
+  facts: [
+    {
+      id: "k-0001",
+      requiredFor: ["q-0001"],
+      sources: [
+        {
+          item: "f-0002",
+          needsFacts: [],
+          proof: { check: "textContains", value: "Arquivo de texto de teste." },
+        },
+        { item: "f-0004", needsFacts: [], proof: { check: "textContains", value: "# Guia" } },
+      ],
+    },
+    {
+      id: "k-0002",
+      requiredFor: ["q-0002"],
+      sources: [
+        {
+          item: { extractedFrom: "f-0007", path: "leia.txt" },
+          needsFacts: [],
+          proof: { check: "textContains", value: "Águia 7" },
+        },
+      ],
+    },
+    {
+      id: "k-0003",
+      requiredFor: ["q-0002"],
+      sources: [
+        {
+          item: { decryptedFrom: { extractedFrom: "f-0007", path: "interno/segredo.cofre" } },
+          needsFacts: ["k-0002"],
+          proof: { check: "textContains", value: "AB-1234" },
+        },
+      ],
+    },
+    {
+      id: "k-0004",
+      requiredFor: ["q-0003"],
+      sources: [
+        {
+          item: "f-0006",
+          needsFacts: [],
+          proof: { check: "metadata", field: "DateTimeOriginal", value: "2026:02:27 22:41:09" },
+        },
+        { item: "f-0006", needsFacts: [], proof: { check: "visual", note: "Formas simples." } },
+      ],
+    },
+  ],
   questions: [
     {
       id: "q-0001",

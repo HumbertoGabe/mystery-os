@@ -1,6 +1,6 @@
 # Troubleshooting
 
-**Updated at:** M4
+**Updated at:** M5, platform part
 
 ## "A porta 4190 já está em uso" (or 5190)
 
@@ -75,6 +75,20 @@ accent. If that fails too, the problem is in the platform: run `npm test`.
 
 Builder and game must turn an answer into the same text. After changing
 `src/services/crypto/canonical.ts`, every case built before the change must be built again.
+
+## The builder says "Nothing was written"
+
+Each `failure:` line names the ID and the problem.
+
+| Failure | Usual cause |
+|---|---|
+| `does not show in the file` | The clue was declared but the file does not contain it exactly |
+| `has a source that does not exist` | Wrong ID, or wrong path inside a ZIP |
+| `cannot be reached` | Facts that depend on each other, or a device the player never receives |
+| `cannot be proven` | Fewer reachable accepted items than `minimumEvidence` |
+| `does not open` | An earlier ending already accepts the same answers |
+| `never shows its proven version` | `whenProven` on a wrong answer |
+| `never shows its not proven version` | No selecting question asks for evidence |
 
 ## Missing packages or strange errors after an interrupted install
 

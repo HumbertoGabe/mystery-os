@@ -1,0 +1,204 @@
+import { describe, expect, it } from "vitest";
+import source from "../../fixtures/smoke-case/source.ts";
+import { buildCase } from "../case-builder/build.ts";
+import type { CaseSource, SourceContent, SourceNode } from "../case-builder/source.ts";
+import { formatSummary, verifyCase } from "./verify.ts";
+
+const options = { kdfIterations: 1 };
+
+/** `built` is what goes into the package, when it differs from what the author declares. */
+async function verify(declared: CaseSource, built = declared) {
+  return verifyCase(declared, await buildCase(built, options));
+}
+
+function change(edit: (copy: CaseSource) => void): CaseSource {
+  const copy = structuredClone(source);
+  edit(copy);
+  return copy;
+}
+
+function required<T>(value: T | undefined): T {
+  if (value === undefined) throw new Error("fixture changed");
+  return value;
+}
+
+function fileOf(copy: CaseSource, id: string): Extract<SourceNode, { content: SourceContent }> {
+  const search = (nodes: SourceNode[]): SourceNode | undefined => {
+    for (const node of nodes) {
+      const found = node.id === id ? node : "children" in node ? search(node.children) : undefined;
+      if (found) return found;
+    }
+    return undefined;
+  };
+  const roots = copy.devices.flatMap(({ volumes }) => volumes.flatMap(({ children }) => children));
+  const node = required(search(roots));
+  if (!("content" in node)) throw new Error("not a file");
+  return node;
+}
+
+describe("verifyCase", () => {
+  it("passes the fixture and summarizes it without content", async () => {
+    const result = await verify(source);
+    expect(result.failures).toEqual([]);
+    expect(formatSummary(result)).toBe(
+      [
+        "Case smoke-case: PASS",
+        "Clues checked against bytes: 5/5 (visual: 1)",
+        "Required facts reachable: 4/4",
+        "Locks verified: 1/1",
+        "Questions verified: 3/3",
+        "Endings verified: 2/2",
+        "Blind playthrough: pending",
+        "Warnings: 3",
+      ].join("\n"),
+    );
+  });
+
+  it.each<[string, (copy: CaseSource) => void, string]>([
+    [
+      "a fact that depends on itself",
+      (copy) => {
+        required(required(copy.facts[1]).sources[0]).needsFacts = ["k-0003"];
+      },
+      "k-0002 cannot be reached",
+    ],
+    [
+      "a fact on a device the player never receives",
+      (copy) => {
+        const fact = required(copy.facts[0]);
+        fact.sources = [{ item: "f-0100", needsFacts: [], proof: { check: "visual", note: "" } }];
+      },
+      "k-0001 cannot be reached",
+    ],
+    [
+      "a source that does not exist",
+      (copy) => {
+        required(required(copy.facts[0]).sources[0]).item = "f-0999";
+      },
+      "k-0001 has a source that does not exist",
+    ],
+    [
+      "a question without facts",
+      (copy) => {
+        copy.facts = copy.facts.filter(({ id }) => id !== "k-0004");
+      },
+      "q-0003 has no required fact",
+    ],
+    [
+      "accepted evidence that does not exist",
+      (copy) => {
+        required(copy.questions[1]).acceptedEvidence = [{ decryptedFrom: "f-0002" }];
+      },
+      "q-0002 accepts evidence that does not exist",
+    ],
+    [
+      "a question that needs more evidence than it accepts",
+      (copy) => {
+        required(copy.questions[0]).minimumEvidence = 2;
+      },
+      "q-0001 cannot be proven",
+    ],
+    [
+      "a hidden question, which nothing can reveal yet",
+      (copy) => {
+        required(copy.questions[2]).startsHidden = true;
+      },
+      "q-0003 can never be revealed",
+    ],
+    [
+      "an ending hidden behind another",
+      (copy) => {
+        copy.endings.push({ ...required(copy.endings[1]), id: "e-0003" });
+        required(copy.endings[2]).body = { title: "Outro", whenNotProven: "Outro" };
+      },
+      "e-0003 does not open",
+    ],
+    [
+      "a proven version for a wrong answer",
+      (copy) => {
+        required(copy.endings[1]).body.whenProven = "Nunca aparece.";
+      },
+      "e-0002 never shows its proven version",
+    ],
+    [
+      "a password in the summary",
+      (copy) => {
+        copy.manifest.summary = "Comece pela aguia 7.";
+      },
+      "manifest contains a password or an answer",
+    ],
+    [
+      "an ID that says something",
+      (copy) => {
+        required(copy.people[0]).id = "culpado-0001";
+      },
+      "culpado-0001 is not a neutral id",
+    ],
+  ])("fails %s", async (_name, edit, failure) => {
+    const { failures } = await verify(change(edit));
+    expect(failures).toContain(failure);
+  });
+
+  it("fails a clue that was declared but never written into the file", async () => {
+    const built = change((copy) => {
+      fileOf(copy, "f-0002").content = "Arquivo vazio de pistas.\n";
+    });
+    const { failures, clues } = await verify(source, built);
+    expect(failures).toContain("k-0001 source 1 does not show in the file");
+    expect(clues).toMatchObject({ passed: 4, total: 5 });
+  });
+
+  it("fails metadata and hashes that do not match", async () => {
+    const sameHash = "8b6f0a1f3d1d0f9d5c1c4e6cfa6d5a5b9b0c7f3d2e1a4b5c6d7e8f9a0b1c2d3e";
+    const copy = change(({ facts }) => {
+      const fact = required(facts[3]);
+      fact.sources = [
+        {
+          item: "f-0006",
+          needsFacts: [],
+          proof: { check: "metadata", field: "DateTimeOriginal", value: "2020:01:01 00:00:00" },
+        },
+        { item: "f-0006", needsFacts: [], proof: { check: "hashDiffers", reference: sameHash } },
+        { item: "f-0006", needsFacts: [], proof: { check: "hashDiffers", reference: "abc" } },
+      ];
+    });
+    const { failures } = await verify(copy);
+    expect(failures).toContain("k-0004 source 1 does not show in the file");
+    expect(failures).not.toContain("k-0004 source 2 does not show in the file");
+    expect(failures).toContain("k-0004 source 3 does not show in the file");
+  });
+
+  it("fails a lock whose password is another one or is never written", async () => {
+    const wrong = change((copy) => {
+      const { content } = fileOf(copy, "f-0007");
+      const inner = (content as { zip: Record<string, SourceContent> }).zip["interno/segredo.cofre"];
+      (inner as { lock: { password: string } }).lock.password = "outra";
+    });
+    expect((await verify(source, wrong)).failures).toContain(
+      "lock-0001 does not open with its password",
+    );
+
+    const exact = change((copy) => {
+      const { content } = fileOf(copy, "f-0007");
+      const { zip } = content as { zip: Record<string, SourceContent> };
+      (zip["interno/segredo.cofre"] as { lock: { normalization?: string } }).lock.normalization =
+        "exact";
+      zip["leia.txt"] = "A senha é águia 7.";
+    });
+    expect((await verify(exact)).failures).toContain(
+      "lock-0001 needs an exact password that is not written anywhere",
+    );
+  });
+
+  it("never mentions content in failures or warnings", async () => {
+    const { failures, warnings } = await verify(
+      change((copy) => {
+        copy.manifest.summary = "AB-1234";
+        copy.facts = [];
+      }),
+    );
+    const text = [...failures, ...warnings].join("\n");
+    expect(text).not.toMatch(/1234|guia 7|Final|Opção/i);
+    expect(failures.length).toBeGreaterThan(1);
+  });
+});

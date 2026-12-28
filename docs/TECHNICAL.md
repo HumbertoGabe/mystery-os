@@ -3,7 +3,7 @@
 Describes what exists today. The full design is in
 [`Mystery_OS_Blueprint_v2.1.md`](Mystery_OS_Blueprint_v2.1.md).
 
-**Updated at:** M4
+**Updated at:** M5, platform part
 
 ## Layout
 
@@ -22,7 +22,9 @@ Describes what exists today. The full design is in
 | `src/services/evidence/` | Evidence, custody log, extraction, protected files |
 | `src/services/clock/` | Investigation time |
 | `src/case-engine/` | Package format, validation, installed cases, grading, reports |
-| `tools/case-builder/` | Turns a case source into a `.mystery` file |
+| `tools/case-builder/` | Turns a case source into a `.mystery` file, and packs the author archive |
+| `tools/case-verifier/` | Checks that a case can be solved |
+| `tools/case-play/` | Text-only player for blind playthroughs |
 | `fixtures/smoke-case/` | The public test case: source and built package |
 | `src/storage/database.ts` | Database schema, versions and the initial workstation |
 | `src/shared/` | Icons and the player-facing error messages |
@@ -94,8 +96,7 @@ has received, and only for that case. `vfs.volumes()` lists mounted volumes only
 
 **Clock.** While a case is open, the taskbar shows its fixed date and time.
 
-**Building.** `node tools/case-builder/cli.ts <folder> <output.mystery>` reads `source.ts` from the
-folder and ends by running the game's own reader on the result. The fixture uses predictable random
+**Building.** `buildCase` ends by running the game's own reader on the result. The fixture uses predictable random
 bytes to be reproducible; real cases never do. A test fails if the fixture is out of date.
 
 **Database versions.** Never edit a released version in `database.ts`. Add the next one, with an
@@ -131,6 +132,33 @@ only where they work would reveal a disguised file.
 **Case source.** File content can be text, bytes, a ZIP or a protected file, nested. Questions list
 every accepted answer, and endings list the accepted answers per question. See
 `tools/case-builder/source.ts` and the fixture.
+
+## Authoring a case
+
+The source of a real case never enters this folder. Work in a folder outside it, with a `source.ts`
+that exports a `CaseSource` as default. The fixture is a complete example. Code from this project is
+imported by address, such as `file:///C:/.../misterio/tools/case-builder/exif.ts`.
+
+| Command | Result |
+|---|---|
+| `node tools/case-builder/cli.ts build <folder> <out.mystery> [playthrough]` | Builds and verifies. Writes nothing if a check fails |
+| `node tools/case-builder/cli.ts archive <folder> <out.mystery-author>` | Packs the author's folder, without earlier packages |
+| `node tools/case-builder/cli.ts restore <in.mystery-author> <empty folder>` | Unpacks it |
+| `node tools/case-play/cli.ts <case.mystery> <session folder> [command]` | Plays by text. Without a command, lists them |
+
+**Output.** The first two print counts and IDs only, so the player may see them. `restore` and
+`case-play` handle case content.
+
+**IDs** must be a known prefix and a number: `f`, `dev`, `vol`, `p`, `m`, `c`, `r`, `q`, `o`, `e`,
+`k` (fact) or `lock`, such as `f-0142`.
+
+**What the verifier checks today:** IDs, clues against the packaged bytes, reachable facts, locks,
+questions, endings in every combination and version, and passwords or answers in the manifest. Hints,
+rules and devices added during play are not checked yet: a case that depends on a rule fails, because
+nothing reveals the question or the device. Clues that need the tools of M7 (signatures and decoders)
+cannot be declared yet.
+
+**Sessions of `case-play`** store the actions, not the state, and repeat them on every run.
 
 ## Decisions
 
