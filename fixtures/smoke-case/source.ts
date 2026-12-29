@@ -17,7 +17,7 @@ const encoded = new TextDecoder().decode(encodeSteps(new TextEncoder().encode("�
 const source: CaseSource = {
   manifest: {
     id: "smoke-case",
-    version: "1.7.0",
+    version: "1.8.0",
     title: "Caso de teste",
     summary: "Dados técnicos para testar a plataforma. Não tem história.",
     estimatedMinutes: 5,
@@ -272,6 +272,11 @@ const source: CaseSource = {
       when: { type: "reportFailed", times: 1 },
       then: [{ type: "deliverToInbox", messageId: "m-0004" }],
     },
+    {
+      id: "r-0005",
+      when: { type: "identified", count: 3 },
+      then: [{ type: "notify", title: "Fichas de teste", body: "As três fichas estão certas." }],
+    },
   ],
   hints: [
     {
@@ -434,6 +439,51 @@ const source: CaseSource = {
       minimumEvidence: 1,
     },
   ],
+  sheets: {
+    lists: [
+      {
+        id: "li-0001",
+        label: "Nome",
+        options: [
+          { id: "o-0101", label: "Pessoa Um" },
+          { id: "o-0102", label: "Pessoa Dois" },
+          { id: "o-0103", label: "Pessoa Três" },
+        ],
+      },
+      {
+        id: "li-0002",
+        label: "Papel no teste",
+        options: [
+          { id: "o-0201", label: "Tirou a foto" },
+          { id: "o-0202", label: "Recebeu a tabela" },
+          { id: "o-0203", label: "Não aparece" },
+        ],
+      },
+    ],
+    // The answers follow the order of the options.
+    sheets: [
+      {
+        id: "sh-0001",
+        title: "Quem estava com a câmera?",
+        itemId: "f-0006",
+        focus: { x: 0.25, y: 0.25, width: 0.5, height: 0.5 },
+        answers: ["o-0101", "o-0201"],
+        needsFacts: ["k-0004"],
+      },
+      {
+        id: "sh-0002",
+        title: "Quem respondeu ao e-mail?",
+        answers: ["o-0102", "o-0202"],
+        needsFacts: [],
+      },
+      {
+        id: "sh-0003",
+        title: "Quem falta?",
+        answers: ["o-0103", "o-0203"],
+        needsFacts: [],
+      },
+    ],
+  },
   endings: [
     {
       id: "e-0001",

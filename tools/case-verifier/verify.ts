@@ -2,6 +2,7 @@ import { gradeReport, MAX_EVIDENCE, type GivenAnswer } from "../../src/case-engi
 import { readPackage } from "../../src/case-engine/package.ts";
 import { chooseHint, type GivenHint } from "../../src/case-engine/hints.ts";
 import { fireRules, holds, type RuleState } from "../../src/case-engine/rules.ts";
+import { groupSize } from "../../src/case-engine/sheets.ts";
 import { INBOX, type CasePackage, type Condition } from "../../src/case-engine/schemas.ts";
 import {
   canonicalAnswer,
@@ -24,6 +25,7 @@ import type {
   SourceEnding,
   SourceNode,
   SourceQuestion,
+  SourceSheet,
 } from "../case-builder/source.ts";
 
 type Count = { passed: number; total: number };
@@ -42,6 +44,8 @@ export type Verification = {
   variety: number;
   /** Rules that fire while the player investigates. */
   reactions: Count;
+  /** Sheets that the player can get right. Zero in a case without them. */
+  sheets: Count;
   failures: string[];
   warnings: string[];
 };
@@ -65,7 +69,7 @@ type Item = {
   lock?: DeclaredLock;
 };
 
-const NEUTRAL_ID = /^(f|d|dev|vol|p|m|c|r|q|o|e|k|s|lock)-\d{3,5}(-root)?$/;
+const NEUTRAL_ID = /^(f|d|dev|vol|p|m|c|r|q|o|e|k|s|lock|sh|li)-\d{3,5}(-root)?$/;
 /** Shorter texts, such as "7", would be found everywhere. */
 const SHORTEST_SECRET = 3;
 /** A case that is only reading, or where nothing happens, was boring to play. */
@@ -183,8 +187,25 @@ function reach(
   { devices, rules }: CasePackage["content"],
   items: Map<string, Item>,
   facts: { id: string; sources: ResolvedSource[] }[],
-  { mayFail }: { mayFail: boolean },
+  { mayFail, sheets }: { mayFail: boolean; sheets: SourceSheet[] },
 ) {
+  const revealedSheets = new Set<string>();
+  const identifiable = () =>
+    sheets.filter(
+      ({ id, startsHidden, itemId, needsFacts }) =>
+        (!startsHidden || revealedSheets.has(id)) &&
+        (itemId === undefined || reachedItems.has(itemId)) &&
+        needsFacts.every((one) => reachedFacts.has(one)),
+    );
+  /** The game confirms in groups, so what is known may still wait. */
+  const confirmed = () => {
+    let done = 0;
+    const known = identifiable().length;
+    while (done < sheets.length && known - done >= groupSize(sheets.length - done)) {
+      done += groupSize(sheets.length - done);
+    }
+    return done;
+  };
   const reachedItems = new Set<string>();
   const reachedFacts = new Set<string>();
   const revealedQuestions = new Set<string>();
@@ -201,6 +222,7 @@ function reach(
     analyzed: (id: string) => has(id) && items.get(id)?.kind === "file",
     unlocked: (lockId: string) => [...reachedItems].some((id) => items.get(id)?.lock?.id === lockId),
     reportFailed: () => mayFail,
+    identified: (count: number) => confirmed() >= count,
   };
   const progress = () => reachedItems.size + reachedFacts.size + state.firedRuleIds.length;
   let before = -1;
@@ -227,9 +249,10 @@ function reach(
       if (action.type === "addDevice") received.add(action.deviceId);
       if (action.type === "deliverToInbox") delivered.add(action.messageId);
       if (action.type === "revealQuestion") revealedQuestions.add(action.questionId);
+      if (action.type === "revealSheet") revealedSheets.add(action.sheetId);
     }
   }
-  return { reachedItems, reachedFacts, revealedQuestions, state, deeds };
+  return { reachedItems, reachedFacts, revealedQuestions, state, deeds, confirmed: confirmed() };
 }
 
 /** How the player finds a clue out. Plain reading is one way among others. */
@@ -305,6 +328,7 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
     hints: { passed: 0, total: source.facts.filter(({ requiredFor }) => requiredFor.length > 0).length },
     variety: 0,
     reactions: { passed: 0, total: source.rules.length },
+    sheets: { passed: 0, total: source.sheets?.sheets.length ?? 0 },
     failures,
     warnings,
   };
@@ -331,6 +355,9 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
     ...content.report.questions,
     ...content.report.questions.flatMap(({ options = [] }) => options),
     ...content.report.endings,
+    ...(content.sheets?.sheets ?? []),
+    ...(content.sheets?.lists ?? []),
+    ...(content.sheets?.lists ?? []).flatMap(({ options }) => options),
     ...source.facts,
     ...locks,
   ].map(({ id }) => id);
@@ -389,14 +416,22 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
   }
 
   // 3. Reachability.
-  const { reachedItems, reachedFacts, revealedQuestions, state, deeds } = reach(
+  const sourceSheets = source.sheets?.sheets ?? [];
+  const { reachedItems, reachedFacts, revealedQuestions, state, deeds, confirmed } = reach(
     content,
     items,
     facts,
-    { mayFail: false },
+    { mayFail: false, sheets: sourceSheets },
   );
   // A wrong report may bring more, which nobody must need.
-  const afterFailing = reach(content, items, facts, { mayFail: true });
+  const afterFailing = reach(content, items, facts, { mayFail: true, sheets: sourceSheets });
+  result.sheets.passed = confirmed;
+  if (confirmed < sourceSheets.length) failures.push("not every sheet can be confirmed");
+  for (const { id, needsFacts } of sourceSheets) {
+    for (const needed of needsFacts) {
+      if (!factIds.has(needed)) failures.push(`${id} refers to missing ${needed}`);
+    }
+  }
   const { firedRuleIds } = afterFailing.state;
   for (const { id } of facts) {
     if (reachedFacts.has(id)) result.facts.passed += 1;
@@ -417,7 +452,7 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
   // What waits for the player at the start is not an answer to anything they did.
   const atStart: RuleState = { firedRuleIds: [], flags: {} };
   const no = () => false;
-  const nothingDone = { opened: no, analyzed: no, unlocked: no, evidenceSaved: no, contradicted: no, reportFailed: no };
+  const nothingDone = { opened: no, analyzed: no, unlocked: no, evidenceSaved: no, contradicted: no, reportFailed: no, identified: no };
   fireRules(content.rules, atStart, nothingDone);
   const visibleReactions = content.rules.filter(
     ({ id, then }) =>
@@ -612,6 +647,7 @@ export function formatSummary(result: Verification, playthrough = "pending"): st
     `Endings verified: ${count(endings)}`,
     `Hints verified: ${count(result.hints)}`,
     `Reactions verified: ${count(reactions)}`,
+    ...(result.sheets.total > 0 ? [`Sheets verified: ${count(result.sheets)}`] : []),
     `Ways of finding things out: ${String(result.variety)}`,
     `Blind playthrough: ${playthrough}`,
     `Warnings: ${String(warnings.length)}`,

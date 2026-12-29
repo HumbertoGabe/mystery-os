@@ -65,6 +65,15 @@ O **Quadro** é o mural da investigação. Tudo nele é seu: o jogo não diz se 
 Na **Linha do tempo**, anote cada data que achar e de qual relógio ela veio. O jogo põe tudo na ordem certa, mesmo
 com fusos diferentes, e mostra quanto tempo passou entre uma coisa e outra.
 
+### Fichas
+
+Aparece nos casos em que você precisa descobrir quem é quem. Cada ficha tem uma pergunta e, às vezes, um trecho de foto.
+Clique no trecho para abrir a foto inteira.
+
+- Escolha uma opção em cada lista. Dá para mudar quando quiser.
+- O jogo confirma três fichas certas de uma vez, e não diz nada antes disso. As últimas são confirmadas todas juntas.
+- O texto no alto diz quantas precisam estar certas para a próxima confirmação.
+
 ### Dispositivos
 
 O aplicativo **Dispositivos** separa celulares, notebooks e pen drives. Abra um para ver só os arquivos, os

@@ -9,6 +9,7 @@ export async function openTarget({ kind, id }: NoticeTarget): Promise<void> {
   const { showIn } = useDesktop.getState();
   if (kind === "device") showIn(applicationIds.devices, { device: id });
   if (kind === "question") showIn(applicationIds.report, { question: id });
+  if (kind === "sheet") showIn(applicationIds.sheets, { sheet: id });
   if (kind === "mail") {
     const mail = await communications.mail();
     const inbox = mail?.mailboxes.find((mailbox) => mailbox.id === INBOX);

@@ -6,6 +6,7 @@ import type { Result } from "../services/vfs/types.ts";
 import { findBrokenReferences } from "./references.ts";
 import {
   contentSchemas,
+  optionalSchemas,
   manifestSchema,
   type CaseContent,
   type CasePackage,
@@ -98,13 +99,21 @@ async function open(data: Uint8Array): Promise<CasePackage> {
   const packed = await decrypt(sealed, fromBase64(key), fromBase64(iv));
   if (!packed) throw new PackageFailure("INVALID_CONTENT", "content.bin");
 
-  const inner = unzip(packed, (name) => name in contentSchemas || BLOB_NAME.test(name));
+  const inner = unzip(packed, (name) => name in contentSchemas || name in optionalSchemas || BLOB_NAME.test(name));
   const read = <K extends keyof typeof contentSchemas>(name: K) =>
     validate<z.infer<(typeof contentSchemas)[K]>>(
       contentSchemas[name] as unknown as z.ZodType<z.infer<(typeof contentSchemas)[K]>>,
       parseJson(inner[name], name),
       name,
     );
+  const readOptional = <K extends keyof typeof optionalSchemas>(name: K) =>
+    inner[name] &&
+    validate<z.infer<(typeof optionalSchemas)[K]>>(
+      optionalSchemas[name] as unknown as z.ZodType<z.infer<(typeof optionalSchemas)[K]>>,
+      parseJson(inner[name], name),
+      name,
+    );
+  const sheets = readOptional("sheets.json");
   const { devices, volumes, entries } = read("devices.json");
   const content: CaseContent = {
     briefing: read("briefing.json"),
@@ -117,6 +126,7 @@ async function open(data: Uint8Array): Promise<CasePackage> {
     rules: read("events.json"),
     hints: read("hints.json"),
     report: read("report.json"),
+    ...(sheets && { sheets }),
   };
   const blobs = new Map<string, Uint8Array>();
   for (const [name, bytes] of Object.entries(inner)) {
@@ -152,6 +162,7 @@ export async function writePackage({ manifest, content, blobs }: CasePackage): P
     "events.json": json(content.rules),
     "hints.json": json(content.hints),
     "report.json": json(content.report),
+    ...(content.sheets && { "sheets.json": json(content.sheets) }),
     ...Object.fromEntries([...blobs].map(([id, bytes]) => [`blobs/${id}`, bytes])),
   };
   // A fixed date keeps the build time out of the package and the fixture reproducible.

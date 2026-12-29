@@ -19,6 +19,7 @@ import {
   PhoneObject,
   PictureObject,
   SafeObject,
+  SheetsObject,
 } from "../shared/components/objects.tsx";
 import { BoardApp } from "./board/BoardApp.tsx";
 import { CaseCenter } from "./cases/CaseCenter.tsx";
@@ -35,6 +36,7 @@ import { Notepad } from "./notepad/Notepad.tsx";
 import { Properties } from "./properties/Properties.tsx";
 import { Report } from "./report/Report.tsx";
 import { SearchApp } from "./search/SearchApp.tsx";
+import { SheetsApp } from "./sheets/SheetsApp.tsx";
 import { Settings } from "./settings/Settings.tsx";
 import { TerminalApp } from "./terminal/TerminalApp.tsx";
 import { Vault } from "./vault/Vault.tsx";
@@ -130,6 +132,22 @@ export const applications: Application[] = [
       does: "Um mural para ligar pessoas, evidências e ideias, e uma linha do tempo.",
       when: "Puxe um fio do alfinete de um cartão até outro e diga qual é a relação. Clique em um cartão para ver só as ligações dele.",
       example: "duas evidências que se desmentem podem ser ligadas como “Não combinam”.",
+    },
+  },
+  {
+    id: applicationIds.sheets,
+    title: "Fichas",
+    icon: SheetsObject,
+    component: SheetsApp,
+    defaultSize: { width: 1020, height: 640 },
+    minSize: { width: 420, height: 360 },
+    allowsMultiple: false,
+    isListed: true,
+    needs: "sheets",
+    help: {
+      does: "Uma ficha para cada pessoa que você precisa identificar.",
+      when: "Preencha o que você já deduziu. O jogo só confirma quando várias estão certas ao mesmo tempo, e não diz qual está errada.",
+      example: "quem aparece em uma foto pode ser a mesma pessoa que assinou um bilhete.",
     },
   },
   {

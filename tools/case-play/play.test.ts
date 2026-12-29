@@ -151,3 +151,13 @@ describe("solving", () => {
     expect(await play(player, ["attach", "1", "4"])).toContain("No such evidence");
   });
 });
+
+it("confirms sheets when all of the group is right", async () => {
+  const player = await createPlayer(fixture);
+  expect((await player.run(["sheets"])).output).toContain("1. Quem estava com a câmera? [-, -]");
+  await player.run(["identify", "1", "1", "1"]);
+  await player.run(["identify", "2", "2", "2"]);
+  expect((await player.run(["identify", "3", "3", "1"])).output).toBe("Anotado na ficha.");
+  expect((await player.run(["identify", "3", "3", "3"])).output).toContain("[Fichas confirmadas]");
+  expect((await player.run(["sheets"])).output).toContain("3. Quem falta? [Pessoa Três, Não aparece] CONFIRMADA");
+});

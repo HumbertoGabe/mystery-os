@@ -119,6 +119,8 @@ export type Condition =
   | { type: "contradiction"; targetIds: [string, string] }
   /** The report was delivered at least so many times without being confirmed. */
   | { type: "reportFailed"; times: number }
+  /** The game confirmed at least so many sheets. */
+  | { type: "identified"; count: number }
   | { type: "flag"; name: string; value: boolean }
   | { type: "all"; of: Condition[] }
   | { type: "any"; of: Condition[] };
@@ -131,6 +133,7 @@ export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.strictObject({ type: z.literal("evidenceSaved"), targetId: id }),
     z.strictObject({ type: z.literal("contradiction"), targetIds: z.tuple([id, id]) }),
     z.strictObject({ type: z.literal("reportFailed"), times: z.int().positive() }),
+    z.strictObject({ type: z.literal("identified"), count: z.int().positive() }),
     z.strictObject({ type: z.literal("flag"), ...flag }),
     z.strictObject({ type: z.literal("all"), of: z.array(conditionSchema).min(1) }),
     z.strictObject({ type: z.literal("any"), of: z.array(conditionSchema).min(1) }),
@@ -143,6 +146,7 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("addDevice"), deviceId: id }),
   z.strictObject({ type: z.literal("revealQuestion"), questionId: id }),
   z.strictObject({ type: z.literal("deliverToInbox"), messageId: id }),
+  z.strictObject({ type: z.literal("revealSheet"), sheetId: id }),
 ]);
 
 export const ruleSchema = z.strictObject({
@@ -209,6 +213,38 @@ export const reportSchema = z.strictObject({
   revelations: z.array(revelationSchema).exactOptional(),
 });
 
+const fraction = z.number().min(0).max(1);
+
+export const sheetListSchema = z.strictObject({
+  id,
+  label: z.string().min(1),
+  options: z.array(z.strictObject({ id, label: z.string().min(1) })).min(2),
+});
+
+export const sheetSchema = z.strictObject({
+  id,
+  title: z.string().min(1),
+  /** A picture of a device that shows who it is about, and which part of it. */
+  itemId: id.exactOptional(),
+  focus: z
+    .strictObject({ x: fraction, y: fraction, width: fraction, height: fraction })
+    .exactOptional(),
+  startsHidden: z.boolean(),
+  salt: base64,
+  digest: base64,
+});
+
+/** Who is who. The answer of a sheet is one option of every list. */
+export const sheetsSchema = z.strictObject({
+  lists: z.array(sheetListSchema).min(1).max(4),
+  sheets: z.array(sheetSchema).min(3).max(40),
+});
+
+/** Files that a package may not have, since cases from before them do not. */
+export const optionalSchemas = {
+  "sheets.json": sheetsSchema,
+} as const;
+
 /** Every JSON file inside `content.bin`, by name. */
 export const contentSchemas = {
   "briefing.json": briefingSchema,
@@ -240,6 +276,10 @@ export type EndingBody = z.infer<typeof endingBodySchema>;
 export type Revelation = z.infer<typeof revelationSchema>;
 export type Report = z.infer<typeof reportSchema>;
 
+export type Sheet = z.infer<typeof sheetSchema>;
+export type SheetList = z.infer<typeof sheetListSchema>;
+export type SheetsContent = z.infer<typeof sheetsSchema>;
+
 export type CaseContent = {
   briefing: Briefing;
   people: Person[];
@@ -251,6 +291,7 @@ export type CaseContent = {
   rules: Rule[];
   hints: Hint[];
   report: Report;
+  sheets?: SheetsContent;
 };
 
 export type CasePackage = {

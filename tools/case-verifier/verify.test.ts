@@ -128,6 +128,25 @@ describe("what depends on a wrong report", () => {
   });
 });
 
+describe("sheets", () => {
+  it("refuses one that needs a fact that nobody finds", async () => {
+    const declared = change((copy) => {
+      required(copy.sheets?.sheets[0]).needsFacts = ["k-0099"];
+    });
+    const { failures } = await verify(declared);
+    expect(failures).toContain("not every sheet can be confirmed");
+    expect(failures).toContain("sh-0001 refers to missing k-0099");
+    expect(failures).toContain("r-0005 can never fire");
+  });
+
+  it("refuses to build an answer that is not in the lists", async () => {
+    const declared = change((copy) => {
+      required(copy.sheets?.sheets[0]).answers = ["o-0101"];
+    });
+    await expect(verify(declared)).rejects.toThrow("sh-0001 has an unusable answer");
+  });
+});
+
 describe("verifyCase", () => {
   it("passes the fixture and summarizes it without content", async () => {
     const result = await verify(source);
@@ -141,7 +160,8 @@ describe("verifyCase", () => {
         "Questions verified: 4/4",
         "Endings verified: 2/2",
         "Hints verified: 5/5",
-        "Reactions verified: 4/4",
+        "Reactions verified: 5/5",
+        "Sheets verified: 3/3",
         "Ways of finding things out: 7",
         "Blind playthrough: pending",
         "Warnings: 3",
@@ -228,8 +248,9 @@ describe("verifyCase", () => {
       "a long case with a single reaction",
       (copy) => {
         copy.manifest.estimatedMinutes = 20;
+        copy.rules = copy.rules.slice(0, 1);
       },
-      "too little happens: 3 reactions, needs 4",
+      "too little happens: 1 reactions, needs 4",
     ],
     [
       "a rule that waits for a missing lock",

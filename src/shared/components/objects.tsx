@@ -400,3 +400,16 @@ export const SleepingCatObject = object(
   </>,
   "578 622 212 98",
 );
+
+export const SheetsObject = object(
+  <>
+    <rect x="22" y="12" width="48" height="60" rx="4" fill="#EADFC4" transform="rotate(8 46 42)" />
+    <rect x="13" y="16" width="52" height="66" rx="4" fill="#F5ECD6" />
+    <rect x="20" y="24" width="22" height="26" rx="2" fill="#A9CBC6" />
+    <circle cx="31" cy="33" r="5.5" fill="#4C5F69" />
+    <path d="M22 50q0-10 9-10t9 10z" fill="#4C5F69" />
+    <path d="M47 28h11M47 36h11M20 58h38M20 66h20" stroke="#A79C80" strokeWidth="3" strokeLinecap="round" />
+    <circle cx="57" cy="68" r="10" fill="#3D6B4C" />
+    <path d="m52 68 4 4 7-8" fill="none" stroke="#F5ECD6" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+  </>,
+);

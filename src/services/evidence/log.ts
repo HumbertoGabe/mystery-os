@@ -75,6 +75,7 @@ export async function deedsOf(db: MysteryDatabase, progress: CaseProgress): Prom
     contradicted: (one, other) =>
       progress.contradictions?.some((pair) => pair.includes(one) && pair.includes(other)) ?? false,
     reportFailed: (times) => (progress.failedAttempts ?? 0) >= times,
+    identified: (count) => (progress.confirmedSheetIds?.length ?? 0) >= count,
   };
 }
 
@@ -115,6 +116,17 @@ export async function react(db: MysteryDatabase, progress: CaseProgress): Promis
         title: "Novo quesito no laudo",
         body: question.text,
         target: { kind: "question", id: question.id },
+      };
+    }
+    if (action.type === "revealSheet") {
+      const sheet = stored.content.sheets?.sheets.find(({ id }) => id === action.sheetId);
+      if (!sheet?.startsHidden || progress.revealedSheetIds?.includes(sheet.id)) return undefined;
+      progress.revealedSheetIds = [...(progress.revealedSheetIds ?? []), sheet.id];
+      progress.unseenIds = [...(progress.unseenIds ?? []), sheet.id];
+      return {
+        title: "Nova ficha",
+        body: sheet.title,
+        target: { kind: "sheet", id: sheet.id },
       };
     }
     if (action.type === "deliverToInbox") {

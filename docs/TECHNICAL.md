@@ -272,6 +272,15 @@ This differs from the blueprint, where a delivery always closes the case: the pl
 - `reports.reopen` works only for a case that closed unproven and showed no resolution, which are the ones from
   before it existed.
 
+## Sheets
+
+- `sheets.json` is one of the `optionalSchemas`: files that a package may lack, since older cases do not have them.
+- `case-engine/sheets.ts` keeps `progress.sheetChoices` and `confirmedSheetIds`. A sheet holds a digest of its answers,
+  derived like the ones of the report. `list` never gives it to a screen.
+- `groupSize` counts hidden sheets too. Otherwise one that arrives later would be confirmed alone, by trying.
+- `CaseDetails.features` says what the case has. An application with `needs` is listed only while its feature is there.
+  `useListedApplications` is the only list for icons and menus.
+
 ## Look
 
 The design is in `docs/design/sala-de-pericia/`, with the reason for each choice. It replaces section 11.3 of

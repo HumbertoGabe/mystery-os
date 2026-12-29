@@ -249,9 +249,11 @@ describe("updating", () => {
     await vfs.copy(await idAt(device, "/Documentos"), caseFolderId("smoke-case"));
     const [laptop, usb] = source.devices;
     if (!laptop || !usb) throw new Error();
+    const withoutSheets = structuredClone(source);
+    delete withoutSheets.sheets;
     const without = await buildCase(
       {
-        ...source,
+        ...withoutSheets,
         manifest: { ...source.manifest, version: "10.0.0" },
         questions: [],
         rules: [],

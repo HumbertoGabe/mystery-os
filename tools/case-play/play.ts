@@ -6,6 +6,7 @@ import { createCommunications } from "../../src/case-engine/communications.ts";
 import type { StoredAnswer, VisibleQuestion } from "../../src/case-engine/report-types.ts";
 import { createHints } from "../../src/case-engine/hints.ts";
 import { createReports } from "../../src/case-engine/reports.ts";
+import { createSheets } from "../../src/case-engine/sheets.ts";
 import type { Answer } from "../../src/services/crypto/canonical.ts";
 import { addCard, addLink, updateLink } from "../../src/services/board/board.ts";
 import { createInvestigation } from "../../src/services/evidence/investigation.ts";
@@ -43,6 +44,9 @@ const HELP = `Commands:
   evidence                      list the evidence, with its origin
   contradict <evidence> <evidence>
                                 say on the board that two do not fit together. The case may react
+  sheets                        who is who: each sheet, its lists and what you said
+  identify <sheet> <option>...  one option number for each list, or - for none. Three right
+                                sheets are confirmed together
   questions                     questions of the report and current answers
   answer <question> <value>     option number (1 or 1,3), date (2026-01-31T14:05) or code
   attach <question> <evidence>  evidence numbers (1 or 1,3), up to five, replacing the previous
@@ -81,6 +85,7 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
   const reports = createReports(db, clock);
   const hints = createHints(db, clock);
   const boards = createBoards(db, clock);
+  const sheets = createSheets(db, clock);
   const communications = createCommunications(db);
   const search = createSearch(db, communications);
 
@@ -405,6 +410,36 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
         });
       });
       return changed("Anotado no quadro.");
+    },
+
+    sheets: async () => {
+      const state = await sheets.list(caseId);
+      if (!state) return reply("Este caso não tem fichas.");
+      return reply(
+        [
+          ...state.lists.map(({ label, options }) =>
+            [`${label}:`, ...options.map((one, index) => `${String(index + 1)}) ${one.label}`)].join(" "),
+          ),
+          ...state.sheets.map(({ title, choices, isConfirmed }, index) => {
+            const said = choices.map(
+              (choice, list) => state.lists[list]?.options.find(({ id }) => id === choice)?.label ?? "-",
+            );
+            return `${String(index + 1)}. ${title} [${said.join(", ")}]${isConfirmed ? " CONFIRMADA" : ""}`;
+          }),
+        ].join("\n"),
+      );
+    },
+
+    identify: async ([position, ...numbers]) => {
+      const state = await sheets.list(caseId);
+      const sheet = state?.sheets[Number(position) - 1] ?? usage();
+      if (numbers.length !== state?.lists.length) return usage();
+      for (const [index, number] of numbers.entries()) {
+        const option = state.lists[index]?.options[Number(number) - 1];
+        if (number !== "-" && !option) return usage();
+        await sheets.choose(caseId, sheet.id, index, option?.id ?? null);
+      }
+      return changed("Anotado na ficha.");
     },
 
     questions: async () => {

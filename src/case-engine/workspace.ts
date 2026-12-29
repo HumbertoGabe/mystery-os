@@ -9,6 +9,7 @@ import { createCommunications } from "./communications.ts";
 import { createHints } from "./hints.ts";
 import { createMiniGames } from "./minigames.ts";
 import { createReports } from "./reports.ts";
+import { createSheets } from "./sheets.ts";
 
 // The services of the running game. Tests create their own.
 const clock = createInvestigationClock(() => performance.now());
@@ -20,6 +21,7 @@ export const hints = createHints(database, clock);
 export const boards = createBoards(database, clock);
 export const miniGames = createMiniGames(database);
 export const reports = createReports(database, clock);
+export const sheets = createSheets(database, clock);
 
 const SAVE_INTERVAL_MS = 10_000;
 

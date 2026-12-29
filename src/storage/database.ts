@@ -61,10 +61,15 @@ export type CaseProgress = {
   board?: Board;
   /** Pairs of items that the player ever marked on the board as a contradiction. */
   contradictions?: [string, string][];
+  /** By sheet, one option for each list. Missing means that nothing was said. */
+  sheetChoices?: Record<string, (string | null)[]>;
+  confirmedSheetIds?: string[];
+  /** Only the ones that started hidden. */
+  revealedSheetIds?: string[];
 };
 
 /** What a notice is about, so that a click can open it. */
-export type NoticeTarget = { kind: "device" | "question" | "mail"; id: string };
+export type NoticeTarget = { kind: "device" | "question" | "mail" | "sheet"; id: string };
 
 /** Missing `target`: it is about nothing in particular, or older than the targets. */
 export type Notice = { title: string; body: string; target?: NoticeTarget };

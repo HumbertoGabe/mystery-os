@@ -10,6 +10,7 @@ import { Notifications } from "./notifications.tsx";
 import { listenToShortcuts } from "./shortcuts.ts";
 import { SnapPreview } from "./SnapPreview.tsx";
 import { isAnyWindowVisible, TASKBAR_HEIGHT, useDesktop } from "./store.ts";
+import { useListedApplications } from "./use-listed.ts";
 import { Taskbar } from "./Taskbar.tsx";
 import { Dimmer, Wallpaper } from "./Wallpaper.tsx";
 import { Window } from "./Window.tsx";
@@ -27,7 +28,7 @@ function Windows() {
 export function Desktop() {
   const [isStartOpen, setIsStartOpen] = useState(false);
   const startRef = useRef<HTMLButtonElement>(null);
-  const applications = useDesktop((state) => state.applications);
+  const listed = useListedApplications();
   const { open, unfocus, minimizeAll } = useDesktop.getState();
   const badges = useBadges();
 
@@ -101,9 +102,7 @@ export function Desktop() {
               columns={2}
               triggerRef={startRef}
               onClose={closeStart}
-              items={applications
-                .filter(({ isListed }) => isListed)
-                .map(({ id, title, icon }) => ({
+              items={listed.map(({ id, title, icon }) => ({
                   label: title,
                   icon,
                   badge: badges[id]?.isNews ? badges[id] : undefined,

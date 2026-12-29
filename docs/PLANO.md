@@ -142,7 +142,7 @@ Tudo que se salva como evidência (página, ficha, fala, linha de registro) usa 
 | Etapa | O que entra | Decisões da pesquisa |
 |---|---|---|
 | P1 (feita) | Laudo errado que gera reação, resumo final com as provas, fio mais grosso com prova | O caso precisa ser resolvível sem errar |
-| P2 | Fichas confirmadas de três em três | O grupo final só confirma inteiro, para não virar chute |
+| P2 (feita) | Fichas confirmadas de três em três | O grupo final só confirma inteiro, para não virar chute |
 | P3 | Interrogatório | A prova é mostrada sobre uma frase específica. Errar tem efeito visível e nunca trava o caso |
 | P4 | Pedidos oficiais | O pedido precisa de evidência que o justifique |
 | P5 | Internet do caso | A busca mostra no máximo cinco resultados |

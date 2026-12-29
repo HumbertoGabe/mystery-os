@@ -164,7 +164,7 @@ rules: [
 ```
 
 Conditions: `opened`, `analyzed` (with `hash`, `hex`, `signature`, `strings`,
-`metadata` or `decoder`), `unlocked`, `evidenceSaved`, `contradiction`, `reportFailed`, `flag`,
+`metadata` or `decoder`), `unlocked`, `evidenceSaved`, `contradiction`, `reportFailed`, `identified`, `flag`,
 `all` and `any`. A device given by a rule has `isInitial: false`, and a question has
 `startsHidden: true`. New devices and questions announce themselves. `deliverToInbox` brings an e-mail to
 the investigator: a client who insists, a colleague with a result, a threat.
@@ -183,6 +183,35 @@ that a certain answer is wrong. The verifier refuses a case that can only be sol
 
 An item inside a ZIP or a protected file is named by its derived ID. Get it with `resolveItem` of
 `tools/case-builder/seal.ts`.
+
+## Sheets: who is who
+
+`sheets` in `source.ts` gives the player a sheet for each person to identify, with the same lists on all of them, such
+as name and role. The game confirms three right ones together and says nothing before, so a guess is never answered.
+When fewer than six are left, all of them go together.
+
+```ts
+sheets: {
+  lists: [{ id: "li-0001", label: "Nome", options: [{ id: "o-0101", label: "..." }] }],
+  sheets: [
+    {
+      id: "sh-0001",
+      title: "Quem está de casaco na foto?",
+      itemId: "f-0006",
+      focus: { x: 0.6, y: 0.2, width: 0.2, height: 0.3 },
+      answers: ["o-0101"],
+      needsFacts: ["k-0004"],
+    },
+  ],
+},
+```
+
+- Between six and fifteen sheets, with names and roles that belong to nobody among the options. At least three.
+- `title` is a question that does not tell the answer. `focus` shows a part of a photo, in fractions of its size.
+- `needsFacts` are the facts that tell who it is. Give each sheet its own way of finding out: a name on a badge, a
+  nickname in a chat, a table that leaves only one person.
+- `{ type: "identified", count: 3 }` holds after so many are confirmed, and `revealSheet` brings one that started with
+  `startsHidden`. The first three are a good moment for a turn in the story.
 
 ## The resolution
 

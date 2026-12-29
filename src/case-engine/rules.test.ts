@@ -10,6 +10,7 @@ const nothing: Deeds = {
   evidenceSaved: () => false,
   contradicted: () => false,
   reportFailed: () => false,
+  identified: () => false,
 };
 const rule = (id: string, when: Condition, name = id): Rule => ({
   id,

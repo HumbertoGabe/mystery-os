@@ -5,10 +5,11 @@ import type {
   EntryRecord,
   Question,
   Revelation,
+  Sheet,
 } from "../../src/case-engine/schemas.ts";
 import { IV_BYTES, KEY_BYTES } from "../../src/services/crypto/aes.ts";
 import { toBase64 } from "../../src/services/crypto/bytes.ts";
-import { contentBytes, resolveItem, sealEnding, sealQuestion } from "./seal.ts";
+import { contentBytes, resolveItem, sealEnding, sealQuestion, sealSheet } from "./seal.ts";
 import { nameItem, originOf } from "./items.ts";
 import type { CaseSource, SourceNode, SourceVolume } from "./source.ts";
 
@@ -82,6 +83,10 @@ export async function buildCase(
     endings.push(await sealEnding(ending, source.questions, sealing));
   }
 
+  const sheets: Sheet[] = [];
+  const { lists = [], sheets: sourceSheets = [] } = source.sheets ?? {};
+  for (const sheet of sourceSheets) sheets.push(await sealSheet(sheet, lists, sealing));
+
   const revelations: Revelation[] = [];
   for (const { text, items } of source.revelations ?? []) {
     const sources = items.map(async (item) => ({
@@ -112,6 +117,7 @@ export async function buildCase(
       ...(source.resolution !== undefined && { resolution: source.resolution }),
       ...(revelations.length > 0 && { revelations }),
     },
+    ...(source.sheets && { sheets: { lists, sheets } }),
   };
   const packed = await writePackage({
     manifest: {

@@ -26,6 +26,7 @@ export function findBrokenReferences(
     ...rules,
     ...report.questions,
     ...report.endings,
+    ...(content.sheets?.sheets ?? []),
   ]) {
     if (seen.has(id)) problems.push(`repeated id ${id}`);
     seen.add(id);
@@ -41,6 +42,8 @@ export function findBrokenReferences(
   );
   if (deviceIds.has(INBOX)) problems.push(`${INBOX} is a reserved id`);
   const targetIds = new Set([...entryById.keys(), ...mailIds, ...messages.map(({ id }) => id)]);
+
+  const sheetIds = new Set(content.sheets?.sheets.map(({ id }) => id));
 
   const need = (known: { has(id: string): boolean }, id: string, from: string) => {
     if (!known.has(id)) problems.push(`${from} refers to missing ${id}`);
@@ -130,6 +133,7 @@ export function findBrokenReferences(
       if (action.type === "addDevice") need(deviceIds, action.deviceId, rule.id);
       if (action.type === "revealQuestion") need(questionIds, action.questionId, rule.id);
       if (action.type === "deliverToInbox") need(inboxIds, action.messageId, rule.id);
+      if (action.type === "revealSheet") need(sheetIds, action.sheetId, rule.id);
     }
   }
   for (const hint of hints) {
@@ -138,6 +142,9 @@ export function findBrokenReferences(
     checkCondition(hint.reachedWhen, hint.factId);
   }
 
+  for (const { id, itemId } of content.sheets?.sheets ?? []) {
+    if (itemId !== undefined) need(entryById, itemId, id);
+  }
   for (const question of report.questions) {
     const isChoice = question.type === "single" || question.type === "multiple";
     if (isChoice !== (question.options !== undefined)) {

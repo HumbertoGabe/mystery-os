@@ -1,12 +1,12 @@
 import { zipSync } from "fflate";
-import type { Ending, Question, Sealed } from "../../src/case-engine/schemas.ts";
+import type { Ending, Question, Sealed, Sheet, SheetList } from "../../src/case-engine/schemas.ts";
 import { encrypt, IV_BYTES, KEY_BYTES } from "../../src/services/crypto/aes.ts";
 import { toBase64 } from "../../src/services/crypto/bytes.ts";
 import { canonicalAnswer, combineAnswers } from "../../src/services/crypto/canonical.ts";
 import { derivedItemId } from "../../src/services/crypto/hash.ts";
 import { deriveBits, SALT_BYTES } from "../../src/services/crypto/kdf.ts";
 import { createLock } from "../../src/services/crypto/locks.ts";
-import type { SourceContent, SourceEnding, SourceItem, SourceQuestion } from "./source.ts";
+import type { SourceContent, SourceEnding, SourceItem, SourceQuestion, SourceSheet } from "./source.ts";
 
 export type Sealing = { random: (length: number) => Uint8Array; iterations: number };
 
@@ -62,6 +62,28 @@ export async function sealQuestion(
     salt: toBase64(salt),
     digests,
     acceptedEvidence: await Promise.all(acceptedEvidence.map(resolveItem)),
+  };
+}
+
+export async function sealSheet(
+  { id, title, itemId, focus, answers, startsHidden = false }: SourceSheet,
+  lists: SheetList[],
+  { random, iterations }: Sealing,
+): Promise<Sheet> {
+  const isKnown =
+    answers.length === lists.length &&
+    lists.every(({ options }, index) => options.some(({ id }) => id === answers[index]));
+  if (!isKnown) throw new Error(`Invalid case: ${id} has an unusable answer`);
+  const salt = random(SALT_BYTES);
+  const digest = await deriveBits(combineAnswers(answers) ?? "", salt, iterations);
+  return {
+    id,
+    title,
+    ...(itemId !== undefined && { itemId }),
+    ...(focus && { focus }),
+    startsHidden,
+    salt: toBase64(salt),
+    digest: toBase64(digest),
   };
 }
 

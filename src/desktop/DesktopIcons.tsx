@@ -10,6 +10,7 @@ import type { MenuItem } from "./Menu.tsx";
 import { usePreferences } from "./preferences.ts";
 import { arrangeShelves, SHELF_MARGIN } from "./shelves.ts";
 import { useDesktop } from "./store.ts";
+import { useListedApplications } from "./use-listed.ts";
 import { useLive } from "./use-live.ts";
 
 type DesktopIconProps = {
@@ -47,12 +48,11 @@ function DesktopIcon({ title, icon: Icon, badge, onOpen, menu }: DesktopIconProp
 
 /** Applications first, then what is in the workstation's desktop folder. */
 export function DesktopIcons({ badges }: { badges: Badges }) {
-  const applications = useDesktop((state) => state.applications);
+  const listed = useListedApplications();
   const height = useDesktop((state) => state.area.height);
   const scale = usePreferences((state) => state.scale) / 100;
   const { open } = useDesktop.getState();
   const files = useLive("desktop", () => vfs.list(WORKSTATION.desktopId));
-  const listed = applications.filter(({ isListed }) => isListed);
   const entries = (files?.ok ? files.value : []).filter(({ isHidden }) => !isHidden);
   const { columns, lines, lineHeight } = arrangeShelves(
     listed.length + entries.length,

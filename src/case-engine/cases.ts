@@ -20,6 +20,7 @@ import {
 } from "../storage/database.ts";
 import { DERIVED_ID, splitStoredId, storedId } from "./ids.ts";
 import { readPackage, type PackageErrorCode } from "./package.ts";
+import { visibleSheets } from "./sheets.ts";
 import type { Briefing, CasePackage, Device, Person } from "./schemas.ts";
 
 export type CaseErrorCode =
@@ -53,6 +54,8 @@ export type CaseDetails = CaseSummary & {
   people: Person[];
   /** Only the devices the player already received. */
   devices: CaseDevice[];
+  /** What the case has for the player now, beyond files and messages. */
+  features: Feature[];
   /** Revealed during the case, and not looked at yet. */
   newQuestionIds: string[];
   folderId: string;
@@ -60,6 +63,9 @@ export type CaseDetails = CaseSummary & {
   /** What the case told the player, oldest first. */
   notices: Notice[];
 };
+
+/** Applications that not every case uses. */
+export type Feature = "sheets";
 
 export const caseFolderId = (caseId: string) => `${CASE_FOLDER_PREFIX}${caseId}`;
 
@@ -218,7 +224,15 @@ export function createCases(db: MysteryDatabase): Cases {
     if (!progress) return true;
     const deviceIds = new Set(next.stored.content.devices.map(({ id }) => id));
     if (progress.revealedDeviceIds.some((id) => !deviceIds.has(id))) return false;
-    const { mail, conversations, report } = next.stored.content;
+    const { mail, conversations, report, sheets } = next.stored.content;
+    const optionIds = (sheets?.lists ?? []).map(({ options }) => options.map(({ id }) => id));
+    const sheetIds = new Set(sheets?.sheets.map(({ id }) => id));
+    const keepsSheets = Object.entries(progress.sheetChoices ?? {}).every(
+      ([id, choices]) =>
+        sheetIds.has(id) &&
+        choices.every((choice, index) => choice === null || optionIds[index]?.includes(choice)),
+    );
+    if (!keepsSheets) return false;
     const questionIds = new Set(report.questions.map(({ id }) => id));
     const answers = await db.answers.where("caseId").equals(caseId).toArray();
     const usedQuestions = [
@@ -295,6 +309,7 @@ export function createCases(db: MysteryDatabase): Cases {
       briefing: stored.content.briefing,
       people: stored.content.people,
       devices,
+      features: progress && visibleSheets(stored, progress).length > 0 ? ["sheets"] : [],
       newQuestionIds: (progress?.revealedQuestionIds ?? []).filter((id) => unseen.includes(id)),
       folderId: caseFolderId(caseId),
       investigationMs: progress?.investigationMs ?? 0,

@@ -11,6 +11,8 @@ import type {
   Person,
   Question,
   Rule,
+  Sheet,
+  SheetList,
 } from "../../src/case-engine/schemas.ts";
 import type { Answer, Normalization } from "../../src/services/crypto/canonical.ts";
 
@@ -100,6 +102,14 @@ export type Fact = {
   sources: { item: SourceItem; needsFacts: string[]; proof: Proof }[];
 };
 
+/** The answers are one option of each list, in the order of the lists. */
+export type SourceSheet = Pick<Sheet, "id" | "title" | "itemId" | "focus"> & {
+  startsHidden?: boolean;
+  answers: string[];
+  /** Facts that tell the player who it is. */
+  needsFacts: string[];
+};
+
 /** What a case author writes. `source.ts` in the case folder exports one as default. */
 export type CaseSource = {
   manifest: Omit<Manifest, "formatVersion" | "packing" | "kdfIterations">;
@@ -112,6 +122,7 @@ export type CaseSource = {
   hints: Hint[];
   facts: Fact[];
   questions: SourceQuestion[];
+  sheets?: { lists: SheetList[]; sheets: SourceSheet[] };
   endings: SourceEnding[];
   defaultEnding: EndingBody;
   /** What really happened, for who finishes or gives up. The verifier demands it. */
