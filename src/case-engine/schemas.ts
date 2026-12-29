@@ -115,6 +115,8 @@ export type Condition =
   | { type: "analyzed"; targetId: string; tool: z.infer<typeof toolIdSchema> }
   | { type: "unlocked"; lockId: string }
   | { type: "evidenceSaved"; targetId: string }
+  /** The player said on the board that these two do not fit together, in any order. */
+  | { type: "contradiction"; targetIds: [string, string] }
   | { type: "flag"; name: string; value: boolean }
   | { type: "all"; of: Condition[] }
   | { type: "any"; of: Condition[] };
@@ -125,6 +127,7 @@ export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.strictObject({ type: z.literal("analyzed"), targetId: id, tool: toolIdSchema }),
     z.strictObject({ type: z.literal("unlocked"), lockId: id }),
     z.strictObject({ type: z.literal("evidenceSaved"), targetId: id }),
+    z.strictObject({ type: z.literal("contradiction"), targetIds: z.tuple([id, id]) }),
     z.strictObject({ type: z.literal("flag"), ...flag }),
     z.strictObject({ type: z.literal("all"), of: z.array(conditionSchema).min(1) }),
     z.strictObject({ type: z.literal("any"), of: z.array(conditionSchema).min(1) }),

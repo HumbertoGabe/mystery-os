@@ -48,7 +48,7 @@ function Group({ title, count, children }: { title: string; count: number; child
       <h3 className="px-3 py-1 font-serif text-base font-bold">
         {title} ({count})
       </h3>
-      <ul>{children}</ul>
+      <ul className="cascade">{children}</ul>
     </section>
   );
 }

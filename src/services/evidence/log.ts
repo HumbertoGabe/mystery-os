@@ -72,6 +72,8 @@ export async function deedsOf(db: MysteryDatabase, progress: CaseProgress): Prom
       log.some((line) => line.action === "analyzed" && line.itemId === id && line.tool === tool),
     unlocked: (id) => progress.unlockedIds.includes(id),
     evidenceSaved: (id) => log.some((line) => line.action === "collected" && line.itemId === id),
+    contradicted: (one, other) =>
+      progress.contradictions?.some((pair) => pair.includes(one) && pair.includes(other)) ?? false,
   };
 }
 

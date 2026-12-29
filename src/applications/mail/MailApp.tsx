@@ -224,7 +224,7 @@ export function MailApp({ windowId }: ApplicationProps) {
             className={`${inputStyle} w-full`}
           />
         </div>
-        <ul aria-label="E-mails" className="min-h-0 flex-1 overflow-auto p-2">
+        <ul aria-label="E-mails" className="cascade min-h-0 flex-1 overflow-auto p-2">
           {threads.length === 0 && (
             <li className="p-3 text-sm text-text-secondary">
               {isSearching ? "Nada encontrado." : "Nenhum e-mail aqui."}

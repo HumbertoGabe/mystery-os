@@ -1,6 +1,7 @@
 import Dexie, { type Table, type Transaction } from "dexie";
 import type { CaseContent, Manifest } from "../case-engine/schemas.ts";
 import type { GivenHint } from "../case-engine/hints.ts";
+import type { Board } from "../services/board/board.ts";
 import type { ClosedReport, StoredAnswer } from "../case-engine/report-types.ts";
 import type {
   DerivedItem,
@@ -56,6 +57,10 @@ export type CaseProgress = {
   unseenIds?: string[];
   /** Contents whose mini-game was solved. Missing means none. */
   solvedGames?: string[];
+  /** Missing means empty. */
+  board?: Board;
+  /** Pairs of items that the player ever marked on the board as a contradiction. */
+  contradictions?: [string, string][];
 };
 
 /** What a notice is about, so that a click can open it. */

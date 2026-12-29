@@ -112,7 +112,7 @@ describe("verifyCase", () => {
         "Questions verified: 4/4",
         "Endings verified: 2/2",
         "Hints verified: 5/5",
-        "Reactions verified: 2/2",
+        "Reactions verified: 3/3",
         "Ways of finding things out: 7",
         "Blind playthrough: pending",
         "Warnings: 3",
@@ -198,9 +198,9 @@ describe("verifyCase", () => {
     [
       "a long case with a single reaction",
       (copy) => {
-        copy.manifest.estimatedMinutes = 15;
+        copy.manifest.estimatedMinutes = 20;
       },
-      "too little happens: 2 reactions, needs 3",
+      "too little happens: 3 reactions, needs 4",
     ],
     [
       "a rule that waits for a missing lock",
@@ -208,6 +208,16 @@ describe("verifyCase", () => {
         required(copy.rules[0]).when = { type: "unlocked", lockId: "lock-0009" };
       },
       "r-0001 waits for something that does not exist",
+    ],
+    [
+      "a contradiction with a message that cannot be evidence",
+      (copy) => {
+        required(copy.rules[2]).when = {
+          type: "contradiction",
+          targetIds: ["f-0002", "m-0003"],
+        };
+      },
+      "r-0003 can never fire",
     ],
     [
       "a rule that depends on what only it gives",

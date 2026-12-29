@@ -3,7 +3,7 @@
 Describes what exists today. The full design is in
 [`Mystery_OS_Blueprint_v2.1.md`](Mystery_OS_Blueprint_v2.1.md).
 
-**Updated at:** J2, the mini-games
+**Updated at:** N2, the investigation board
 
 ## Layout
 
@@ -23,7 +23,8 @@ Describes what exists today. The full design is in
 | `src/services/evidence/` | Evidence, custody log, extraction, protected files |
 | `src/services/minigames/` | Rules of the mini-games, without React |
 | `src/desktop/minigames/` | Their screens, and `earn`, which asks for one |
-| `src/services/clock/` | Investigation time |
+| `src/services/clock/` | Investigation time, and local times in a time zone |
+| `src/services/board/` | Investigation board: cards, links, places, timeline, without React |
 | `src/services/search/` | One search over files, e-mails, conversations and notes |
 | `src/services/settings/` | Player preferences and the backup reminder |
 | `src/services/diagnostics/` | Error log and the diagnostics file |
@@ -210,6 +211,29 @@ The player asked for them. They are not in the blueprint.
   with `GameProps`, and its entries in `earn.ts` and `MiniGameDialog.tsx`.
 - Browser tests about something else turn the games off with `turnOffMiniGames`.
 
+## Investigation board
+
+The player asked for it. The blueprint had left it for phase 2.
+
+- The board is `progress.board`, an optional field, so older progress and backups need no upgrade, and resetting the
+  case removes it. `case-engine/boards.ts` is the only one that reads or writes it. A closed case can be looked at but
+  not changed.
+- `change` takes a function of the current board, not a new board, since two windows may change it. `useBoard` shows
+  the change at once and saves after it. Changes with the same tag in a row are undone together.
+- Evidence that was removed is pruned on every read: its cards, and where it was a photo or a proof.
+- **Places are in rem.** `sizeOf` gives the size of each kind of card, and the drawing must have it, because the
+  threads end at the edge of the card. `drawLinks` bends a thread whose label would cover another card.
+- **Contradictions.** A link of this kind between two pieces of evidence adds the pair to
+  `progress.contradictions`, which stays after the link is cut, and runs the rules. The game says nothing about pairs
+  that do not matter.
+- **Timeline.** An event keeps the date as the clock showed it and the zone of that clock. The order is by the real
+  moment. A time that a change of the clocks skipped or repeated is refused.
+- **Smoothness.** `useView` moves the element directly, so that panning draws no card again. `useGliding` moves cards
+  in JavaScript when many change place, so that the threads travel with them. With 50 cards, measured movements ran at
+  60 frames per second, except for one frame of about 175 ms at the first pan after opening. It does not depend on the
+  number of cards, no script runs in it, and its cause is not known.
+- The diagnostics file does not include the board.
+
 ## Notices and what is new
 
 - A notice in `progress.notices` may have a `target`: a device, a question or an e-mail. `desktop/open-target.ts`
@@ -246,7 +270,7 @@ This differs from the blueprint, where a delivery always closes the case: the pl
 ## Look
 
 The design is in `docs/design/sala-de-pericia/`, with the reason for each choice. It replaces section 11.3 of
-the blueprint. The timeline in its third picture is not built.
+the blueprint. The timeline in its third picture became the one of the Quadro.
 
 - **Colors.** `src/index.css` defines them as Tailwind tokens. A component never asks for the time of the day or
   for where it is: `[data-theme="morning"]`, `.in-use`, `.tech`, `.paper` and `.bubble` change the same names
@@ -260,6 +284,8 @@ the blueprint. The timeline in its third picture is not built.
   `src/index.css`, inside the media query for players who did not ask for reduced motion. They never delay an
   action: a closed window or notice is gone at once, and `leave.ts` animates an inert copy of it.
   `data-dragging` on the root turns off the transitions of windows, so that they stay under the pointer.
+  Things settle with `--settle` or land with `--land`. `.arrive` is for new content in the same place, `.cascade` for
+  the items of a list, and `.side-in` for a sheet beside the content.
 - **Counters and marks.** `badges.ts` and `collected.tsx` read only what the player already received. A new case
   shows no devices, since how many there are would be a spoiler.
 - **Icons of files** follow the extension and never the content, so a disguised file stays disguised.

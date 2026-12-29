@@ -1,11 +1,13 @@
 import "fake-indexeddb/auto";
 import { describeAnswer, isAnswered } from "../../src/applications/report/answers.ts";
+import { createBoards } from "../../src/case-engine/boards.ts";
 import { createCases } from "../../src/case-engine/cases.ts";
 import { createCommunications } from "../../src/case-engine/communications.ts";
 import type { StoredAnswer, VisibleQuestion } from "../../src/case-engine/report-types.ts";
 import { createHints } from "../../src/case-engine/hints.ts";
 import { createReports } from "../../src/case-engine/reports.ts";
 import type { Answer } from "../../src/services/crypto/canonical.ts";
+import { addCard, addLink, updateLink } from "../../src/services/board/board.ts";
 import { createInvestigation } from "../../src/services/evidence/investigation.ts";
 import { codecs, decodeSteps, type CodecStep } from "../../src/services/forensics/codecs.ts";
 import { readMetadata } from "../../src/services/forensics/metadata.ts";
@@ -39,6 +41,8 @@ const HELP = `Commands:
   collect chat <number> <message>
                                 save a message of a conversation as evidence
   evidence                      list the evidence, with its origin
+  contradict <evidence> <evidence>
+                                say on the board that two do not fit together. The case may react
   questions                     questions of the report and current answers
   answer <question> <value>     option number (1 or 1,3), date (2026-01-31T14:05) or code
   attach <question> <evidence>  evidence numbers (1 or 1,3), up to five, replacing the previous
@@ -76,6 +80,7 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
   const investigation = createInvestigation(db, vfs, clock);
   const reports = createReports(db, clock);
   const hints = createHints(db, clock);
+  const boards = createBoards(db, clock);
   const communications = createCommunications(db);
   const search = createSearch(db, communications);
 
@@ -379,6 +384,27 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
         lines.push(`${String(number)}. ${chain} (${custody?.deviceName ?? ""})  ${sha256 ?? ""}`);
       }
       return reply(lines.join("\n") || "Nenhuma evidência.");
+    },
+
+    contradict: async (numbers) => {
+      const evidence = await investigation.list(caseId);
+      const [one, other] = numbers.map((part) => {
+        const item = evidence.find(({ number }) => number === Number(part));
+        if (!item) throw new PlayFailure("No such evidence.");
+        return item.id;
+      });
+      if (one === undefined || other === undefined || one === other) return usage();
+      const link = `${one} ${other}`;
+      await boards.change(caseId, (board) => {
+        const cards = [one, other].map(
+          (id) => ({ id, x: 0, y: 0, kind: "evidence", evidenceId: id }) as const,
+        );
+        const pinned = cards.reduce(addCard, board);
+        return updateLink(addLink(pinned, { id: link, from: one, to: other }), link, {
+          kind: "contradiction",
+        });
+      });
+      return changed("Anotado no quadro.");
     },
 
     questions: async () => {

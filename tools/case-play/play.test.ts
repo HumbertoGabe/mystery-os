@@ -110,6 +110,16 @@ describe("solving", () => {
     );
   });
 
+  it("reacts to the contradiction that matters", async () => {
+    const player = await createPlayer(fixture);
+    for (const name of ["leia-me.txt", "foto.jpg", "tabela.csv"]) {
+      await play(player, ["collect", `${laptop}/${name}`]);
+    }
+    expect(await play(player, ["contradict", "1", "3"])).toBe("Anotado no quadro.");
+    expect(await play(player, ["contradict", "1", "1"])).toContain("Commands:");
+    expect(await play(player, ["contradict", "2", "1"])).toContain("[Contradição de teste]");
+  });
+
   it("says only that a wrong password did not work, and does not save the attempt", async () => {
     const player = await createPlayer(fixture);
     await play(player, ["extract", `${laptop}/imagem.jpg`]);

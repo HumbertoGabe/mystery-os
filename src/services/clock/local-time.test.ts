@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { localTime } from "./time.ts";
+import { localTime } from "./local-time.ts";
 
 describe("localTime", () => {
   it("turns the time on a clock into the time of the package", () => {

@@ -164,10 +164,18 @@ rules: [
 ```
 
 Conditions: `opened`, `analyzed` (with `hash`, `hex`, `signature`, `strings`,
-`metadata` or `decoder`), `unlocked`, `evidenceSaved`, `flag`,
+`metadata` or `decoder`), `unlocked`, `evidenceSaved`, `contradiction`, `flag`,
 `all` and `any`. A device given by a rule has `isInitial: false`, and a question has
 `startsHidden: true`. New devices and questions announce themselves. `deliverToInbox` brings an e-mail to
 the investigator: a client who insists, a colleague with a result, a threat.
+
+**Contradictions.** `{ type: "contradiction", targetIds: ["f-0002", "f-0006"] }` holds after the player saved both as
+evidence and linked them on the Quadro as "Não combinam", in any order. Use it for a lie that two items reveal
+together, such as a photo and a message about the same hour. The game never says that a pair is wrong, so do not make
+the case depend on a pair that nothing suggests. In `case-play`, the command is `contradict 1 2`.
+
+**People.** The player can put everyone of `people` on the Quadro from the start, and `description` becomes
+"O que faz". Write there only what the investigator would know on the first day.
 
 An item inside a ZIP or a protected file is named by its derived ID. Get it with `resolveItem` of
 `tools/case-builder/seal.ts`.

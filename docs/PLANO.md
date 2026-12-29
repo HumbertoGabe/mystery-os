@@ -7,11 +7,12 @@ Uma etapa por vez, com testes, documentação e envio no fim de cada uma. Sem co
 | M0 a M8 | Feitas |
 | N1: busca, visualizador, etiquetas, lembrete de backup | Feita |
 | Visual "Sala de perícia" e pasta `casos` | Feitos |
-| **H1: método para criar histórias** | **Método pronto, falta testar em um caso curto** |
-| J1: melhorias pedidas depois de jogar | Feita, falta o Delicinha testar |
+| H1: método para criar histórias | Método pronto. O Delicinha dispensou o caso curto de teste |
+| J1: melhorias pedidas depois de jogar | Feita |
 | J2: mini jogos e apagar anotações | Feita e testada pelo Delicinha |
-| M9: caso completo, escrito em outra conversa | Depois do H1 e do J1 |
-| N2 a N4 | Depois de jogar o M9 |
+| N2: quadro de investigação, e animações no jogo todo | Feita, falta o Delicinha testar |
+| M9: caso completo, escrito em outra conversa | Agora pode usar o quadro e as contradições |
+| N3, N4 e ideias da pesquisa | Falta o Delicinha escolher |
 
 ## H1. Método para criar histórias
 
@@ -128,6 +129,11 @@ Pedidos do Delicinha em 29/12/2026.
 - Linha do tempo que o jogador monta com as datas achadas, com o fuso de cada dispositivo.
 - Contradições: juntar duas evidências que não combinam. Se o par importa, o caso reage.
 
+- **Junto (feito):** ficha de cada pessoa com o que faz, opinião e foto; fios com relação, certeza e prova; organizar,
+  desfazer, teclado; listas, fichas, fios e janelas com movimento mais suave.
+
+**Pronto quando:** o Delicinha usou o quadro em um caso e disse se ajudou a pensar.
+
 ## N3. Coisas novas para descobrir
 
 - Recuperar arquivos apagados, com pedaços faltando.
@@ -141,6 +147,24 @@ Pedidos do Delicinha em 29/12/2026.
 - Pedidos oficiais, como extrato ou lista de ligações, que chegam depois de certas ações.
 - Áudio: ouvir recados e ver o espectrograma.
 - Mais finais, conforme o que o jogador fez no caminho.
+
+## Ideias da pesquisa (29/12/2026)
+
+Nada aqui está aprovado. A ordem é a recomendada.
+
+| Ideia | De onde veio | O que exige |
+|---|---|---|
+| **Fichas confirmadas de três em três:** ao acertar três pessoas, o jogo carimba as três. Dá certeza no meio do caso sem permitir chute | The Roottrees are Dead | Respostas novas no caso, lacradas como as do laudo |
+| **Interrogatório com evidências:** mostrar uma prova e ver a pessoa mudar a versão (já está no N4) | Ace Attorney | Conversas com escolhas no caso |
+| **Internet do caso:** um navegador com buscador e páginas inventadas, sem internet de verdade | Roottrees, Hypnospace Outlaw, Database Detective | Formato de páginas e mais texto por caso |
+| **Arquivo policial:** cruzar placas, telefones e endereços com filtros, até sobrar uma pessoa | Database Detective | Tabelas no caso e um aplicativo |
+| **Câmera de segurança:** avançar quadro a quadro, clarear e achar o detalhe | The Operator | Quadros prontos no caso |
+| **Errar faz a história andar:** depois de uma entrega errada, chega um recado que aponta outro caminho | Lacuna | Uma condição nova nas regras |
+| **Resumo final com as provas:** no fim, cada revelação mostra de qual arquivo saiu | Roottrees | Ligar a resolução aos itens |
+| **Fio mais grosso quando há prova** | Shadows of Doubt | Só o quadro |
+
+Cuidado aprendido com The Operator: a crítica foi que cada ferramenta servia uma vez só. Ferramenta nova precisa
+servir em mais de um momento do caso.
 
 **Em cada etapa N:** o `smoke-case` ganha exemplos, o verificador e o `case-play` aprendem a novidade, e os casos
 antigos e o progresso continuam funcionando.

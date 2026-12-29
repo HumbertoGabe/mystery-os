@@ -7,6 +7,7 @@ import {
   CipherWheelObject,
   ClipboardObject,
   ComputerObject,
+  CorkboardObject,
   ControlPanelObject,
   DevicesObject,
   EvidenceBagObject,
@@ -19,6 +20,7 @@ import {
   PictureObject,
   SafeObject,
 } from "../shared/components/objects.tsx";
+import { BoardApp } from "./board/BoardApp.tsx";
 import { CaseCenter } from "./cases/CaseCenter.tsx";
 import { Decoder } from "./decoder/Decoder.tsx";
 import { DevicesApp } from "./devices/DevicesApp.tsx";
@@ -113,6 +115,21 @@ export const applications: Application[] = [
       does: "Guarda o que você salvou, com a origem e tudo o que foi feito com cada item.",
       when: "Salve aqui o que prova alguma coisa. O laudo só aceita o que está nesta lista.",
       example: "uma foto e a data que você achou dentro dela ficam juntas.",
+    },
+  },
+  {
+    id: applicationIds.board,
+    title: "Quadro",
+    icon: CorkboardObject,
+    component: BoardApp,
+    defaultSize: { width: 1180, height: 680 },
+    minSize: { width: 640, height: 400 },
+    allowsMultiple: false,
+    isListed: true,
+    help: {
+      does: "Um mural para ligar pessoas, evidências e ideias, e uma linha do tempo.",
+      when: "Puxe um fio do alfinete de um cartão até outro e diga qual é a relação. Clique em um cartão para ver só as ligações dele.",
+      example: "duas evidências que se desmentem podem ser ligadas como “Não combinam”.",
     },
   },
   {

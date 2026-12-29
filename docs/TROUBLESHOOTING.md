@@ -183,6 +183,16 @@ Expected when that content was already solved in the case, when "Mini jogos ao e
 Configurações, or when the file cannot be extracted. The lock never comes up while the system asks for reduced
 motion. Resetting the case makes every game come up again.
 
+## The case does not answer to a contradiction on the Quadro
+
+Expected for a pair that the case does not care about. It also stays silent when the same pair was already marked
+before, when one of the cards is not evidence, and in a case written before this feature. If the case is meant to
+react, look for its rule with `node tools/case-play/cli.ts` on a public case only.
+
+## A card disappeared from the Quadro
+
+Its evidence was removed in Evidências. Saving it again makes new evidence, which must be put on the board again.
+
 ## The game still has the old look
 
 The game open in the browser was started before the change. Close the window of `Jogar Mystery OS.cmd`,

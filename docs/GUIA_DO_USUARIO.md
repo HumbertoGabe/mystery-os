@@ -48,6 +48,21 @@ fica de fora: isso é com você.
 Você não consegue estragar um dispositivo: nele tudo é só para leitura. Para mexer em um arquivo, faça uma
 cópia para a estação de trabalho.
 
+### Quadro
+
+O **Quadro** é o mural da investigação. Tudo nele é seu: o jogo não diz se uma ligação está certa.
+
+- **+ Pessoa** coloca as pessoas do caso ou alguém que você descobriu. Na ficha ao lado, escreva o que a pessoa faz e
+  o que você sabe, marque se está sob suspeita e escolha uma foto entre as suas evidências.
+- **+ Evidência** e **+ Anotação** colocam o resto. Em Evidências, **Ver no quadro** faz o mesmo.
+- Para ligar dois cartões, puxe um fio do alfinete de um até o outro, ou use **Ligar a…** na ficha. Depois escolha a
+  relação ou escreva a sua, e diga se você tem certeza ou só desconfia.
+- Clique em um cartão para destacar só as ligações dele. **Organizar** arruma tudo, e **Desfazer** volta atrás.
+- Duas evidências se desmentem? Ligue as duas e marque **Não combinam**. Se isso importar, o caso responde.
+
+Na **Linha do tempo**, anote cada data que achar e de qual relógio ela veio. O jogo põe tudo na ordem certa, mesmo
+com fusos diferentes, e mostra quanto tempo passou entre uma coisa e outra.
+
 ### Dispositivos
 
 O aplicativo **Dispositivos** separa celulares, notebooks e pen drives. Abra um para ver só os arquivos, os
@@ -190,6 +205,7 @@ quando. O jogo lembra você depois de uma semana.
 | F2, Delete | Renomear e mandar para a lixeira, na estação de trabalho |
 | Ctrl + C, X, V | Copiar, recortar e colar arquivos |
 | Shift + F10 | Menu do botão direito |
+| Setas, Delete, Ctrl + Z | Mover um cartão, tirar do Quadro e desfazer |
 
 ## Se algo der errado
 

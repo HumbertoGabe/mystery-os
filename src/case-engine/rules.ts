@@ -8,6 +8,7 @@ export type Deeds = {
   analyzed(itemId: string, tool: ToolId): boolean;
   unlocked(lockId: string): boolean;
   evidenceSaved(itemId: string): boolean;
+  contradicted(one: string, other: string): boolean;
 };
 
 export function holds(condition: Condition, flags: RuleState["flags"], deeds: Deeds): boolean {
@@ -20,6 +21,8 @@ export function holds(condition: Condition, flags: RuleState["flags"], deeds: De
       return deeds.unlocked(condition.lockId);
     case "evidenceSaved":
       return deeds.evidenceSaved(condition.targetId);
+    case "contradiction":
+      return deeds.contradicted(...condition.targetIds);
     case "flag":
       return (flags[condition.name] ?? false) === condition.value;
     case "all":

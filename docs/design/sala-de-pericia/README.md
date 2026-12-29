@@ -40,7 +40,7 @@ Paper, in both: background `#E6DFC9`, text `#2B3230`, secondary `#565C52`, stamp
 - **Fonts:** the app bundles its fonts locally. Averia Serif Libre and Figtree would be new dependencies, outside the blueprint. Ask first, then record them in `docs/DEPENDENCIES.md`.
 - **Screens not drawn:** Start menu, image viewer, Notepad, Metadata, Hash calculator, Properties, Settings, and empty and error states. Follow the same tokens.
 - **Behaviour that did not exist when the mockups were made (M7):** counters on Mensagens and Evidências, the "already collected" marker, the stamp notification with the taskbar pulse, the case card with investigation time, device icons on case folders, and the morning theme. Check the current code first.
-- **Timeline (screen 3) is Phase 2 in the blueprint.** Leave it out, with its toggle, unless Delicinha asks for it. Dates without a time zone must stay as written in the file.
+- **Timeline (screen 3):** Delicinha asked for it later, and it is in the Quadro. Dates without a time zone must stay as written in the file.
 - The seal says "SHA-256 registrado" and must depend on the recorded custody action. The game does not verify hashes by itself.
 - A new case shows no devices on its folder, so nothing is given away.
 - Screens 5 and 8 show two states side by side. The app opens one at a time.

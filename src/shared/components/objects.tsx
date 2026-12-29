@@ -317,6 +317,22 @@ export const CardIndexObject = object(
   </>,
 );
 
+export const CorkboardObject = object(
+  <>
+    <rect x="5" y="14" width="74" height="68" rx="5" fill="#8A5638" />
+    <rect x="11" y="20" width="62" height="56" rx="2" fill="#C99A66" />
+    <path d="M27 33 56 40 40 62" fill="none" stroke="#A5434F" strokeWidth="2.5" />
+    <rect x="17" y="30" width="19" height="21" rx="1" fill="#F5ECD6" transform="rotate(-5 26 40)" />
+    <rect x="21" y="34" width="11" height="10" fill="#A9CBC6" transform="rotate(-5 26 40)" />
+    <rect x="49" y="28" width="18" height="16" rx="1" fill="#EDD98F" transform="rotate(6 58 36)" />
+    <rect x="37" y="54" width="22" height="16" rx="1" fill="#F5ECD6" />
+    <path d="M41 61h14M41 65h9" stroke="#A79C80" strokeWidth="2" strokeLinecap="round" />
+    <circle cx="26" cy="31" r="3" fill="#A5434F" />
+    <circle cx="58" cy="29" r="3" fill="#2F5D6B" />
+    <circle cx="48" cy="54" r="3" fill="#A5434F" />
+  </>,
+);
+
 export const ControlPanelObject = object(
   <>
     <path d="M30 28v-7q0-5 5-5h14q5 0 5 5v7" fill="none" stroke="#5A3A2C" strokeWidth="5" />

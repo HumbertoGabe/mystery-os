@@ -44,6 +44,9 @@
     /* The player chooses this pair in Configurações. */
     --accent-on-dark: #e0b878;
     --accent-on-light: #2f5d54;
+    /* Motion has two characters: things that settle, and things that land with some weight. */
+    --settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --land: cubic-bezier(0.2, 0.9, 0.3, 1.2);
   }
 
   [data-theme="morning"] {
@@ -191,6 +194,42 @@
     white-space: nowrap;
   }
 
+  .cork {
+    background-color: #6d5240;
+    background-image:
+      radial-gradient(circle at 30% 40%, #00000030 1px, transparent 2px),
+      radial-gradient(circle at 70% 20%, #ffffff16 1px, transparent 2px),
+      radial-gradient(circle at 55% 80%, #00000026 1.5px, transparent 2.5px);
+    background-size:
+      17px 19px,
+      23px 29px,
+      31px 37px;
+    box-shadow: inset 0 0 40px #0000005c;
+  }
+
+  /* A paper on the cork. It rises when the pointer is near, and more when it is in the hand. */
+  .sheet {
+    box-shadow: 0 3px 6px #0006;
+    transition: box-shadow 0.2s;
+  }
+
+  button:hover > .sheet {
+    box-shadow: 0 7px 14px #0007;
+  }
+
+  [data-lifted] {
+    scale: 1.05;
+
+    .sheet {
+      box-shadow: 0 18px 30px #0008;
+    }
+  }
+
+  [data-theme="morning"] .cork {
+    background-color: #c39f79;
+    box-shadow: inset 0 0 30px #5a3a2c40;
+  }
+
   /* The lines move with the text, one per line of it. */
   .ruled {
     background-image: linear-gradient(transparent calc(100% - 1px), var(--color-border) 0);
@@ -222,14 +261,14 @@
   /* Windows. Dragging must follow the hand, so it has no transition. */
   .window {
     transition:
-      opacity 0.18s ease-out,
-      scale 0.18s ease-out,
-      translate 0.18s ease-out,
-      left 0.2s ease-out,
-      top 0.2s ease-out,
-      width 0.2s ease-out,
-      height 0.2s ease-out,
-      display 0.18s allow-discrete;
+      opacity 0.22s var(--settle),
+      scale 0.22s var(--settle),
+      translate 0.22s var(--settle),
+      left 0.26s var(--settle),
+      top 0.26s var(--settle),
+      width 0.26s var(--settle),
+      height 0.26s var(--settle),
+      display 0.22s allow-discrete;
 
     @starting-style {
       opacity: 0;
@@ -266,11 +305,11 @@
   }
 
   .toast {
-    animation: toast-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+    animation: toast-in 0.28s var(--land);
   }
 
   .menu {
-    animation: menu-in 0.13s ease-out;
+    animation: menu-in 0.15s var(--settle);
   }
 
   .snap-preview {
@@ -279,14 +318,14 @@
 
   /* Another conversation, note, case or evidence in the same place. */
   .arrive {
-    animation: arrive 0.2s ease-out;
+    animation: arrive 0.24s var(--settle);
   }
 
   .dialog-in {
     animation: fade-in 0.15s ease-out;
 
     > * {
-      animation: dialog-in 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+      animation: dialog-in 0.2s var(--land);
     }
   }
 
@@ -296,7 +335,7 @@
   }
 
   .mini-game[open] {
-    animation: dialog-in 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+    animation: dialog-in 0.22s var(--land);
 
     &::backdrop {
       animation: fade-in 0.2s ease-out;
@@ -320,18 +359,137 @@
     }
   }
 
+  /* The first ones come one after the other. The rest would make the player wait. */
+  .cascade > * {
+    animation: arrive 0.24s var(--settle) backwards;
+  }
+
+  .cascade > :nth-child(2) {
+    animation-delay: 25ms;
+  }
+
+  .cascade > :nth-child(3) {
+    animation-delay: 50ms;
+  }
+
+  .cascade > :nth-child(4) {
+    animation-delay: 75ms;
+  }
+
+  .cascade > :nth-child(5) {
+    animation-delay: 100ms;
+  }
+
+  .cascade > :nth-child(6) {
+    animation-delay: 125ms;
+  }
+
+  .cascade > :nth-child(n + 7) {
+    animation-delay: 150ms;
+  }
+
+  /* The board. Nothing here may slow down what the hand is moving. */
+  .world[data-motion="quick"] {
+    transition: transform 0.12s ease-out;
+  }
+
+  .world[data-motion="glide"] {
+    transition: transform 0.38s var(--settle);
+  }
+
+  .board-card {
+    transition:
+      opacity 0.2s,
+      rotate 0.2s var(--settle),
+      scale 0.2s var(--settle);
+    animation: pin-in 0.32s var(--land) backwards;
+  }
+
+  .thread {
+    animation: thread-in 0.45s 0.05s var(--settle) backwards;
+  }
+
+  .arrive-slowly {
+    animation: fade-in 0.4s ease-out;
+  }
+
+  .label {
+    animation: label-in 0.26s 0.15s var(--land) backwards;
+  }
+
+  .side-in {
+    animation: side-in 0.26s var(--settle);
+  }
+
+  .leaving.card-out {
+    animation: 0.24s ease-in forwards card-out !important;
+  }
+
   button:not(:disabled):active {
     scale: 0.97;
   }
 
-  button {
-    transition: scale 0.1s;
+  .board-card button:active {
+    scale: none;
+  }
+
+  button,
+  select,
+  input,
+  textarea,
+  .row {
+    transition:
+      color 0.14s,
+      background-color 0.14s,
+      border-color 0.14s,
+      opacity 0.2s,
+      box-shadow 0.2s,
+      scale 0.1s;
   }
 }
 
 @keyframes window-out {
   to {
     transform: scale(0.95);
+    opacity: 0;
+  }
+}
+
+@keyframes pin-in {
+  from {
+    transform: translateY(-1rem) scale(1.18);
+    opacity: 0;
+  }
+}
+
+@keyframes card-out {
+  to {
+    transform: translateY(5rem) rotate(9deg);
+    opacity: 0;
+  }
+}
+
+@keyframes thread-in {
+  from {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes label-in {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+
+@keyframes side-in {
+  from {
+    transform: translateX(2.5rem);
     opacity: 0;
   }
 }

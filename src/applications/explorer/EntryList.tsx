@@ -137,7 +137,7 @@ export function EntryList(props: EntryListProps) {
         onContextMenu={(event) => {
           if (event.target === event.currentTarget) onMenu(event, null);
         }}
-        className={`min-h-0 flex-1 overflow-auto p-1 outline-none ${
+        className={`cascade min-h-0 flex-1 overflow-auto p-1 outline-none ${
           isGrid ? "grid auto-rows-min grid-cols-[repeat(auto-fill,7rem)] gap-1" : ""
         }`}
       >

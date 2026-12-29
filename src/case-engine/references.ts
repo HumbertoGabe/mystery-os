@@ -115,6 +115,11 @@ export function findBrokenReferences(
 
   const checkCondition = (condition: Condition, from: string) => {
     if ("targetId" in condition) needTarget(condition.targetId, from);
+    if ("targetIds" in condition) {
+      const [one, other] = condition.targetIds;
+      if (one === other) problems.push(`${from} contradicts ${one} with itself`);
+      for (const id of condition.targetIds) needTarget(id, from);
+    }
     if ("of" in condition) {
       for (const part of condition.of) checkCondition(part, from);
     }

@@ -17,7 +17,7 @@ const encoded = new TextDecoder().decode(encodeSteps(new TextEncoder().encode("�
 const source: CaseSource = {
   manifest: {
     id: "smoke-case",
-    version: "1.5.0",
+    version: "1.6.0",
     title: "Caso de teste",
     summary: "Dados técnicos para testar a plataforma. Não tem história.",
     estimatedMinutes: 5,
@@ -28,7 +28,10 @@ const source: CaseSource = {
     startsAt: "2026-03-10T12:30:00Z",
     timeZone: "America/Sao_Paulo",
   },
-  people: [{ id: "p-0001", name: "Pessoa Um", description: "Nome usado só em testes." }],
+  people: [
+    { id: "p-0001", name: "Pessoa Um", description: "Nome usado só em testes." },
+    { id: "p-0002", name: "Pessoa Dois", description: "Outro nome de teste." },
+  ],
   devices: [
     {
       id: "dev-0001",
@@ -242,6 +245,13 @@ const source: CaseSource = {
       id: "r-0002",
       when: { type: "opened", targetId: "f-0101" },
       then: [{ type: "addDevice", deviceId: "dev-0003" }],
+    },
+    {
+      id: "r-0003",
+      when: { type: "contradiction", targetIds: ["f-0002", "f-0006"] },
+      then: [
+        { type: "notify", title: "Contradição de teste", body: "O texto e a foto não combinam." },
+      ],
     },
   ],
   hints: [

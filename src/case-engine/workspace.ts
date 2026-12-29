@@ -3,6 +3,7 @@ import { createInvestigation } from "../services/evidence/investigation.ts";
 import { createTerminal, type Challenge } from "../services/terminal/terminal.ts";
 import { createSearch } from "../services/search/search.ts";
 import { database, vfs } from "../services/vfs/workspace.ts";
+import { createBoards } from "./boards.ts";
 import { createCases } from "./cases.ts";
 import { createCommunications } from "./communications.ts";
 import { createHints } from "./hints.ts";
@@ -16,6 +17,7 @@ export const investigation = createInvestigation(database, vfs, clock);
 export const communications = createCommunications(database);
 export const search = createSearch(database, communications);
 export const hints = createHints(database, clock);
+export const boards = createBoards(database, clock);
 export const miniGames = createMiniGames(database);
 export const reports = createReports(database, clock);
 

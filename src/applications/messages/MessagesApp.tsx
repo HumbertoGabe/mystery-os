@@ -210,7 +210,7 @@ export function MessagesApp({ windowId }: ApplicationProps) {
             className={`${inputStyle} w-full`}
           />
         </div>
-        <ul aria-label="Conversas" className="min-h-0 flex-1 overflow-auto p-2">
+        <ul aria-label="Conversas" className="cascade min-h-0 flex-1 overflow-auto p-2">
           {results.length === 0 && (
             <li className="p-3 text-sm text-text-secondary">Nada encontrado.</li>
           )}

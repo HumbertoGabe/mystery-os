@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { cases, investigation } from "../../case-engine/workspace.ts";
-import type { ApplicationProps } from "../../desktop/application.ts";
+import { boards, cases, investigation } from "../../case-engine/workspace.ts";
+import { applicationIds, type ApplicationProps } from "../../desktop/application.ts";
 import { openEntry } from "../../desktop/entries.tsx";
 import { reportStorageFailure } from "../../desktop/report-error.ts";
 import { useDesktop } from "../../desktop/store.ts";
 import { useLive } from "../../desktop/use-live.ts";
+import { addCard, freeSpot, type Card } from "../../services/board/board.ts";
 import type { Crop, EvidenceItem } from "../../services/evidence/types.ts";
 import { ConfirmDialog } from "../../shared/components/ConfirmDialog.tsx";
 import { Button, IconButton, inputStyle, Message } from "../../shared/components/controls.tsx";
@@ -146,6 +147,18 @@ function Crops({ item, isClosed }: { item: EvidenceItem; isClosed: boolean }) {
   );
 }
 
+/** Pins it first, if it is not there yet. */
+async function showOnBoard({ id, caseId }: EvidenceItem): Promise<void> {
+  const isIt = (card: Card) => card.kind === "evidence" && card.evidenceId === id;
+  const board = await boards.change(caseId, (now) => {
+    if (now.cards.some(isIt)) return now;
+    const spot = freeSpot(now, now.cards.at(-1) ?? { x: 0, y: 0 });
+    return addCard(now, { id: crypto.randomUUID(), kind: "evidence", evidenceId: id, ...spot });
+  });
+  const card = board?.cards.find(isIt);
+  if (card) useDesktop.getState().showIn(applicationIds.board, { cardId: card.id });
+}
+
 function Details(props: { item: EvidenceItem; isClosed: boolean; onRemove: () => void }) {
   const { item, isClosed, onRemove } = props;
   const custody = useLive(`custody:${item.id}`, () => investigation.custody(item.id));
@@ -166,7 +179,18 @@ function Details(props: { item: EvidenceItem; isClosed: boolean; onRemove: () =>
           <h3 className="font-serif text-2xl leading-8 font-bold wrap-anywhere">{item.title}</h3>
           <p className="mt-1 text-text-secondary">{custody?.deviceName}</p>
         </div>
-        {!isClosed && <Button onClick={onRemove}>Remover</Button>}
+        {!isClosed && (
+          <div className="flex flex-col gap-2">
+            <Button
+              onClick={() => {
+                showOnBoard(item).catch(reportStorageFailure);
+              }}
+            >
+              Ver no quadro
+            </Button>
+            <Button onClick={onRemove}>Remover</Button>
+          </div>
+        )}
       </header>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 select-text">
         <dt className="text-text-secondary">Origem</dt>
@@ -273,9 +297,9 @@ const colorOf = (tag: string) =>
 const countFindings = (count: number) =>
   count === 0 ? "Sem achados" : `${String(count)} ${count === 1 ? "achado" : "achados"}`;
 
-type Card = { item: EvidenceItem; deviceName: string; isHashed: boolean };
+type Listed = { item: EvidenceItem; deviceName: string; isHashed: boolean };
 
-function EvidenceCard(props: Card & { isSelected: boolean; onSelect: () => void }) {
+function EvidenceCard(props: Listed & { isSelected: boolean; onSelect: () => void }) {
   const { item, deviceName, isHashed, isSelected, onSelect } = props;
   return (
     <button
@@ -372,7 +396,7 @@ export function Evidence({ windowId }: ApplicationProps) {
         )}
         <ul
           aria-label="Lista de evidências"
-          className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-auto p-3"
+          className="cascade flex min-h-0 flex-1 flex-col gap-2.5 overflow-auto p-3"
         >
           {listed.map((card) => (
             <li key={card.item.id}>
@@ -402,7 +426,7 @@ export function Evidence({ windowId }: ApplicationProps) {
         <ConfirmDialog
           label="Confirmar remoção"
           text={`Remover a evidência ${String(removing.number)}?`}
-          detail="As anotações e os achados dela serão apagados. O arquivo continua onde está."
+          detail="As anotações e os achados dela serão apagados, e ela sai do quadro. O arquivo continua onde está."
           action="Remover evidência"
           onConfirm={() => void investigation.remove(removing.id)}
           onClose={() => {

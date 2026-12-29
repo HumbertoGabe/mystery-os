@@ -52,7 +52,7 @@ export function Taskbar({ startRef, isStartOpen, onToggleStart, badges, news }: 
           const badge = badges[window.appId]?.isNews ? badges[window.appId] : undefined;
           const Icon = applications.find(({ id }) => id === window.appId)?.icon;
           return (
-            <li key={window.id} className="max-w-52 min-w-0 flex-1">
+            <li key={window.id} className="arrive max-w-52 min-w-0 flex-1">
               <button
                 type="button"
                 title={window.title}

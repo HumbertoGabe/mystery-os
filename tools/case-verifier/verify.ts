@@ -194,6 +194,8 @@ function reach(
   const deeds = {
     opened: has,
     evidenceSaved: has,
+    // Only evidence goes on the board, and what the investigator receives is not evidence.
+    contradicted: (one: string, other: string) => [one, other].every((id) => has(id) && !delivered.has(id)),
     // Every tool opens any file, and none opens a message.
     analyzed: (id: string) => has(id) && items.get(id)?.kind === "file",
     unlocked: (lockId: string) => [...reachedItems].some((id) => items.get(id)?.lock?.id === lockId),
@@ -254,7 +256,12 @@ function targetsOf(condition: Condition): { itemIds: string[]; lockIds: string[]
     };
   }
   return {
-    itemIds: "targetId" in condition ? [condition.targetId] : [],
+    itemIds:
+      "targetIds" in condition
+        ? condition.targetIds
+        : "targetId" in condition
+          ? [condition.targetId]
+          : [],
     lockIds: "lockId" in condition ? [condition.lockId] : [],
   };
 }
@@ -405,7 +412,7 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
   // What waits for the player at the start is not an answer to anything they did.
   const atStart: RuleState = { firedRuleIds: [], flags: {} };
   const no = () => false;
-  const nothingDone = { opened: no, analyzed: no, unlocked: no, evidenceSaved: no };
+  const nothingDone = { opened: no, analyzed: no, unlocked: no, evidenceSaved: no, contradicted: no };
   fireRules(content.rules, atStart, nothingDone);
   const visibleReactions = content.rules.filter(
     ({ id, then }) =>

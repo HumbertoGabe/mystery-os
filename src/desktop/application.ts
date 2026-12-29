@@ -25,6 +25,7 @@ export type Application = WindowRules & {
 
 /** IDs that the desktop itself opens. */
 export const applicationIds = {
+  board: "board",
   cases: "cases",
   devices: "devices",
   mail: "mail",

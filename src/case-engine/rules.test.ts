@@ -8,6 +8,7 @@ const nothing: Deeds = {
   analyzed: () => false,
   unlocked: () => false,
   evidenceSaved: () => false,
+  contradicted: () => false,
 };
 const rule = (id: string, when: Condition, name = id): Rule => ({
   id,

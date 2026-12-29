@@ -143,6 +143,8 @@ test("the Terminal asks for the same game", async ({ page }) => {
 });
 
 test("decoding asks for one game for each text, and they take turns", async ({ page }) => {
+  // Tuning tries every position of three controls, one by one, which is slow with other browsers.
+  test.setTimeout(40_000);
   await start(page);
   await openApp(page, "Decodificador");
   const app = appWindow(page, "Decodificador");

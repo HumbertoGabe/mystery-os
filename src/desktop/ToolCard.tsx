@@ -6,7 +6,7 @@ export function ToolCard({ help, onClose }: { help: ToolHelp; onClose: () => voi
   return (
     <aside
       aria-label="Como usar"
-      className="paper mx-3 mt-3 flex shrink-0 items-start gap-4 rounded-sm px-4 py-3 text-sm leading-5 shadow-md shadow-black/30"
+      className="arrive paper mx-3 mt-3 flex shrink-0 items-start gap-4 rounded-sm px-4 py-3 text-sm leading-5 shadow-md shadow-black/30"
     >
       <div className="min-w-0 flex-1">
         <p className="font-serif text-base font-bold">{help.does}</p>

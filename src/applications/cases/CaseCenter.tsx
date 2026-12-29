@@ -270,7 +270,7 @@ function CaseList(props: {
   onSelect: (id: string) => void;
 }) {
   return (
-    <ul className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-auto p-3 pr-1">
+    <ul className="cascade flex min-h-0 flex-1 flex-col gap-1.5 overflow-auto p-3 pr-1">
       {props.items.map(({ id, title, status, isActive, difficulty, deviceKinds: kinds }) => (
         <li key={id} className={isActive ? "pl-4" : "pr-4"}>
           <button

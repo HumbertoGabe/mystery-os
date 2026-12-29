@@ -54,7 +54,7 @@ function Shelf({ devices, onOpen }: { devices: OwnedDevice[]; onOpen: (id: strin
       {groupByKind(devices, ({ kind }) => kind).map(({ kind, group, object: Drawing, items }) => (
         <section key={kind} aria-label={group} className="mb-6">
           <h3 className="mb-3 font-serif text-lg font-bold">{group}</h3>
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-3">
+          <ul className="cascade grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-3">
             {items.map((device) => (
               <li key={device.id}>
                 <button
