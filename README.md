@@ -3,7 +3,7 @@
 Personal, single-player digital forensics game that runs in a desktop browser.
 The specification is [`docs/Mystery_OS_Blueprint_v2.1.md`](docs/Mystery_OS_Blueprint_v2.1.md).
 
-**Status:** M8 plus the first round of improvements (N1). The full case of M9 comes next.
+**Status:** M8, the first improvements (N1) and the "Sala de perícia" look are done. The plan is in `docs/PLANO.md`.
 
 ## Play
 
