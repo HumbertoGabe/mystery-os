@@ -7,7 +7,7 @@ Uma etapa por vez, com testes, documentação e envio no fim de cada uma. Sem co
 | M0 a M8 | Feitas |
 | N1: busca, visualizador, etiquetas, lembrete de backup | Feita |
 | Visual "Sala de perícia" e pasta `casos` | Feitos |
-| **H1: método para criar histórias** | **Próxima** |
+| **H1: método para criar histórias** | **Método pronto, falta testar em um caso curto** |
 | J1: melhorias pedidas depois de jogar | Feita, falta o Delicinha testar |
 | M9: caso completo, escrito em outra conversa | Depois do H1 e do J1 |
 | N2 a N4 | Depois de jogar o M9 |
@@ -15,7 +15,14 @@ Uma etapa por vez, com testes, documentação e envio no fim de cada uma. Sem co
 ## H1. Método para criar histórias
 
 **Objetivo:** gastar menos tempo e menos tokens em cada caso, sem perder qualidade e, se der, com histórias
-melhores. Nada abaixo está decidido: são as ideias a avaliar.
+melhores.
+
+**Já feito**
+- Guia único para quem escreve, com o método em oito passos: `docs/CASE_DESIGN.md`. Inclui premissas curtas, história
+  em até duas páginas, crítico separado, jogador cego e qual modelo usar em cada parte.
+- Modelos prontos de recibo, documento com tabela e bilhete à mão, e uma função que acerta datas e fusos.
+
+**Falta:** usar o método em um caso curto, em outra conversa, e medir. As ideias abaixo ficam como referência.
 
 **Medir primeiro**
 - Quanto o primeiro caso gastou em cada fase: ler instruções, escrever, montar arquivos, testar e refazer.

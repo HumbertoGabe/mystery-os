@@ -117,7 +117,10 @@ async function applyFinish({ source, finish, seed, width, height }: Task): Promi
       shade(width / 2, height / 2, 0.2, 0.62, "rgba(0,0,0,0.75)");
     }
   }
-  return canvas.toDataURL("image/jpeg", { photo: 0.86, scan: 0.88, camera: 0.6, screen: 0.95 }[finish]);
+  return canvas.toDataURL(
+    "image/jpeg",
+    { photo: 0.86, scan: 0.88, camera: 0.6, screen: 0.95 }[finish],
+  );
 }
 
 /** A JPEG without metadata: add it with `withMetadata`. Uses the Edge that Windows has. */
@@ -128,8 +131,19 @@ export async function renderImage(options: RenderOptions): Promise<Uint8Array> {
     const page = await browser.newPage({ viewport: { width, height } });
     // Nothing about a case may leave the computer.
     await page.route(/^(https?|wss?):/, (route) => route.abort());
-    await page.setContent(`<!doctype html><meta charset="utf-8"><style>body{margin:0}</style>${html}`);
+    await page.setContent(
+      `<!doctype html><meta charset="utf-8"><style>body{margin:0}</style>${html}`,
+    );
     await page.evaluate(() => document.fonts.ready);
+    const [needsWidth, needsHeight] = await page.evaluate(() => {
+      const { scrollWidth, scrollHeight } = document.documentElement;
+      return [scrollWidth, scrollHeight] as const;
+    });
+    if (needsWidth > width || needsHeight > height) {
+      throw new Error(
+        `The page would be cut: it needs ${String(needsWidth)} × ${String(needsHeight)}`,
+      );
+    }
     const shot = dataUrl(new Uint8Array(await page.screenshot()), "image/png");
     // The content is discarded first, so its styles cannot reach the canvas.
     await page.setContent("");

@@ -1,11 +1,80 @@
 # Designing a case that grips
 
-For whoever writes a case. It adds to section 7 of the blueprint and wins where they differ. The first
+For whoever writes a case, and the only document to read: the blueprint and `TECHNICAL.md` are not needed. The first
 sealed case was solvable and still boring: it had a lot of text and little else. The player asked for
 something varied and exciting, that makes them want to know the answer.
 
 There is no word limit. Text is fine when the player wants to read it. It fails when reading is the
 only thing to do.
+
+## Method
+
+Work in a conversation used only for authoring, in a folder outside this project. The player reads that
+conversation, so never describe the case in it. Go in this order: a change on one page costs little, and the
+same change after the files exist costs the whole case.
+
+1. **Premises.** Write five, of two sentences each: the strange first thing, and what the player will be dying to
+   know. They must differ in place, crime and kind of evidence. Develop only the best one.
+2. **Outline**, two pages at most, in `outline.md`: what really happened, in order; the lie of each person; the false
+   explanation and what refutes it; three to six questions; and a table with one line per discovery: what the
+   player does, what they find, what they now believe, what they want to know next.
+3. **Critique of the outline.** An agent that did not write it reads only the outline and lists what is boring, easy
+   to foresee, only reading, or solvable by a shortcut. Fix the outline and repeat until nothing serious is left.
+   Do not create files before that.
+4. **Facts first.** In `source.ts`, write facts, questions, rules and endings before the content. Then write the
+   files that they need, and only then the few that give life to the devices.
+5. **Build often.** `build` answers in a few lines. Repair the part that failed, never the whole case.
+6. **Pictures** one at a time, each looked at. Keep the finished files in the folder and read them in `source.ts`,
+   so that a change of text does not draw them again.
+7. **Blind playthrough** with a new agent. After a correction, repeat only if the way to solve the case changed.
+8. **Delivery:** the `.mystery`, the `.mystery-author` and the summary that `build` prints. The player puts the
+   first one in `casos/`.
+
+The strongest model is worth its price in steps 1 to 3 and 7. Steps 4 to 6 follow the outline and can use a cheaper one.
+
+Every person, company, address and domain is invented. Domains end in `.example`, IP addresses come from
+`192.0.2.0/24`, `198.51.100.0/24` or `203.0.113.0/24`, and CPF or CNPJ numbers have wrong check digits. Each required
+fact has two independent sources when possible, no puzzle depends only on a color or a sound, and no optional event
+makes the case unsolvable. A visible question, its options and the title of the case must not tell what the
+player has not found: hide the question and reveal it with a rule.
+
+## Commands
+
+Run them in the folder of this project.
+
+| Command | Result |
+|---|---|
+| `node tools/case-builder/cli.ts build <folder> <out.mystery> [playthrough]` | Builds and verifies. Writes nothing if a check fails |
+| `node tools/case-builder/cli.ts archive <folder> <out.mystery-author>` | Packs the author's folder, without earlier packages |
+| `node tools/case-builder/cli.ts restore <in.mystery-author> <empty folder>` | Unpacks it |
+| `node tools/case-play/cli.ts <case.mystery> <session folder> [command]` | Plays by text. Without a command, lists them |
+
+## The source
+
+`source.ts` exports a `CaseSource` as default. The types are in `tools/case-builder/source.ts` and
+`src/case-engine/schemas.ts`, and `fixtures/smoke-case/source.ts` is a complete example. Import code by address:
+
+```ts
+const tools = "file:///C:/.../misterio/tools/case-builder";
+const { localTime } = await import(`${tools}/time.ts`);
+sentAt: localTime("2026-03-01 14:30", "America/Manaus"),
+```
+
+- **Times** are stored in UTC. Write them with `localTime`, as the clock of the person showed them. It refuses a time
+  that did not exist there.
+- **IDs** are a known prefix and a number: `f`, `dev`, `vol`, `p`, `m`, `c`, `r`, `q`, `o`, `e`, `k` (fact), `s`
+  (shared conversation) or `lock`, such as `f-0142`.
+- **Proofs.** `textContains` reads text files. In a file with zero bytes it uses the strings tool, as the player must.
+  `decodes` runs the decoder on the whole item or, with `input`, on an excerpt that is written in it.
+- **E-mail and conversations** are records of a device, not files. Their attachments are files of the same device.
+  The first participant of a conversation is the owner of the device, shown on the right. `isRead` is what the
+  owner had read, so it may be a clue.
+- **Messages to the investigator** have `deviceId: "inbox"` and arrive only through `deliverToInbox`. They are never
+  evidence. A file attached to one must be on a device already received: put `addDevice` before it, in the same rule.
+- **At the start.** A rule with a flag that is never set, such as `{ type: "flag", name: "start", value: false }`, fires
+  when the case starts. It does not count as a reaction.
+- **Opened.** Opening a conversation counts for all its messages, and opening an e-mail thread for the messages
+  of that folder. `analyzed` needs a file: no tool opens a message.
 
 ## What the player must feel
 
@@ -31,7 +100,8 @@ number instead of a person, find another case.
 - Give documents different voices and shapes: a receipt, a torn note, a chat export, a floor plan, a
   list of calls. Avoid several reports in the same tone.
 - Codes must be short and leave a trace of how to open them: a key said in a chat, a habit of the author.
-  A code without a clue is a wall, not a puzzle. Write them with `encodeSteps` and prove them with `decodes`.
+  A code without a clue is a wall, not a puzzle. Write them with `encodeSteps`
+  of `src/services/forensics/codecs.ts` and prove them with `decodes`.
 - Let the player combine two sources to find something out. Do not write the conclusion in a file.
 - The player can search every visible text at once. A name or number that solves the case by being typed there is
   too easy: hide it in a picture, a table to cross-check, a protected or an encoded file.
@@ -52,6 +122,13 @@ claims to be, or it does not go in.
 ```ts
 import { dataUrl, renderImage } from "file:///C:/.../misterio/tools/case-builder/render.ts";
 const note = await renderImage({ html: "<style>...</style><div>...</div>", width: 1200, height: 1600, finish: "photo" });
+```
+
+`templates.ts`, in the same folder, has pages ready to fill: `receipt`, `statement` (any printed table) and
+`handwritten`. Use them with the finish that fits, and write new HTML only for what they do not cover:
+
+```ts
+await renderImage({ ...handwritten({ text: "...", font: "Ink Free" }), finish: "photo" });
 ```
 
 - Real photographs must be in the public domain or CC0. Keep the file, its address and its license in the
@@ -90,8 +167,7 @@ Conditions: `opened`, `analyzed` (with `hash`, `hex`, `signature`, `strings`,
 `metadata` or `decoder`), `unlocked`, `evidenceSaved`, `flag`,
 `all` and `any`. A device given by a rule has `isInitial: false`, and a question has
 `startsHidden: true`. New devices and questions announce themselves. `deliverToInbox` brings an e-mail to
-the investigator: a client who insists, a colleague with a result, a threat. See "E-mail and conversations"
-in `TECHNICAL.md`.
+the investigator: a client who insists, a colleague with a result, a threat.
 
 An item inside a ZIP or a protected file is named by its derived ID. Get it with `resolveItem` of
 `tools/case-builder/seal.ts`.
@@ -111,7 +187,7 @@ options can then be solved by elimination, so ask for evidence, a date, a code o
 
 ## The same conversation on two devices
 
-`sharedId` links the conversations that two devices hold. The player can then compare them. Use it only when the
+`sharedId` links the conversations that two or more devices hold, one on each. The player can then compare them. Use it only when the
 difference matters: a message that one side deleted, or that never arrived. Do not mention the difference anywhere.
 
 ## Hints
@@ -140,9 +216,10 @@ hints: [
 
 ## What the verifier demands
 
+- Clues that are really in the bytes, facts, questions and devices that can be reached, and locks that open.
+- Endings that open in every combination, and no password or answer in the manifest.
 - A resolution.
 - Three hints for each required fact.
-
 - At least three different ways of finding things out.
 - No more than half of the facts found by plain reading.
 - At least one reaction for every five minutes of the estimated time.

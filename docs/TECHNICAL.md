@@ -150,58 +150,18 @@ every accepted answer, and endings list the accepted answers per question. See
 
 ## Authoring a case
 
-The source of a real case never enters this folder. Work in a folder outside it, with a `source.ts`
-that exports a `CaseSource` as default. The fixture is a complete example. Code from this project is
-imported by address, such as `file:///C:/.../misterio/tools/case-builder/exif.ts`.
+`docs/CASE_DESIGN.md` is the only document that an author needs: method, commands, source format and rules.
+What follows is for who changes the tools.
 
-| Command | Result |
-|---|---|
-| `node tools/case-builder/cli.ts build <folder> <out.mystery> [playthrough]` | Builds and verifies. Writes nothing if a check fails |
-| `node tools/case-builder/cli.ts archive <folder> <out.mystery-author>` | Packs the author's folder, without earlier packages |
-| `node tools/case-builder/cli.ts restore <in.mystery-author> <empty folder>` | Unpacks it |
-| `node tools/case-play/cli.ts <case.mystery> <session folder> [command]` | Plays by text. Without a command, lists them |
-
-**Output.** The first two print counts and IDs only, so the player may see them. `restore` and
-`case-play` handle case content.
-
-**IDs** must be a known prefix and a number: `f`, `dev`, `vol`, `p`, `m`, `c`, `r`, `q`, `o`, `e`,
-`k` (fact), `s` (shared conversation) or `lock`, such as `f-0142`.
-
-**What the verifier checks today:** IDs, clues against the packaged bytes, reachable facts, locks,
-questions, endings in every combination and version, that a resolution exists, passwords or answers in the manifest, rules, and
-the variety and reactions that `docs/CASE_DESIGN.md` asks for. It plays the rules with the game's own
-`fireRules`, so devices, questions and messages that arrive later are covered. It also asks for every hint of
-each question, with the game's own `chooseHint`.
-
-`textContains` reads text files. In a file with zero bytes it uses the strings tool, as the player must.
-`decodes` runs the decoder on the whole item or, with `input`, on an excerpt that is written in it.
-`encodeSteps` in `src/services/forensics/codecs.ts` writes what those steps turn back. A rule that waits for
-`analyzed` needs a file: no tool opens a message.
-
-**E-mail and conversations.** They are records of a device, not files. The rules that the schema does not
-show:
-
-- Attachments are files of the same device.
-- Two conversations with the same `sharedId` are one conversation, each as its own device holds it. There must be at
-  least two, each on another device. The messages may differ, and the game never points that out.
-- In a conversation, the first participant is the owner of the device, shown on the right.
-- `isRead` is what the owner of the mailbox had read, so it may be a clue.
-- A message to the investigator has `deviceId: "inbox"` and reaches the player only through a
-  `deliverToInbox` rule. It is never evidence. A file attached to it must be on a device that the player
-  has received: put `addDevice` in the same rule, before it.
-- A rule with a flag that is never set, such as `{ type: "flag", name: "start", value: false }`, fires when
-  the case starts. The verifier does not count it as a reaction.
-- Opening a conversation counts as `opened` for all its messages, and opening an e-mail thread for the
-  messages of that folder.
-
-**Read `docs/CASE_DESIGN.md` first.** Rules came earlier than the blueprint planned (M8), because the
-player found the first case boring.
-
-**Sessions of `case-play`** store the actions, not the state, and repeat them on every run.
-
-**Pictures.** `renderImage` in `tools/case-builder/render.ts` draws HTML in Edge through Playwright, with
-the network blocked, and adds the look of a photo, a scan or a security camera. The grain comes from a
-seed, so the same source gives the same file on the same computer.
+- **Output.** `build` and `archive` print counts and IDs only, so the player may see them. `restore` and
+  `case-play` handle case content.
+- **Verifier.** It plays the rules with the game's own `fireRules` and asks for every hint with `chooseHint`, so
+  that it cannot accept a case that the game would not finish.
+- **Sessions of `case-play`** store the actions, not the state, and repeat them on every run.
+- **Pictures.** `renderImage` draws HTML in Edge through Playwright, with the network blocked, and adds a finish.
+  The grain comes from a seed, so the same source gives the same file on the same computer. `templates.ts` has
+  pages ready to fill, whose text is always escaped.
+- **Rules** came earlier than the blueprint planned (M8), because the player found the first case boring.
 
 ## Reactions
 
