@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { cases, hints, investigation, reports } from "../../case-engine/workspace.ts";
 import type { ApplicationProps } from "../../desktop/application.ts";
 import { reportStorageFailure } from "../../desktop/report-error.ts";
+import { playMusic } from "../../desktop/sound/music.ts";
 import { useDesktop } from "../../desktop/store.ts";
 import { useLive } from "../../desktop/use-live.ts";
 import { Button } from "../../shared/components/controls.tsx";
@@ -167,6 +168,7 @@ export function Report({ windowId }: ApplicationProps) {
               onSubmitted={(reportId) => {
                 setSealedId(reportId);
                 show(reportId);
+                playMusic("ending", { isNext: true });
               }}
             />
           )

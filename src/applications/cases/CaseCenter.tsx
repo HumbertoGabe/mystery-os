@@ -12,6 +12,7 @@ import type { IconProps } from "../../shared/components/icons.tsx";
 import { BriefcaseObject, FolderObject } from "../../shared/components/objects.tsx";
 import { deviceKinds, groupByKind } from "../../shared/device-kinds.ts";
 import { MarkdownView } from "../../shared/markdown/MarkdownView.tsx";
+import { playMusic } from "../../desktop/sound/music.ts";
 import { settleNotes } from "../notepad/autosave.ts";
 import { importData, importFile, type ImportOutcome } from "./import-case.ts";
 
@@ -26,6 +27,7 @@ async function openCase(caseId: string): Promise<void> {
   const before = await cases.active();
   await cases.open(caseId);
   useDesktop.getState().changeCase(before?.id ?? null, caseId);
+  playMusic("opening");
 }
 
 async function resetCase(caseId: string, reset: () => Promise<unknown>): Promise<void> {

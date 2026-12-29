@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { Button } from "../../shared/components/controls.tsx";
-import { playWin } from "../chime.ts";
-import { usePreferences } from "../preferences.ts";
+import { playWin } from "../sound/effects.ts";
 import { useMiniGame, type GameId } from "./earn.ts";
 import type { GameProps } from "./game.ts";
 import { LockGame } from "./LockGame.tsx";
@@ -60,7 +59,7 @@ function Playing({ game, finish }: { game: GameId; finish: (isWon: boolean) => v
 
   useEffect(() => {
     if (!isWon) return;
-    if (usePreferences.getState().hasSound) playWin();
+    playWin();
     const timer = setTimeout(() => {
       finish(true);
     }, WIN_MS);

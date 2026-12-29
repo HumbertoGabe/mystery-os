@@ -299,7 +299,14 @@ Também dá para mudar:
 - **Hora do dia na sala:** noite, escura e com chuva, ou manhã, clara e com sol.
 - **Papel de parede:** a sala de perícia ou uma cor lisa.
 - Os mini jogos, ligados ou desligados.
-- A cor de destaque, o tamanho da interface e o som dos avisos.
+- A cor de destaque e o tamanho da interface.
+- **Som:** ambiente, efeitos e música têm volumes separados.
+
+O ambiente toca com um caso aberto: chuva à noite, vento de manhã. A música toca quando você abre um caso, entrega
+o laudo e lê o final. Os sons são sempre os mesmos e não dizem se você acertou. Quando você ouve um áudio do caso,
+o ambiente e a música se calam.
+
+Para calar tudo de uma vez, clique no alto-falante ao lado do relógio.
 
 A chuva e o gato param enquanto há uma janela aberta, para não distrair.
 

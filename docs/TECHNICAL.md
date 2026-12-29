@@ -397,6 +397,20 @@ be in `rem` and not in pixels. The minimum and initial sizes of the windows grow
 An application with `help` in `registry.ts` shows it the first time it opens, and again from the "?" button.
 That text must never refer to a case.
 
+## Game sound
+
+`src/desktop/sound` makes every sound with the Web Audio API. There is no sound file.
+
+- `mixer.ts` has the only `AudioContext`, with one input for each of ambience, effects and music. The volume of the
+  player comes after the input, so fades and volumes never interfere.
+- Nothing plays before the player touches the page, because browsers refuse it. `getMixer` then returns undefined.
+- The room plays while a case is open and the tab is visible. Its noise is made once, when it starts, with
+  the end mixed into the beginning.
+- `score.ts` has the pieces as data. A piece, like the chime, is the same for every case, answer and ending: sound must
+  never say whether something is important or right.
+- `listenToEvidence` silences the room and the music while a sound of the case plays.
+- Preferences from before the volumes had `hasSound`. When it was off, the game starts muted.
+
 ## Backup
 
 A `.mystery-backup` file is a ZIP with `manifest.json` and `content.bin`. The content is encrypted with a key in

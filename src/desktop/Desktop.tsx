@@ -10,6 +10,7 @@ import { Notifications } from "./notifications.tsx";
 import { listenToShortcuts } from "./shortcuts.ts";
 import { SnapPreview } from "./SnapPreview.tsx";
 import { isAnyWindowVisible, TASKBAR_HEIGHT, useDesktop } from "./store.ts";
+import { RoomSound } from "./sound/RoomSound.tsx";
 import { useListedApplications } from "./use-listed.ts";
 import { Taskbar } from "./Taskbar.tsx";
 import { Dimmer, Wallpaper } from "./Wallpaper.tsx";
@@ -118,6 +119,7 @@ export function Desktop() {
         </div>
       </div>
       <MiniGameDialog />
+      <RoomSound />
     </div>
   );
 }

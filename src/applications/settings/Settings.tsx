@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { accentColors, setPreferences, usePreferences } from "../../desktop/preferences.ts";
-import { playChime } from "../../desktop/chime.ts";
+import { playChime } from "../../desktop/sound/effects.ts";
+import { playMusic } from "../../desktop/sound/music.ts";
 import type { Preferences } from "../../services/settings/preferences.ts";
 import { ConfirmDialog } from "../../shared/components/ConfirmDialog.tsx";
 import { Button } from "../../shared/components/controls.tsx";
@@ -170,8 +171,91 @@ function StorageStatus() {
   );
 }
 
+const channels = [
+  {
+    name: "ambienceVolume",
+    label: "Ambiente",
+    detail: "Chuva à noite e vento de manhã, com um caso aberto",
+  },
+  {
+    name: "effectsVolume",
+    label: "Efeitos",
+    detail: "Avisos do caso e mini jogos",
+    listen: playChime,
+  },
+  {
+    name: "musicVolume",
+    label: "Música",
+    detail: "Ao abrir um caso, entregar o laudo e ler o final",
+    listen: () => {
+      playMusic("submitted");
+    },
+  },
+] as const;
+
+function SoundSection() {
+  const preferences = usePreferences();
+  const { isMuted } = preferences;
+  return (
+    <Section title="Som">
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          checked={isMuted}
+          onChange={(event) => {
+            setPreferences({ isMuted: event.target.checked });
+          }}
+          className="accent-accent"
+        />
+        Sem som
+      </label>
+      <div
+        className={`grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-4 ${isMuted ? "opacity-60" : ""}`}
+      >
+        {channels.map((channel) => (
+          <Fragment key={channel.name}>
+            <label className="min-w-0">
+              <span className="flex justify-between gap-3">
+                {channel.label}
+                <span aria-hidden="true" className="text-text-secondary tabular-nums">
+                  {preferences[channel.name]}%
+                </span>
+              </span>
+              <input
+                type="range"
+                aria-label={channel.label}
+                aria-valuetext={`${String(preferences[channel.name])}%`}
+                min={0}
+                max={100}
+                step={5}
+                value={preferences[channel.name]}
+                onChange={(event) => {
+                  setPreferences({ [channel.name]: Number(event.target.value) });
+                }}
+                className="my-1 block w-full accent-accent"
+              />
+              <span className="block text-xs text-text-secondary">{channel.detail}</span>
+            </label>
+            {"listen" in channel ? (
+              <Button
+                aria-label={`Ouvir ${channel.label.toLowerCase()}`}
+                disabled={isMuted}
+                onClick={channel.listen}
+              >
+                Ouvir
+              </Button>
+            ) : (
+              <span />
+            )}
+          </Fragment>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
 export function Settings() {
-  const { theme, wallpaper, accent, scale, hasSound, hasMiniGames, difficulty, lastBackupAt } =
+  const { theme, wallpaper, accent, scale, hasMiniGames, difficulty, lastBackupAt } =
     usePreferences();
   return (
     <div className="relative h-full">
@@ -185,18 +269,6 @@ export function Settings() {
               setPreferences({ difficulty: value });
             }}
           />
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={hasSound}
-              onChange={(event) => {
-                setPreferences({ hasSound: event.target.checked });
-                if (event.target.checked) playChime();
-              }}
-              className="accent-accent"
-            />
-            Tocar um som quando algo acontece no caso
-          </label>
           <label className="flex items-center gap-2">
             <input
               type="checkbox"
@@ -217,6 +289,7 @@ export function Settings() {
             Mostrar de novo as explicações das ferramentas
           </Button>
         </Section>
+        <SoundSection />
         <Section title="Aparência">
           <Choice
             name="Hora do dia na sala"

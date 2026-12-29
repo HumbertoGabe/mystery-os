@@ -69,7 +69,9 @@ export const NoteIcon = icon(
     <path d="m14.5 20.5.6-2.8 5-5 2.2 2.2-5 5z" />
   </>,
 );
-export const TrashIcon = icon(<path d="M4.5 7h15M9.5 7V4h5v3M6.5 7l1 13.5h9l1-13.5M10 11v5.5M14 11v5.5" />);
+export const TrashIcon = icon(
+  <path d="M4.5 7h15M9.5 7V4h5v3M6.5 7l1 13.5h9l1-13.5M10 11v5.5M14 11v5.5" />,
+);
 export const InfoIcon = icon(
   <>
     <circle cx="12" cy="12" r="8.5" />
@@ -91,7 +93,9 @@ export const HiddenIcon = icon(
 );
 export const NewFolderIcon = icon(<path d="M12 19H3.5V5h6l2 2.5h9V11M17.5 14v6M14.5 17h6" />);
 export const CaseIcon = icon(<path d="M4 8h16v11.5H4zM9 8V4.5h6V8M4 13h16M12 11.5v3" />);
-export const LockIcon = icon(<path d="M6 10.5h12v9.5H6zM8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14v2.5" />);
+export const LockIcon = icon(
+  <path d="M6 10.5h12v9.5H6zM8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14v2.5" />,
+);
 export const EvidenceIcon = icon(
   <>
     <path d="M4.5 9.5V20h15V9.5L16 4H8z" />
@@ -113,8 +117,12 @@ export const ReportIcon = icon(
 export const MailIcon = icon(<path d="M3.5 6h17v12.5h-17zM3.5 7l8.5 6.5L20.5 7" />);
 export const ChatIcon = icon(<path d="M4 5h16v11h-8.5L7 20v-4H4zM8 9h8M8 12h5" />);
 export const HashIcon = icon(<path d="M9.5 4 7.5 20M16.5 4l-2 16M4.5 9h15.5M4 15h15.5" />);
-export const HexIcon = icon(<path d="M12 3.5 19.5 8v8L12 20.5 4.5 16V8zM9 9.5v5M9 12h6M15 9.5v5" />);
-export const DecoderIcon = icon(<path d="M4 7h9M10 4l3 3-3 3M20 17h-9M14 14l-3 3 3 3M17 7h3M4 17h3" />);
+export const HexIcon = icon(
+  <path d="M12 3.5 19.5 8v8L12 20.5 4.5 16V8zM9 9.5v5M9 12h6M15 9.5v5" />,
+);
+export const DecoderIcon = icon(
+  <path d="M4 7h9M10 4l3 3-3 3M20 17h-9M14 14l-3 3 3 3M17 7h3M4 17h3" />,
+);
 export const TerminalIcon = icon(<path d="M3.5 5h17v14h-17zM7 9.5l3 2.5-3 2.5M12.5 15H17" />);
 export const SettingsIcon = icon(
   <>
@@ -150,4 +158,13 @@ export const PersonIcon = icon(
     <path d="M4.500 20c.7-4 3.600-6 7.500-6s6.800 2 7.500 6" />
   </>,
 );
-export const HistoryIcon = icon(<path d="M4 12a8 8 0 1 0 2.500-5.800L4 8.500M4 4v4.500h4.500M12 8v4.500l3 2" />);
+export const HistoryIcon = icon(
+  <path d="M4 12a8 8 0 1 0 2.500-5.800L4 8.500M4 4v4.500h4.500M12 8v4.500l3 2" />,
+);
+
+export const SpeakerIcon = icon(
+  <path d="M4 9.500v5h3.500l4.500 4v-13l-4.500 4zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11" />,
+);
+export const MutedIcon = icon(
+  <path d="M4 9.500v5h3.500l4.500 4v-13l-4.500 4zM16 9.500l5 5M21 9.500l-5 5" />,
+);

@@ -2,6 +2,8 @@ import { z } from "zod";
 import type { MysteryDatabase } from "../../storage/database.ts";
 
 // Every field has a fallback, so a value from another version never keeps the game from opening.
+const volume = z.int().min(0).max(100);
+
 const schema = z.object({
   difficulty: z.enum(["relaxed", "normal", "realistic"]).catch("normal"),
   theme: z.enum(["night", "morning"]).catch("night"),
@@ -9,7 +11,11 @@ const schema = z.object({
   accent: z.enum(["lamp", "green", "sky", "lilac", "rose"]).catch("lamp"),
   /** Percent. */
   scale: z.union([z.literal(90), z.literal(100), z.literal(110), z.literal(125)]).catch(100),
-  hasSound: z.boolean().catch(true),
+  isMuted: z.boolean().catch(false),
+  /** From 0 to 100. */
+  ambienceVolume: volume.catch(50),
+  effectsVolume: volume.catch(70),
+  musicVolume: volume.catch(65),
   hasMiniGames: z.boolean().catch(true),
   /** Applications whose card the player already closed. */
   seenCards: z.array(z.string()).catch([]),
@@ -22,9 +28,11 @@ export type Difficulty = Preferences["difficulty"];
 
 export const defaultPreferences: Preferences = schema.parse({});
 
-function parse(text: string | undefined): Preferences {
+export function parsePreferences(text: string | undefined): Preferences {
   try {
-    return schema.parse(JSON.parse(text ?? "{}"));
+    const stored = z.record(z.string(), z.unknown()).parse(JSON.parse(text ?? "{}"));
+    // Until there were volumes, `hasSound` turned everything off.
+    return schema.parse({ isMuted: stored.hasSound === false, ...stored });
   } catch {
     return defaultPreferences;
   }
@@ -32,7 +40,7 @@ function parse(text: string | undefined): Preferences {
 
 /** May run inside a transaction that includes `settings`. */
 export async function readPreferences(db: MysteryDatabase): Promise<Preferences> {
-  return parse((await db.settings.get("preferences"))?.value);
+  return parsePreferences((await db.settings.get("preferences"))?.value);
 }
 
 export async function changePreferences(

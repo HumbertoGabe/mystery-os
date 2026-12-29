@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { listenToEvidence } from "../../desktop/sound/mixer.ts";
 import { peaks, spectrogram, toWav, type Spectrogram } from "../../services/forensics/spectrum.ts";
 import { Button, Message } from "../../shared/components/controls.tsx";
 import { SpilledCupObject } from "../../shared/components/objects.tsx";
@@ -109,6 +110,8 @@ function Player({ sound, transcript, onCrop }: PlayerProps) {
   useEffect(() => {
     if (audioRef.current) audioRef.current.playbackRate = speed;
   }, [speed, samples]);
+
+  useEffect(() => (isPlaying ? listenToEvidence() : undefined), [isPlaying]);
 
   useEffect(() => {
     if (!isPlaying) return;

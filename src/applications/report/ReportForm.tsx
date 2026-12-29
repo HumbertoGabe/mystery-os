@@ -4,6 +4,7 @@ import type { StoredAnswer } from "../../case-engine/report-types.ts";
 import type { ReportDraft, ReportError } from "../../case-engine/reports.ts";
 import { hints as hintService, reports } from "../../case-engine/workspace.ts";
 import { reportStorageFailure } from "../../desktop/report-error.ts";
+import { playMusic } from "../../desktop/sound/music.ts";
 import type { EvidenceItem } from "../../services/evidence/types.ts";
 import { ConfirmDialog } from "../../shared/components/ConfirmDialog.tsx";
 import { Button } from "../../shared/components/controls.tsx";
@@ -76,6 +77,9 @@ export function ReportForm(props: ReportFormProps) {
     setIsBusy(true);
     try {
       const result = await reports.submit(caseId, { isFinal });
+      const isDelivered = result.ok || result.error.code === "NOT_CONFIRMED";
+      // The same whether it is confirmed or not.
+      if (isDelivered) playMusic("submitted");
       if (result.ok) onSubmitted(result.value.id);
       else if (result.error.code === "NOT_CONFIRMED") setFailure(result.error);
     } catch (error) {

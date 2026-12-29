@@ -1,10 +1,12 @@
 import type { RefObject } from "react";
+import { MutedIcon, SpeakerIcon } from "../shared/components/icons.tsx";
 import { BrandObject } from "../shared/components/objects.tsx";
 import { Badge } from "./Badge.tsx";
 import type { AppBadge, Badges } from "./badges.ts";
 import { Clock } from "./Clock.tsx";
 import { openContextMenu } from "./ContextMenu.tsx";
 import { useHasStamp } from "./notifications.tsx";
+import { setPreferences, usePreferences } from "./preferences.ts";
 import { TASKBAR_HEIGHT, useDesktop } from "./store.ts";
 import { windowMenu } from "./window-menu.ts";
 
@@ -22,6 +24,7 @@ export function Taskbar({ startRef, isStartOpen, onToggleStart, badges, news }: 
   const focusedId = useDesktop((state) => state.focusedId);
   const applications = useDesktop((state) => state.applications);
   const hasStamp = useHasStamp();
+  const isMuted = usePreferences((state) => state.isMuted);
   const { focus, minimize } = useDesktop.getState();
 
   return (
@@ -79,6 +82,17 @@ export function Taskbar({ startRef, isStartOpen, onToggleStart, badges, news }: 
           );
         })}
       </ul>
+      <button
+        type="button"
+        aria-label={isMuted ? "Ligar o som" : "Desligar o som"}
+        title={isMuted ? "Ligar o som" : "Desligar o som"}
+        onClick={() => {
+          setPreferences({ isMuted: !isMuted });
+        }}
+        className="grid size-11 shrink-0 place-content-center rounded-xl hover:bg-elevated"
+      >
+        {isMuted ? <MutedIcon className="size-5" /> : <SpeakerIcon className="size-5" />}
+      </button>
       <Clock />
     </nav>
   );
