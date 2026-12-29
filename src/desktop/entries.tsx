@@ -7,6 +7,7 @@ import type { IconProps } from "../shared/components/icons.tsx";
 import {
   BlankPageObject,
   CameraObject,
+  CassetteObject,
   FolderObject,
   PackageObject,
   PageObject,
@@ -40,6 +41,8 @@ const fileTypes: Partial<Record<string, FileType>> = {
   webp: image,
   bmp: image,
   svg: image,
+  wav: { label: "Áudio", icon: CassetteObject },
+  mp3: { label: "Áudio", icon: CassetteObject },
   cam: { label: "Gravação de câmera", icon: CameraObject },
 };
 
@@ -59,6 +62,14 @@ export function typeOfName(name: string): FileType {
 const readers: string[] = [applicationIds.viewer, applicationIds.notepad];
 
 function openWith(appId: string, entry: VirtualEntry): void {
+  if (appId === applicationIds.compare) {
+    // It has room for two, so the next file joins the one that is there.
+    const { windows, showIn } = useDesktop.getState();
+    const { a, b } = Object.values(windows).find((one) => one.appId === appId)?.params ?? {};
+    const isWaiting = (a === undefined) !== (b === undefined);
+    showIn(appId, isWaiting ? { a: a ?? b ?? "", b: entry.id } : { a: entry.id });
+    return;
+  }
   if (readers.includes(appId)) investigation.opened(entry.id).catch(reportStorageFailure);
   useDesktop.getState().open(appId, { title: entry.name, params: { fileId: entry.id } });
 }

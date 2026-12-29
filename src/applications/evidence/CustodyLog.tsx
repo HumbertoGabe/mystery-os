@@ -20,6 +20,7 @@ export const toolLabels: Record<ToolId, string> = {
   strings: "Textos do arquivo",
   metadata: "Metadados",
   decoder: "Decodificador",
+  compare: "Comparador",
 };
 
 export function CustodyLog({ log }: { log: CustodyLine[] }) {

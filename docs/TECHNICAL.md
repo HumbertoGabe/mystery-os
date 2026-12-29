@@ -294,6 +294,19 @@ This differs from the blueprint, where a delivery always closes the case: the pl
 - `MarkdownView` makes links only when it receives `onFollow`. They are buttons that call it, never real anchors.
 - The visited pages are the ones in `openedIds`. Back and forward belong to the window and are lost on reload.
 
+## Sounds
+
+- `services/forensics/spectrum.ts` has the transform, without a dependency. The viewer decodes with the browser, at the rate
+  that the WAV states.
+- What plays is a new WAV made from the samples, so that backwards is only the same samples in another order.
+- `content.transcripts` uses item IDs, so a sound that comes out of a ZIP also has one.
+
+## Comparison
+
+- `services/forensics/compare.ts` finds the longest common part of the lines, and again of the words in a changed line. It
+  gives up over four million cells, after leaving out the equal start and end.
+- The window keeps the two files as `a` and `b`. `openWith` puts the next file in the free place.
+
 ## Map
 
 - `content.map` is vector data in meters. `services/geo` converts it to coordinates with a flat projection.

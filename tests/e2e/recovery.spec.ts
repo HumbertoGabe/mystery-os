@@ -26,7 +26,9 @@ test("puts the pieces of a deleted file in order and opens it", async ({ page })
   await file.getByRole("button", { name: "Juntar e recuperar" }).click();
   await expect(file).toContainText("Já recuperado na pasta do caso.");
   await page.getByRole("button", { name: "Abrir", exact: true }).last().click();
-  await expect(page.getByText(/termina no meio de uma palavra, e a segunda termina aqui/)).toBeVisible();
+  await expect(
+    page.getByRole("dialog", { name: "sequência.txt" }).getByRole("textbox"),
+  ).toHaveValue("A primeira parte termina no meio de uma palavra, e a segunda termina aqui: código TUCANO.");
 
   const partial = recovery.getByRole("listitem", { name: "incompleto.txt" });
   await expect(partial).toContainText("Parte foi gravada por cima");

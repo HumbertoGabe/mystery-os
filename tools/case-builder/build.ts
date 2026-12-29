@@ -9,10 +9,12 @@ import type {
   OfficialRequest,
   Revelation,
   Sheet,
+  Transcript,
 } from "../../src/case-engine/schemas.ts";
 import { IV_BYTES, KEY_BYTES } from "../../src/services/crypto/aes.ts";
 import { toBase64 } from "../../src/services/crypto/bytes.ts";
 import { contentBytes, resolveItem, sealDeleted, sealEnding, sealQuestion, sealSheet } from "./seal.ts";
+import { withHeaders } from "./headers.ts";
 import { nameItem, originOf } from "./items.ts";
 import type { CaseSource, SourceNode, SourceVolume } from "./source.ts";
 
@@ -93,6 +95,11 @@ export async function buildCase(
   const deleted: DeletedFile[] = [];
   for (const file of source.deleted ?? []) deleted.push(await sealDeleted(file, sealing));
 
+  const transcripts: Transcript[] = [];
+  for (const { item, text } of source.transcripts ?? []) {
+    transcripts.push({ itemId: await resolveItem(item), text });
+  }
+
   const interviews: Interview[] = [];
   for (const { startsHidden = false, confrontations, ...rest } of source.interviews ?? []) {
     const resolved = confrontations.map(async ({ accepts, ...one }) => ({
@@ -126,7 +133,7 @@ export async function buildCase(
     })),
     volumes,
     entries,
-    mail: source.mail,
+    mail: withHeaders(source.mail),
     conversations: source.conversations,
     rules: source.rules,
     hints: source.hints,
@@ -140,6 +147,7 @@ export async function buildCase(
     ...(source.sheets && { sheets: { lists, sheets } }),
     ...(source.interviews && { interviews }),
     ...(source.requests && { requests }),
+    ...(source.transcripts && { transcripts }),
     ...(source.map && { map: source.map }),
     ...(source.deleted && { deleted }),
     ...(source.tables && {

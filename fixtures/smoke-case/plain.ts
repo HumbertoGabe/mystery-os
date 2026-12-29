@@ -10,6 +10,7 @@ export function plain(source: CaseSource): CaseSource {
   delete copy.tables;
   delete copy.deleted;
   delete copy.map;
+  delete copy.transcripts;
   copy.rules = [];
   return copy;
 }

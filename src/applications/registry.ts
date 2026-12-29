@@ -14,6 +14,7 @@ import {
   CabinetObject,
   GlobeObject,
   MapObject,
+  ScalesObject,
   ShredderObject,
   TracesObject,
   InterviewObject,
@@ -44,6 +45,7 @@ import { Properties } from "./properties/Properties.tsx";
 import { Report } from "./report/Report.tsx";
 import { SearchApp } from "./search/SearchApp.tsx";
 import { ArchiveApp } from "./archive/ArchiveApp.tsx";
+import { CompareApp } from "./compare/CompareApp.tsx";
 import { MapApp } from "./map/MapApp.tsx";
 import { RecoveryApp } from "./recovery/RecoveryApp.tsx";
 import { TracesApp } from "./traces/TracesApp.tsx";
@@ -146,6 +148,22 @@ export const applications: Application[] = [
       does: "Um mural para ligar pessoas, evidências e ideias, e uma linha do tempo.",
       when: "Puxe um fio do alfinete de um cartão até outro e diga qual é a relação. Clique em um cartão para ver só as ligações dele.",
       example: "duas evidências que se desmentem podem ser ligadas como “Não combinam”.",
+    },
+  },
+  {
+    id: applicationIds.compare,
+    title: "Comparador",
+    icon: ScalesObject,
+    component: CompareApp,
+    defaultSize: { width: 1040, height: 640 },
+    minSize: { width: 560, height: 360 },
+    allowsMultiple: false,
+    isListed: true,
+    opens: [],
+    help: {
+      does: "Põe dois arquivos lado a lado e marca o que mudou de um para o outro.",
+      when: "Use quando houver duas versões da mesma coisa: um contrato, uma lista, uma foto.",
+      example: "duas cópias do mesmo documento, e em só uma delas o valor é outro.",
     },
   },
   {
@@ -396,7 +414,7 @@ export const applications: Application[] = [
     isListed: true,
     opens: viewerExtensions,
     help: {
-      does: "Abre fotos, gravações de câmera, textos e tabelas.",
+      does: "Abre fotos, áudios, gravações de câmera, textos e tabelas.",
       when: "Em uma foto, use a roda do mouse para aproximar e arraste para olhar em volta. Em uma tabela, clique no título de uma coluna para ordenar.",
       example: "em uma foto escura, use Luz para clarear, aproxime o detalhe e salve o recorte.",
     },

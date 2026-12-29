@@ -192,6 +192,13 @@ describe("deleted files", () => {
   });
 });
 
+it("refuses a sound without a transcript", async () => {
+  const silent = change((copy) => {
+    delete copy.transcripts;
+  });
+  expect((await verify(silent)).failures).toContain("f-0010 is a sound without a transcript");
+});
+
 describe("tables", () => {
   it("refuses a row that can never be told apart, and a table that never comes", async () => {
     const declared = change((copy) => {

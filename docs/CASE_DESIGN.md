@@ -339,6 +339,31 @@ map: {
   5 km/h, by bicycle 15 and by car 30. Leave a margin of at least twice, since the player may measure another way.
 - Never put on the map a place that would tell the answer by being there. Everything is visible from the start.
 
+## Sounds
+
+A `.wav` or `.mp3` opens in the viewer, with its wave, its spectrogram, slower and faster speeds, and backwards. The
+helpers of `tools/case-builder/sound.ts` make sounds without a recorder:
+
+- `tones("5551", 8000)` is the keys of a phone. In the spectrogram, each key is a pair of lines.
+- `paintSound(["#.#", ".#."], { rate, seconds, lowest, highest })` draws in the spectrogram. Use letters of five rows.
+- `mix(...)` joins sounds, and `toWav(samples, rate)` makes the content of the file.
+
+Every sound needs an entry in `transcripts`: `{ item: "f-0010", text: "..." }`. The verifier refuses one without it.
+Write what is heard, voices and noises, without saying what it means. If something is only in the spectrogram, say that
+there is a noise there. No clue may depend on hearing alone.
+
+## Two versions of a file
+
+The Comparador marks the words that changed between two texts, and what changed between two pictures of the same size.
+Good uses: a contract signed and the one that was sent, two lists from different days, the same photo before and after an
+edit. A rule can wait for it with `{ type: "analyzed", targetId: "f-0001", tool: "compare" }`.
+
+## Headers of e-mails
+
+A message may have `headers`, with every line of its technical header. When one message has them, the builder gives
+honest ones to all the others, so the button does not tell which one matters. What a false sender gets wrong:
+`Return-Path` and `Reply-To` at another address, `Received` from another server, and a `Message-ID` of another domain.
+
 ## Security cameras
 
 A file with the extension `.cam` opens in the viewer as a recording. It is a ZIP with the frames and an index, so it can

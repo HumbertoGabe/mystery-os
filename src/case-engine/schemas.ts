@@ -82,6 +82,8 @@ export const mailMessageSchema = z.strictObject({
   body: z.string(),
   sentAt: time,
   isRead: z.boolean(),
+  /** Every line of the technical header, from the top. */
+  headers: z.array(z.tuple([z.string().min(1), z.string()])).max(40).exactOptional(),
   attachmentIds: z.array(id),
 });
 
@@ -110,6 +112,7 @@ export const toolIdSchema = z.enum([
   "strings",
   "metadata",
   "decoder",
+  "compare",
 ]);
 
 const flag = { name: id, value: z.boolean() };
@@ -395,6 +398,8 @@ export const optionalSchemas = {
   "records.json": z.array(tableSchema),
   "deleted.json": z.array(deletedSchema),
   "map.json": mapSchema,
+  /** What is heard in each sound, for who cannot hear it. */
+  "transcripts.json": z.array(z.strictObject({ itemId: id, text: z.string().min(1) })),
 } as const;
 
 /** Every JSON file inside `content.bin`, by name. */
@@ -434,6 +439,7 @@ export type SheetsContent = z.infer<typeof sheetsSchema>;
 export type Statement = z.infer<typeof statementSchema>;
 export type Interview = z.infer<typeof interviewSchema>;
 export type Page = z.infer<typeof pageSchema>;
+export type Transcript = { itemId: string; text: string };
 export type CaseMap = z.infer<typeof mapSchema>;
 export type DeletedFile = z.infer<typeof deletedSchema>;
 export type RecordTable = z.infer<typeof tableSchema>;
@@ -459,6 +465,7 @@ export type CaseContent = {
   tables?: RecordTable[];
   deleted?: DeletedFile[];
   map?: CaseMap;
+  transcripts?: Transcript[];
 };
 
 export type CasePackage = {

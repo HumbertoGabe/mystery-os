@@ -120,6 +120,27 @@ Aparece nos casos que têm um mapa próprio. Ele não usa a internet.
   aproxima.
 - A medida mostra o tempo a pé, de bicicleta e de carro. Clique nas esquinas para seguir as ruas.
 
+### Áudios
+
+Arquivos `.wav` e `.mp3` abrem no Visualizador.
+
+- O desenho grande é o espectrograma: o tempo vai da esquerda para a direita e os sons agudos ficam em cima. Alguns
+  sons só fazem sentido vistos.
+- Dá para mudar a velocidade, tocar **Ao contrário** e ver as frequências baixas mais de perto no botão **Até**.
+- **Transcrição** mostra por escrito o que se ouve. **Salvar recorte** guarda o desenho na evidência.
+
+### Comparador
+
+Clique em um arquivo com o botão direito e escolha **Abrir com Comparador**. Faça o mesmo com o outro.
+
+- Em textos, as palavras que mudaram ficam marcadas. **Só as diferenças** esconde o resto.
+- Em imagens, **Uma sobre a outra** e **Só o que mudou** ajudam a achar o detalhe. Preto quer dizer igual.
+
+### Cabeçalho de e-mail
+
+Quando o caso guarda essa informação, cada e-mail tem o botão **Cabeçalho completo**. Ele mostra por onde a mensagem
+passou, o que o nome do remetente não conta.
+
 ### Gravações de câmera
 
 Arquivos `.cam` abrem no Visualizador, quadro a quadro.

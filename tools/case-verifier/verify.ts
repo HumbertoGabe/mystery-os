@@ -172,9 +172,9 @@ async function collectItems(opened: CasePackage, locks: DeclaredLock[], failures
   const addText = (kind: Item["kind"], id: string, place: string, lines: string[]) => {
     items.set(id, { kind, name: id, place, bytes: new TextEncoder().encode(lines.join("\n")) });
   };
-  for (const { id, deviceId, from, to, cc, subject, body } of mail) {
+  for (const { id, deviceId, from, to, cc, subject, body, headers = [] } of mail) {
     const place = deviceId === INBOX ? id : deviceId;
-    addText("mail", id, place, [from, ...to, ...cc, subject, body]);
+    addText("mail", id, place, [from, ...to, ...cc, subject, body, ...headers.map((line) => line.join(": "))]);
   }
   for (const { deviceId, messages } of conversations) {
     for (const { id, sender, text } of messages) addText("message", id, deviceId, [sender, text]);
@@ -428,7 +428,7 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
   }
   const opened = read.value;
   const { content, manifest } = opened;
-  const { interviews = [], requests = [], pages = [], tables = [], deleted = [], map } = content;
+  const { interviews = [], requests = [], pages = [], tables = [], deleted = [], map, transcripts = [] } = content;
 
   // 1. IDs. The reader already checked that they are unique and that references exist.
   const locks = declaredLocks(source);
@@ -553,6 +553,14 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
       }
     }
   }
+  const transcribed = new Set(transcripts.map(({ itemId }) => itemId));
+  for (const [id, { kind, bytes }] of items) {
+    const format = kind === "file" ? identify(bytes)?.format : undefined;
+    if ((format === "wav" || format === "mp3") && !transcribed.has(id)) {
+      failures.push(`${id} is a sound without a transcript`);
+    }
+  }
+  for (const id of transcribed) if (!items.has(id)) failures.push(`transcript of missing ${id}`);
   result.pages.total = pages.length;
   for (const { id, title, isIndexed } of pages) {
     const isFound = !isIndexed || searchPages(pages, title).results.some((one) => one.id === id);

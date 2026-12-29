@@ -27,6 +27,7 @@ function MailMessage(props: {
   number: number | undefined;
 }) {
   const { caseId, mail, timeZone, number } = props;
+  const [showsHeaders, setShowsHeaders] = useState(false);
   return (
     <article aria-label={subjectOf(mail)} className="border-b border-border p-5 last:border-0">
       <header className="flex items-start gap-3">
@@ -47,10 +48,33 @@ function MailMessage(props: {
         {mail.deviceId !== INBOX && (
           <div className="flex flex-col items-end gap-2">
             <Button onClick={() => void saveMessage(caseId, mail.id)}>Salvar como evidência</Button>
+            {mail.headers && (
+              <Button
+                aria-expanded={showsHeaders}
+                onClick={() => {
+                  setShowsHeaders(!showsHeaders);
+                }}
+              >
+                Cabeçalho completo
+              </Button>
+            )}
             <EvidenceChip number={number} />
           </div>
         )}
       </header>
+      {showsHeaders && (
+        <dl
+          aria-label="Cabeçalho completo"
+          className="mt-4 rounded-sm bg-elevated p-3 font-mono text-xs leading-5 select-text"
+        >
+          {mail.headers?.map(([name, value], index) => (
+            <div key={index} className="wrap-anywhere">
+              <dt className="inline font-bold">{name}: </dt>
+              <dd className="inline">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       <p className="mt-4 max-w-[75ch] text-sm leading-6 wrap-anywhere whitespace-pre-wrap select-text">
         {mail.body}
       </p>

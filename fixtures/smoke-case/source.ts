@@ -4,7 +4,18 @@ import { withMetadata } from "../../tools/case-builder/exif.ts";
 import { resolveItem } from "../../tools/case-builder/seal.ts";
 import type { CaseSource, SourceItem } from "../../tools/case-builder/source.ts";
 import { recording } from "../../tools/case-builder/recording.ts";
+import { mix, paintSound, tones, toWav } from "../../tools/case-builder/sound.ts";
 import { photo } from "./photo.ts";
+
+const RATE = 8000;
+/** The letters "M7" in the spectrogram, under the keys of a phone. */
+const painted = [
+  "..#...#..#####..",
+  "..##.##......#..",
+  "..#.#.#.....#...",
+  "..#...#....#....",
+  "..#...#....#....",
+];
 
 /** A square that crosses the picture. */
 const frame = (step: number) =>
@@ -22,7 +33,7 @@ const encoded = new TextDecoder().decode(encodeSteps(new TextEncoder().encode("�
 const source: CaseSource = {
   manifest: {
     id: "smoke-case",
-    version: "1.15.0",
+    version: "1.16.0",
     title: "Caso de teste",
     summary: "Dados técnicos para testar a plataforma. Não tem história.",
     estimatedMinutes: 5,
@@ -71,6 +82,17 @@ const source: CaseSource = {
                     takenAt: "2026:02:27 22:41:09",
                     gps: { latitude: -3.1, longitude: -60.025 },
                   }),
+                },
+                {
+                  id: "f-0010",
+                  name: "recado.wav",
+                  content: toWav(
+                    mix(
+                      tones("5551", RATE),
+                      paintSound(painted, { rate: RATE, seconds: 3, lowest: 2200, highest: 3400 }),
+                    ),
+                    RATE,
+                  ),
                 },
                 {
                   id: "f-0009",
@@ -159,6 +181,16 @@ const source: CaseSource = {
       body: "Segue a tabela.\n\nPessoa Um",
       sentAt: "2026-03-01T18:30:00Z",
       isRead: true,
+      headers: [
+        ["Return-Path", "<outro@diferente.example>"],
+        ["Received", "from host-7.diferente.example by mx.teste.example; Sun, 01 Mar 2026 18:30:09 GMT"],
+        ["Date", "Sun, 01 Mar 2026 18:30:00 GMT"],
+        ["From", "Pessoa Um <um@teste.example>"],
+        ["Reply-To", "outro@diferente.example"],
+        ["To", "dois@teste.example"],
+        ["Subject", "Planilha de teste"],
+        ["Message-ID", "<100@diferente.example>"],
+      ],
       attachmentIds: ["f-0003"],
     },
     {
@@ -460,6 +492,9 @@ const source: CaseSource = {
       acceptedEvidence: ["f-0101"],
       minimumEvidence: 1,
     },
+  ],
+  transcripts: [
+    { item: "f-0010", text: "[Quatro toques de telefone, os três primeiros iguais. Um chiado agudo por cima.]" },
   ],
   map: {
     title: "Área de teste",

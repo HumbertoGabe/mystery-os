@@ -155,6 +155,8 @@ export type CaseSource = {
   sheets?: { lists: SheetList[]; sheets: SourceSheet[] };
   interviews?: SourceInterview[];
   requests?: SourceRequest[];
+  /** What is heard in each sound of the case. Every one needs it. */
+  transcripts?: { item: SourceItem; text: string }[];
   /** Where the case happens. */
   map?: CaseMap;
   /** What the player may recover. */

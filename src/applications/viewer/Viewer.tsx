@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { applicationIds, type ApplicationProps } from "../../desktop/application.ts";
+import { transcripts } from "../../case-engine/workspace.ts";
 import { useDesktop } from "../../desktop/store.ts";
+import { useLive } from "../../desktop/use-live.ts";
 import { useWindowFile } from "../../desktop/use-window-file.ts";
 import { extensionOf } from "../../services/vfs/names.ts";
 import { Button, Message } from "../../shared/components/controls.tsx";
@@ -8,7 +10,8 @@ import { PictureObject, SpilledCupObject } from "../../shared/components/objects
 import { errorMessages } from "../../shared/errors.ts";
 import { decodeText } from "../../shared/text.ts";
 import { saveCrop } from "../investigation-actions.ts";
-import { imageExtensions } from "./extensions.ts";
+import { AudioView } from "./AudioView.tsx";
+import { audioExtensions, imageExtensions } from "./extensions.ts";
 import { readRecording } from "../../services/forensics/recording.ts";
 import type { VirtualFile } from "../../services/vfs/types.ts";
 import { ImageView } from "./ImageView.tsx";
@@ -37,6 +40,18 @@ function RecordingFile({ windowId, file, bytes }: RecordingFileProps) {
   );
 }
 
+function AudioFile({ file, bytes }: { file: VirtualFile; bytes: Uint8Array }) {
+  const transcript = useLive(`transcript:${file.id}`, () => transcripts.of(file));
+  if (transcript === undefined) return null;
+  return (
+    <AudioView
+      bytes={bytes}
+      transcript={transcript}
+      onCrop={(image, note) => void saveCrop(file.id, image, note)}
+    />
+  );
+}
+
 export function Viewer({ windowId }: ApplicationProps) {
   const source = useWindowFile(windowId);
   const { open } = useDesktop.getState();
@@ -47,7 +62,7 @@ export function Viewer({ windowId }: ApplicationProps) {
   if (source.status === "none") {
     return (
       <Message art={PictureObject}>
-        <p>Escolha um arquivo para ver: texto, Markdown, imagem, tabela CSV ou gravação de câmera.</p>
+        <p>Escolha um arquivo para ver: texto, Markdown, imagem, áudio, tabela CSV ou gravação de câmera.</p>
         <Button
           tone="primary"
           onClick={() => {
@@ -71,6 +86,9 @@ export function Viewer({ windowId }: ApplicationProps) {
         onCrop={(image) => void saveCrop(file.id, image)}
       />
     );
+  }
+  if (audioExtensions.includes(extension)) {
+    return <AudioFile key={file.blobId} {...{ file, bytes }} />;
   }
   if (extension === "cam") {
     return <RecordingFile key={file.blobId} {...{ windowId, file, bytes }} />;

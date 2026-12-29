@@ -43,6 +43,7 @@ export const applicationIds = {
   browser: "browser",
   archive: "archive",
   map: "map",
+  compare: "compare",
   settings: "settings",
   viewer: "viewer",
   notepad: "notepad",

@@ -503,3 +503,27 @@ export const MapObject = object(
     <circle cx="58" cy="23" r="3.500" fill="#F5ECD6" />
   </>,
 );
+
+export const CassetteObject = object(
+  <>
+    <rect x="8" y="22" width="68" height="46" rx="5" fill="#A8453F" />
+    <rect x="15" y="28" width="54" height="22" rx="3" fill="#F5ECD6" />
+    <path d="M21 33h42" stroke="#8A5638" strokeWidth="2.500" strokeLinecap="round" />
+    <rect x="27" y="37" width="30" height="11" rx="5.500" fill="#4C5F69" />
+    <circle cx="33" cy="42.500" r="3.500" fill="#F5ECD6" />
+    <circle cx="51" cy="42.500" r="3.500" fill="#F5ECD6" />
+    <path d="M24 68l4-10h28l4 10z" fill="#7E2F2B" />
+  </>,
+);
+
+export const ScalesObject = object(
+  <>
+    <path d="M42 16v56" stroke="#8A5638" strokeWidth="5" strokeLinecap="round" />
+    <path d="M28 76h28" stroke="#5A3A2C" strokeWidth="7" strokeLinecap="round" />
+    <path d="M14 26h56" stroke="#B98550" strokeWidth="5" strokeLinecap="round" />
+    <circle cx="42" cy="15" r="5" fill="#E0A94F" />
+    <path d="m16 27-9 25h18zM68 27l-9 25h18z" fill="none" stroke="#8FA5A0" strokeWidth="2.500" />
+    <path d="M5 52h22a11 9 0 0 1-22 0zM57 52h22a11 9 0 0 1-22 0z" fill="#7FB2B5" />
+    <path d="M10 41h12v11H10zM62 38h12v14H62z" fill="#F5ECD6" />
+  </>,
+);
