@@ -471,6 +471,42 @@ revelations: [
 A failed delivery does not say what is wrong, and the player may try again without limit. A question with few
 options can then be solved by elimination, so ask for evidence, a date, a code or several options.
 
+## Questions checked together
+
+`groups: [{ id: "gr-0001", questionIds: ["q-0001", "q-0002"] }]` lets the player check two or three questions before the
+report. The game says only whether all of them hold, with evidence. After a failure, an answer must change and new
+evidence must be attached. A group that holds no longer changes.
+
+- Join questions about the same discovery, so that a wrong one makes the player doubt the other.
+- One check in the middle of the case is enough for a short one. Leave the last conclusion out of every group.
+- A group with a hidden question appears only when the question does.
+
+## Decisions and endings
+
+Decisions are not graded. They say what kind of expert the player is, and the ending answers to them.
+
+```ts
+decisions: [
+  // Two sources tell different things, and both can be defended.
+  { id: "dc-0001", kind: "version", text: "...", options: [{ id: "o-0301", label: "..." }, { id: "o-0302", label: "..." }] },
+  // Something private that the case does not need. The options are written by the builder.
+  { id: "dc-0002", kind: "private", text: "...", appearsWhen: { type: "opened", targetId: "f-0002" } },
+],
+```
+
+- Do not say in `text` which one is better. Both choices must cost something to someone.
+- With `appearsWhen`, a decision about something appears only after the player knows it.
+
+An ending has `needs`, and its body has `passages`, which are paragraphs added in order, each with its own `needs`:
+
+- `choices: [{ decisionId: "dc-0002", optionId: OMIT }]`: what the player decided. `INCLUDE` and `OMIT` come from
+  `tools/case-builder/source.ts`.
+- `path`: any condition of the rules, for what the player did on the way.
+- `evidence: 6`: how many accepted pieces of evidence support right answers, in the whole report.
+
+The first ending that opens is the one, so put the ones with `needs` first, and one without for the same answers after
+them. Prefer passages: a few combine into many endings. Show consequences for people, not a score.
+
 ## The same conversation on two devices
 
 `sharedId` links the conversations that two or more devices hold, one on each. The player can then compare them. Use it only when the
@@ -505,6 +541,7 @@ hints: [
 - Clues that are really in the bytes, facts, questions and devices that can be reached, and locks that open.
 - Endings that open in every combination, and no password or answer in the manifest.
 - A resolution.
+- Decisions that change something, and conditions of endings that can happen.
 - Three hints for each required fact.
 - At least three different ways of finding things out.
 - No more than half of the facts found by plain reading.

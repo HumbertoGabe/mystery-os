@@ -1,4 +1,4 @@
-import { gradeReport, MAX_EVIDENCE, type GivenAnswer } from "../../src/case-engine/report.ts";
+import { gradeReport, MAX_EVIDENCE, type GivenAnswer, type Way } from "../../src/case-engine/report.ts";
 import { readPackage } from "../../src/case-engine/package.ts";
 import { chooseHint, type GivenHint } from "../../src/case-engine/hints.ts";
 import { fireRules, holds, type RuleState } from "../../src/case-engine/rules.ts";
@@ -7,7 +7,7 @@ import { findRows } from "../../src/case-engine/tables.ts";
 import { showCell, statementsOf, zoneOfTable } from "../../src/case-engine/places.ts";
 import { groupSize } from "../../src/case-engine/sheets.ts";
 import { normalizeAddress, searchPages } from "../../src/case-engine/web.ts";
-import { INBOX, type CasePackage, type Condition } from "../../src/case-engine/schemas.ts";
+import { INBOX, type CasePackage, type Condition, type Needs } from "../../src/case-engine/schemas.ts";
 import {
   canonicalAnswer,
   normalizePassword,
@@ -78,7 +78,7 @@ type Item = {
   lock?: DeclaredLock;
 };
 
-const NEUTRAL_ID = /^(f|d|dev|vol|p|m|c|r|q|o|e|k|s|lock|sh|li|iv|tp|cf|st|rq|pg|tb|rw|mp)-\d{3,5}(-root)?$/;
+const NEUTRAL_ID = /^(f|d|dev|vol|p|m|c|r|q|o|e|k|s|lock|sh|li|iv|tp|cf|st|rq|pg|tb|rw|mp|gr|dc)-\d{3,5}(-root)?$/;
 /** Shorter texts, such as "7", would be found everywhere. */
 const SHORTEST_SECRET = 3;
 /** A case that is only reading, or where nothing happens, was boring to play. */
@@ -445,6 +445,9 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
     ...content.report.questions,
     ...content.report.questions.flatMap(({ options = [] }) => options),
     ...content.report.endings,
+    ...(content.report.groups ?? []),
+    ...(content.report.decisions ?? []),
+    ...(content.report.decisions ?? []).flatMap(({ options }) => options),
     ...(content.sheets?.sheets ?? []),
     ...(content.sheets?.lists ?? []),
     ...(content.sheets?.lists ?? []).flatMap(({ options }) => options),
@@ -672,8 +675,8 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
 
   // 6 and 7. Questions.
   const evidenceFor = new Map<string, string[]>();
-  const grade = (given: Map<string, GivenAnswer>) =>
-    gradeReport(content.report, given, manifest.kdfIterations);
+  const grade = (given: Map<string, GivenAnswer>, way?: Way) =>
+    gradeReport(content.report, given, manifest.kdfIterations, way);
   for (const question of source.questions) {
     const { id, accepted } = question;
     const problems = await questionProblems(question);
@@ -710,9 +713,44 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
   }
 
   // 8. Endings, through every accepted combination.
+  const { decisions = [] } = content.report;
+  const mostEvidence = [...evidenceFor.values()].flat().length;
+  const usedDecisions = new Set<string>();
+  const checkNeeds = ({ path, choices = [], evidence = 0 }: Needs, from: string) => {
+    for (const { decisionId, optionId } of choices) {
+      usedDecisions.add(decisionId);
+      const decision = decisions.find(({ id }) => id === decisionId);
+      if (!decision?.options.some(({ id }) => id === optionId)) {
+        failures.push(`${from} refers to missing ${decisionId} ${optionId}`);
+      }
+    }
+    if (path && !holds(path, afterFailing.state.flags, afterFailing.deeds)) {
+      failures.push(`${from} waits for something that never happens`);
+    }
+    if (evidence > mostEvidence) failures.push(`${from} needs more evidence than there is`);
+  };
+  for (const { id, needs, body } of [
+    ...source.endings,
+    { id: "the default ending", needs: undefined, body: source.defaultEnding },
+  ]) {
+    if (needs) checkNeeds(needs, id);
+    for (const passage of body.passages ?? []) checkNeeds(passage.needs, id);
+  }
+  for (const { id, appearsWhen } of decisions) {
+    if (!usedDecisions.has(id)) failures.push(`${id} changes nothing`);
+    if (appearsWhen && !holds(appearsWhen, afterFailing.state.flags, afterFailing.deeds)) {
+      failures.push(`${id} never appears`);
+    }
+  }
   for (const ending of source.endings) {
     const { title, whenProven, whenNotProven } = ending.body;
     const problems = new Set<string>();
+    const ownPath = JSON.stringify(ending.needs?.path);
+    const way: Way = {
+      did: (condition) => JSON.stringify(condition) === ownPath,
+      choices: new Map(ending.needs?.choices?.map((one) => [one.decisionId, one.optionId])),
+    };
+    const needsEvidence = ending.needs?.evidence !== undefined;
     for (const combination of everyCombination(ending)) {
       const answersWith = (hasEvidence: boolean) =>
         new Map(
@@ -721,12 +759,13 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
             { answer, itemIds: hasEvidence ? (evidenceFor.get(id) ?? []) : [] },
           ]),
         );
-      const proven = (await grade(answersWith(true))).ending;
-      const unproven = (await grade(answersWith(false))).ending;
-      if (proven.title !== title || unproven.title !== title) problems.add("does not open");
-      else if (whenProven !== undefined && proven.text !== whenProven) {
+      const proven = (await grade(answersWith(true), way)).ending;
+      const unproven = (await grade(answersWith(false), way)).ending;
+      const opens = (one: typeof proven) => one.title === title;
+      if (!opens(proven) || (!needsEvidence && !opens(unproven))) problems.add("does not open");
+      else if (whenProven !== undefined && !proven.text.startsWith(whenProven)) {
         problems.add("never shows its proven version");
-      } else if (unproven.text !== whenNotProven) {
+      } else if (!needsEvidence && !unproven.text.startsWith(whenNotProven)) {
         problems.add("never shows its not proven version");
       }
     }

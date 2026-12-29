@@ -73,10 +73,21 @@ export type CaseProgress = {
   /** By person, everything that happened, in order. */
   interviews?: Record<string, InterviewStep[]>;
   mapPins?: MapPin[];
+  /** By group of questions. Missing means never checked. */
+  groupChecks?: Record<string, GroupCheck>;
   revealedTableIds?: string[];
   revealedRequestIds?: string[];
   /** By request, oldest first. */
   requests?: Record<string, RequestAttempt[]>;
+};
+
+export type GroupCheck = {
+  /** Its answers no longer change. */
+  isConfirmed: boolean;
+  /** The answers of the last check, in the order of the questions. */
+  answers: string[];
+  /** What the evidence attached in any check was of, so that saving it again is not new. */
+  itemIds: string[];
 };
 
 /** The evidence may be gone by now. */

@@ -3,6 +3,7 @@ import type { FileFormat } from "../../src/services/forensics/signatures.ts";
 import type {
   Briefing,
   CaseMap,
+  Condition,
   Conversation,
   DeletedFile,
   Device,
@@ -11,10 +12,12 @@ import type {
   Interview,
   MailMessage,
   Manifest,
+  Needs,
   OfficialRequest,
   Page,
   Person,
   Question,
+  QuestionGroup,
   RecordTable,
   Rule,
   Sheet,
@@ -81,8 +84,22 @@ export type SourceEnding = {
   id: string;
   /** In declared order. Every combination of the listed answers opens the ending. */
   when: { questionId: string; answers: Answer[] }[];
+  /** What else it waits for. The first ending that opens is the one, so put these before the others. */
+  needs?: Needs;
   body: EndingBody;
 };
+
+export type SourceDecision = {
+  id: string;
+  text: string;
+  appearsWhen?: Condition;
+} & (
+  | { kind: "version"; options: { id: string; label: string }[] }
+  /** Include it or leave it out: the options are INCLUDE and OMIT. */
+  | { kind: "private" }
+);
+export const INCLUDE = "o-0001";
+export const OMIT = "o-0002";
 
 /** What a tool must return when the player examines the item. */
 export type Proof =
@@ -165,6 +182,10 @@ export type CaseSource = {
   tables?: SourceTable[];
   /** The internet of the case. */
   pages?: Page[];
+  /** Questions checked together before the report, two or three at a time. */
+  groups?: QuestionGroup[];
+  /** What the player decides in the report, and the endings answer to. */
+  decisions?: SourceDecision[];
   endings: SourceEnding[];
   defaultEnding: EndingBody;
   /** What really happened, for who finishes or gives up. The verifier demands it. */

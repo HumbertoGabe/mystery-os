@@ -2,7 +2,7 @@ import { fromBase64 } from "../../src/services/crypto/bytes.ts";
 import { encodeSteps, type CodecStep } from "../../src/services/forensics/codecs.ts";
 import { withMetadata } from "../../tools/case-builder/exif.ts";
 import { resolveItem } from "../../tools/case-builder/seal.ts";
-import type { CaseSource, SourceItem } from "../../tools/case-builder/source.ts";
+import { INCLUDE, OMIT, type CaseSource, type SourceItem } from "../../tools/case-builder/source.ts";
 import { recording } from "../../tools/case-builder/recording.ts";
 import { mix, paintSound, tones, toWav } from "../../tools/case-builder/sound.ts";
 import { photo } from "./photo.ts";
@@ -33,7 +33,7 @@ const encoded = new TextDecoder().decode(encodeSteps(new TextEncoder().encode("�
 const source: CaseSource = {
   manifest: {
     id: "smoke-case",
-    version: "1.16.0",
+    version: "1.17.0",
     title: "Caso de teste",
     summary: "Dados técnicos para testar a plataforma. Não tem história.",
     estimatedMinutes: 5,
@@ -709,7 +709,31 @@ const source: CaseSource = {
       },
     ],
   },
+  groups: [{ id: "gr-0001", questionIds: ["q-0001", "q-0002"] }],
+  decisions: [
+    {
+      id: "dc-0001",
+      kind: "version",
+      text: "A tabela foi recebida?",
+      options: [
+        { id: "o-0301", label: "Vale o depoimento: não foi" },
+        { id: "o-0302", label: "Vale a mensagem: foi" },
+      ],
+    },
+    {
+      id: "dc-0002",
+      kind: "private",
+      text: "O arquivo protegido traz uma anotação pessoal.",
+      appearsWhen: { type: "unlocked", lockId: "lock-0001" },
+    },
+  ],
   endings: [
+    {
+      id: "e-0003",
+      when: [{ questionId: "q-0001", answers: ["o-0001"] }],
+      needs: { path: { type: "requestGranted", requestId: "rq-0001" } },
+      body: { title: "Final do caminho", whenNotProven: "A opção A foi escolhida depois do pedido." },
+    },
     {
       id: "e-0001",
       when: [
@@ -720,6 +744,21 @@ const source: CaseSource = {
         title: "Final certo",
         whenProven: "Versão comprovada do final certo.",
         whenNotProven: "Versão sem prova do final certo.",
+        passages: [
+          {
+            needs: { choices: [{ decisionId: "dc-0001", optionId: "o-0302" }] },
+            text: "O laudo adotou a mensagem.",
+          },
+          {
+            needs: { choices: [{ decisionId: "dc-0002", optionId: INCLUDE }] },
+            text: "A anotação pessoal ficou pública.",
+          },
+          {
+            needs: { choices: [{ decisionId: "dc-0002", optionId: OMIT }] },
+            text: "A anotação pessoal ficou guardada.",
+          },
+          { needs: { evidence: 3 }, text: "Ninguém contestou as provas." },
+        ],
       },
     },
     {

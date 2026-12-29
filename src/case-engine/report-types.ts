@@ -1,7 +1,7 @@
 import type { Crop, CustodyLine, Finding } from "../services/evidence/types.ts";
 import type { Answer } from "../services/crypto/canonical.ts";
 import type { Difficulty } from "../services/settings/preferences.ts";
-import type { Question } from "./schemas.ts";
+import type { Decision, Question } from "./schemas.ts";
 
 export type QuestionResult = "proven" | "unproven" | "unconfirmed";
 
@@ -19,6 +19,18 @@ export type VisibleQuestion = Pick<
   Question,
   "id" | "text" | "type" | "options" | "precision" | "timeZone"
 >;
+
+export type VisibleGroup = {
+  id: string;
+  questionIds: string[];
+  /**
+   * `incomplete`: something has no answer or no evidence. `unchanged`: the last check failed, and
+   * the player did not change an answer and add new evidence since.
+   */
+  state: "incomplete" | "ready" | "unchanged" | "confirmed";
+};
+
+export type VisibleDecision = Pick<Decision, "id" | "kind" | "text" | "options">;
 
 export type ReportedEvidence = {
   number: number;
@@ -53,6 +65,8 @@ export type ClosedReport = {
     result: QuestionResult;
     evidence: ReportedEvidence[];
   }[];
+  /** Missing when there was nothing to decide. No `choice` means that the player left it open. */
+  decisions?: { text: string; choice?: string }[];
   hiddenQuestions: number;
   /** Missing in reports from before the hints. */
   hintsUsed?: number;

@@ -272,6 +272,16 @@ This differs from the blueprint, where a delivery always closes the case: the pl
 - `reports.reopen` works only for a case that closed unproven and showed no resolution, which are the ones from
   before it existed.
 
+## Groups, decisions and what changes the ending
+
+- `reports.checkGroup` grades two or three questions and tells one thing: all proven or not. `progress.groupChecks` keeps
+  the last answers and the items of every evidence ever used. A retry needs a different answer and an item that is not
+  there. Items and not evidence IDs, or deleting and saving the same file would count as new.
+- `saveAnswer` ignores changes to a confirmed group.
+- A decision is stored as an answer under its own ID, which is why question and decision IDs may not repeat.
+- `gradeReport` takes a `Way`: what was done and what was chosen. The conditions of an ending are readable in the package,
+  like the rules. The passages are encrypted with the ending.
+
 ## Interviews
 
 - `progress.interviews` keeps, for each person, only the steps of the player. `linesOf` rebuilds the conversation from
@@ -410,6 +420,10 @@ found but not handed over. Attachments open through `openEntry`, like any file.
 `createSearch` reads only what the player can already reach. It skips hidden items and files whose extension is not
 text, so that it never gives away a hidden or disguised file. Showing an excerpt does not count as `opened`;
 opening the result does.
+
+Results are one list, ordered by date or name and never grouped by how good the match is. The days of a filter are in
+the time zone of each device. `choices` offers only devices that arrived and people whose names the player can already
+read. A file belongs to a person when it cites the name, a message when the person takes part in it.
 
 `useDesktop.showIn` opens an application that has a single window at a place inside it, even if it was open.
 

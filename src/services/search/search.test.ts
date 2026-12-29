@@ -6,7 +6,7 @@ import { createCases } from "../../case-engine/cases.ts";
 import { createCommunications } from "../../case-engine/communications.ts";
 import { openDatabase, WORKSTATION } from "../../storage/database.ts";
 import { createVfs, type Vfs } from "../vfs/vfs.ts";
-import { createSearch, excerptOf, type Search } from "./search.ts";
+import { createSearch, DESK, excerptOf, type Search } from "./search.ts";
 
 const packed = await buildCase(source, { kdfIterations: 1 });
 let count = 0;
@@ -39,32 +39,71 @@ describe("excerptOf", () => {
 
 describe("search", () => {
   const names = async (text: string) =>
-    (await search.find(text)).files.map(({ entry }) => entry.name).sort();
+    (await search.find(text)).matches
+      .flatMap((one) => ("entry" in one ? [one.name] : []))
+      .sort();
+  const ids = async (...args: Parameters<Search["find"]>) =>
+    (await search.find(...args)).matches.map((one) =>
+      one.kind === "mail" ? one.mail.id : one.kind === "message" ? one.message.id : one.name,
+    );
 
   it("finds names, texts, e-mails and conversations", async () => {
     expect(await names("TABELA")).toEqual(["tabela.csv"]);
     const byContent = await search.find("arquivo de texto");
-    expect(byContent.files).toMatchObject([
-      { path: "/Notebook de teste/Documentos/leia-me.txt", excerpt: "Arquivo de texto de teste." },
+    expect(byContent.matches).toMatchObject([
+      { kind: "file", placeId: "dev-0001", path: "/Notebook de teste/Documentos/leia-me.txt", excerpt: "Arquivo de texto de teste." },
     ]);
-    expect((await search.find("7788")).mails).toMatchObject([{ mail: { id: "m-0002" } }]);
-    expect((await search.find("portao azul")).chats).toMatchObject([{ message: { id: "m-0102" } }]);
+    expect(await ids("7788")).toEqual(["m-0002"]);
+    expect(await ids("portao azul")).toEqual(["m-0102"]);
   });
 
   it("finds the player's notes", async () => {
     const data = new TextEncoder().encode("O álibi não fecha");
     await vfs.createFile(WORKSTATION.documentsId, "nota.txt", data);
     expect(await names("alibi")).toEqual(["nota.txt"]);
+    expect(await ids("alibi", { kind: "note" })).toEqual(["nota.txt"]);
+    expect(await ids("alibi", { kind: "file" })).toEqual([]);
+    expect(await ids("alibi", { placeId: DESK })).toEqual(["nota.txt"]);
+    expect(await ids("alibi", { placeId: "dev-0001" })).toEqual([]);
   });
 
   it("does not give away what is hidden, disguised or not received yet", async () => {
     expect(await names("oculto")).toEqual([]);
     expect(await names("leia.txt")).toEqual([]);
     expect(await names("etiqueta")).toEqual([]);
-    expect((await search.find("pen drive de teste")).mails).toEqual([]);
+    expect(await ids("pen drive de teste")).toEqual([]);
   });
 
   it("returns nothing for an empty text", async () => {
-    expect(await search.find("  ")).toEqual({ files: [], mails: [], chats: [], isPartial: false });
+    expect(await search.find("  ")).toEqual({ matches: [], total: 0 });
+  });
+
+  it("filters by person, and by day in the time of the device", async () => {
+    const all = await ids("teste");
+    const ofPerson = await ids("teste", { person: "Pessoa Dois" });
+    expect(ofPerson.length).toBeGreaterThan(0);
+    expect(ofPerson.length).toBeLessThan(all.length);
+    // It was written at 18:30 in UTC, which is 14:30 on the device.
+    const [found] = (await search.find("Planilha", { kind: "mail" }, "oldest")).matches;
+    expect(found?.time).toBe("2026-03-01T18:30:00Z");
+    expect(await ids("Planilha", { kind: "mail", from: "2026-03-02" })).toEqual([]);
+    expect(await ids("Planilha", { kind: "mail", from: "2026-03-01", to: "2026-03-01" })).not.toEqual([]);
+  });
+
+  it("puts everything in one order, by date or name", async () => {
+    const times = (await search.find("teste", {}, "oldest")).matches.map(({ time }) => time);
+    expect(times).toEqual([...times].sort());
+    expect((await search.find("teste")).matches.map(({ time }) => time)).toEqual([...times].reverse());
+    const sorted = (await search.find("teste", {}, "name")).matches.map(({ name }) => name);
+    expect(sorted).toEqual([...sorted].sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true })));
+  });
+
+  it("offers only the places and people that arrived", async () => {
+    const { places, people } = await search.choices();
+    expect(places.map(({ id }) => id)).toEqual(["dev-0001", "inbox", DESK]);
+    expect(people).toContain("Pessoa Um");
+    // A name comes without its address, and an address without a name stays.
+    expect(people.some((name) => name.includes("<"))).toBe(false);
+    expect(people).not.toContain("um@teste.example");
   });
 });

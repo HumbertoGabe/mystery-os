@@ -1,6 +1,7 @@
 import { readPackage, writePackage } from "../../src/case-engine/package.ts";
 import type {
   CaseContent,
+  Decision,
   DeletedFile,
   Ending,
   EntryRecord,
@@ -13,10 +14,24 @@ import type {
 } from "../../src/case-engine/schemas.ts";
 import { IV_BYTES, KEY_BYTES } from "../../src/services/crypto/aes.ts";
 import { toBase64 } from "../../src/services/crypto/bytes.ts";
-import { contentBytes, resolveItem, sealDeleted, sealEnding, sealQuestion, sealSheet } from "./seal.ts";
+import {
+  contentBytes,
+  resolveItem,
+  sealDeleted,
+  sealEnding,
+  sealQuestion,
+  sealSheet,
+} from "./seal.ts";
 import { withHeaders } from "./headers.ts";
 import { nameItem, originOf } from "./items.ts";
-import type { CaseSource, SourceNode, SourceVolume } from "./source.ts";
+import {
+  INCLUDE,
+  OMIT,
+  type CaseSource,
+  type SourceDecision,
+  type SourceNode,
+  type SourceVolume,
+} from "./source.ts";
 
 export type RandomBytes = (length: number) => Uint8Array;
 
@@ -114,6 +129,17 @@ export async function buildCase(
     requests.push({ ...rest, startsHidden, accepts: await Promise.all(accepts.map(resolveItem)) });
   }
 
+  const completeDecision = (decision: SourceDecision): Decision =>
+    decision.kind === "version"
+      ? decision
+      : {
+          ...decision,
+          options: [
+            { id: INCLUDE, label: "Incluir no laudo" },
+            { id: OMIT, label: "Deixar de fora" },
+          ],
+        };
+
   const revelations: Revelation[] = [];
   for (const { text, items } of source.revelations ?? []) {
     const sources = items.map(async (item) => ({
@@ -140,6 +166,8 @@ export async function buildCase(
     report: {
       questions,
       endings,
+      ...(source.groups && { groups: source.groups }),
+      ...(source.decisions && { decisions: source.decisions.map(completeDecision) }),
       defaultEnding: source.defaultEnding,
       ...(source.resolution !== undefined && { resolution: source.resolution }),
       ...(revelations.length > 0 && { revelations }),
@@ -151,7 +179,10 @@ export async function buildCase(
     ...(source.map && { map: source.map }),
     ...(source.deleted && { deleted }),
     ...(source.tables && {
-      tables: source.tables.map(({ startsHidden = false, ...table }) => ({ ...table, startsHidden })),
+      tables: source.tables.map(({ startsHidden = false, ...table }) => ({
+        ...table,
+        startsHidden,
+      })),
     }),
     ...(source.pages && { pages: source.pages }),
   };

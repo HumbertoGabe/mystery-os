@@ -31,8 +31,12 @@ Depois de uma atualização, feche a janela do jogo e abra de novo para receber 
 | Anotar | Bloco de notas |
 | Guardar uma prova | Botão direito no item, **Salvar como evidência** |
 
-A **Busca** procura em arquivos, e-mails, conversas e nas suas notas. O que está oculto, protegido ou compactado
+A **Busca** procura em arquivos, e-mails, conversas e nas suas anotações. O que está oculto, protegido ou compactado
 fica de fora: isso é com você.
+
+- Filtre por lugar, tipo, pessoa e data. **Limpar filtros** tira todos.
+- **Pessoa** traz e-mails e conversas de que ela participa, e arquivos que citam o nome.
+- A ordem é por data ou por nome. O jogo não diz o que é importante.
 
 ### Fotos
 
@@ -250,6 +254,11 @@ Extrair um arquivo ou decodificar um texto pede um jogo rápido antes. Eles se r
 No **Laudo pericial**, responda aos quesitos e anexe as evidências que provam cada resposta. Uma resposta
 certa sem prova não conta como comprovada, e isso pode mudar o final.
 
+- **Conferir juntos** aparece entre alguns quesitos. Ele diz só se o conjunto inteiro se sustenta, sem apontar o erro.
+  Depois de uma falha, é preciso mudar uma resposta e anexar uma evidência que você ainda não usou ali. Um conjunto
+  conferido não muda mais.
+- **Decisões do perito** aparecem no fim de alguns laudos: qual de duas versões adotar, ou se algo pessoal entra no
+  laudo. Não há certo nem errado, mas o final muda.
 - **Conferência** mostra o que falta preencher. Ela não diz se está certo.
 - **Entregar laudo** encerra o caso se tudo se confirmar. Aí aparecem o final e **O que aconteceu**, a resolução.
 - Se algo não se confirmar, o jogo avisa sem dizer qual resposta está errada. **Tentar de novo** volta ao caso

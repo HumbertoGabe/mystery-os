@@ -35,7 +35,9 @@ const HELP = `Commands:
   cat <file>                    read text
   view <file>                   save the file to look at it as an image
   meta <file>                   embedded and file system metadata
-  search <text>                 find in names, texts, e-mails and conversations; not in hidden items
+  search <text> [<filter>...]   find in names, texts, notes, e-mails and conversations; not in hidden items.
+                                Filters: person="Ana Reis" kind=mail from=2026-01-31 to=2026-02-01
+                                (kinds: file, note, mail, message)
   extract <file>                extract a ZIP, whatever its name
   unlock <file> <password>      open a protected file
   passwords                     passwords that worked
@@ -82,6 +84,9 @@ const HELP = `Commands:
   questions                     questions of the report and current answers
   answer <question> <value>     option number (1 or 1,3), date (2026-01-31T14:05) or code
   attach <question> <evidence>  evidence numbers (1 or 1,3), up to five, replacing the previous
+  together <question>           check the whole group of that question. It only says if all of it holds;
+                                after a failure, change an answer and attach something new
+  decide <decision> <option>    what the report adopts, or leaves out. The ending answers to it
   hint <question>               next hint; the third about something is the answer
   check                         what is missing in the report
   submit                        deliver the report; the case closes only if all of it is confirmed
@@ -92,6 +97,13 @@ const resultLabels = {
   proven: "Comprovado",
   unproven: "Correto, sem prova suficiente",
   unconfirmed: "Não confirmado",
+};
+
+const groupStates = {
+  incomplete: "falta resposta ou evidência",
+  ready: "pronto para conferir",
+  unchanged: "mude uma resposta e anexe uma evidência nova",
+  confirmed: "conferido",
 };
 
 export type Reply = {
@@ -343,20 +355,29 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
       );
     },
 
-    search: async ([text]) => {
-      const { files, mails: found, chats } = await search.find(text ?? usage());
+    search: async (words) => {
+      const [text, ...rest] = words;
+      const filters = Object.fromEntries(
+        rest.map((word): [string, string] => {
+          const at = word.indexOf("=");
+          return [word.slice(0, at), word.slice(at + 1)];
+        }),
+      );
+      const { matches, total } = await search.find(text ?? usage(), filters);
       const position = new Map(
         (await mails()).map(({ message }, index) => [message.id, index + 1]),
       );
       const all = (await communications.chats())?.chats ?? [];
-      const lines = [
-        ...files.map(({ path, excerpt }) => (excerpt === undefined ? path : `${path}: ${excerpt}`)),
-        ...found.map(({ mail, excerpt }) => `mail ${String(position.get(mail.id))}: ${excerpt}`),
-        ...chats.map(({ chat, excerpt }) => {
-          const number = all.findIndex(({ id }) => id === chat.id) + 1;
-          return `chats ${String(number)}: ${excerpt}`;
-        }),
-      ];
+      const lines = matches.map((match) => {
+        const place =
+          match.kind === "mail"
+            ? `mail ${String(position.get(match.mail.id))}`
+            : match.kind === "message"
+              ? `chats ${String(all.findIndex(({ id }) => id === match.chatId) + 1)}`
+              : match.path;
+        return match.excerpt === undefined ? place : `${place}: ${match.excerpt}`;
+      });
+      if (total > matches.length) lines.push("Há mais. Use um texto mais específico.");
       return reply(lines.join("\n") || "Nada encontrado.");
     },
 
@@ -706,7 +727,7 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
     },
 
     questions: async () => {
-      const { questions, answers } = await draft();
+      const { questions, answers, groups, decisions } = await draft();
       const evidence = await investigation.list(caseId);
       const lines = questions.flatMap((question, index) => {
         const stored = answers.find(({ questionId }) => questionId === question.id);
@@ -722,6 +743,17 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
           `   Resposta: ${describeAnswer(question, stored?.answer)}`,
           `   Evidências: ${numbers.join(", ") || "nenhuma"}`,
         ];
+      });
+      for (const { questionIds, state } of groups) {
+        const numbers = questionIds.map((id) => String(questions.findIndex((one) => one.id === id) + 1));
+        lines.push(`Conferir juntos: quesitos ${numbers.join(", ")} (${groupStates[state]})`);
+      }
+      decisions.forEach(({ id, text, options }, index) => {
+        const chosen = answers.find(({ questionId }) => questionId === id)?.answer;
+        lines.push(`Decisão ${String(index + 1)}. ${text}`);
+        options.forEach((one, option) => {
+          lines.push(`   ${String(option + 1)}) ${one.label}${one.id === chosen ? " (escolhida)" : ""}`);
+        });
       });
       return reply(lines.join("\n"));
     },
@@ -739,6 +771,28 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
       if (evidenceIds.length > 5) throw new PlayFailure("At most five.");
       await reports.saveAnswer({ ...answer, evidenceIds });
       return changed(`${String(evidenceIds.length)} anexada(s)`);
+    },
+
+    together: async ([position]) => {
+      const { question } = await questionAt(position);
+      const group = (await draft()).groups.find(({ questionIds }) => questionIds.includes(question.id));
+      if (!group) return reply("Este quesito não se confere em conjunto.");
+      if (group.state !== "ready") return reply(groupStates[group.state]);
+      const holds = await reports.checkGroup(caseId, group.id);
+      return changed(holds ? "O conjunto se sustenta." : "O conjunto não se sustenta.");
+    },
+
+    decide: async ([position, value]) => {
+      const decision = (await draft()).decisions[Number(position) - 1] ?? usage();
+      const option = decision.options[Number(value) - 1] ?? usage();
+      await reports.saveAnswer({
+        caseId,
+        questionId: decision.id,
+        answer: option.id,
+        explanation: "",
+        evidenceIds: [],
+      });
+      return changed(option.label);
     },
 
     hint: async ([position]) => {

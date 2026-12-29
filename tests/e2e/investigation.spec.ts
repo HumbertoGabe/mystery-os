@@ -263,3 +263,34 @@ test("opening the protected file brings a device and a question", async ({ page 
   await openApp(page, "Laudo pericial");
   await expect(question(page, /etiqueta do pen drive/)).toBeVisible();
 });
+
+
+test("checks two questions together and decides what goes in the report", async ({ page }) => {
+  await startCase(page);
+  await choose(page, "leia-me.txt", "Salvar como evidência");
+  await choose(page, "tabela.csv", "Salvar como evidência");
+  await openApp(page, "Laudo pericial");
+  const group = report(page).getByRole("region", { name: "Quesitos 1 e 2, em conjunto" });
+  const check = group.getByRole("button", { name: "Conferir juntos" });
+  await expect(check).toBeDisabled();
+  await question(page, /Qual opção/).getByRole("radio", { name: "Opção A" }).check();
+  await attach(page, /Qual opção/, "1. leia-me.txt");
+  await question(page, /Qual é o código/).getByLabel("Resposta").fill("99");
+  await attach(page, /Qual é o código/, "1. leia-me.txt");
+  await check.click();
+  await expect(group.getByRole("status")).toContainText("O conjunto não se sustenta.");
+  await expect(check).toBeDisabled();
+  await question(page, /Qual opção/).getByRole("radio", { name: "Opção B" }).check();
+  await expect(check).toBeDisabled();
+  await question(page, /Qual é o código/).getByRole("checkbox", { name: "2. tabela.csv" }).check();
+  await expect(check).toBeEnabled();
+
+  const decisions = report(page).getByRole("region", { name: "Decisões do perito" });
+  await decisions.getByRole("radio", { name: "Vale a mensagem: foi" }).check();
+  await question(page, /Qual é o código/).getByLabel("Resposta").fill("1234");
+  await giveUp(page);
+  await expect(conclusion(page)).toContainText("O laudo adotou a mensagem.");
+  await expect(report(page).getByRole("region", { name: "Decisões do perito" })).toContainText(
+    "Vale a mensagem: foi",
+  );
+});

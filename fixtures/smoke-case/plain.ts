@@ -11,6 +11,10 @@ export function plain(source: CaseSource): CaseSource {
   delete copy.deleted;
   delete copy.map;
   delete copy.transcripts;
+  delete copy.groups;
+  delete copy.decisions;
+  copy.endings = copy.endings.filter(({ needs }) => !needs);
+  for (const { body } of copy.endings) delete body.passages;
   copy.rules = [];
   return copy;
 }

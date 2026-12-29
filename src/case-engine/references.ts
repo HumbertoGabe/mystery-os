@@ -30,6 +30,8 @@ export function findBrokenReferences(
     ...rules,
     ...report.questions,
     ...report.endings,
+    ...(report.groups ?? []),
+    ...(report.decisions ?? []),
     ...(content.sheets?.sheets ?? []),
     ...deleted,
     ...(map?.places ?? []),
@@ -234,8 +236,27 @@ export function findBrokenReferences(
       need(targetIds, originId, "a revelation");
     }
   }
+  const grouped = new Set<string>();
+  for (const { id, questionIds: together } of report.groups ?? []) {
+    for (const questionId of together) {
+      need(questionIds, questionId, id);
+      if (grouped.has(questionId)) problems.push(`${id} repeats ${questionId}`);
+      grouped.add(questionId);
+    }
+  }
+  const optionsOf = new Map(
+    report.decisions?.map(({ id, options }) => [id, new Set(options.map((one) => one.id))]),
+  );
+  for (const { id, appearsWhen } of report.decisions ?? []) {
+    if (questionIds.has(id)) problems.push(`repeated id ${id}`);
+    if (appearsWhen) checkCondition(appearsWhen, id);
+  }
   for (const ending of report.endings) {
     for (const id of ending.selectedBy) need(questionIds, id, ending.id);
+    if (ending.needs?.path) checkCondition(ending.needs.path, ending.id);
+    for (const { decisionId, optionId } of ending.needs?.choices ?? []) {
+      need(optionsOf.get(decisionId) ?? new Set<string>(), optionId, ending.id);
+    }
   }
   return problems;
 }

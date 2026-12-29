@@ -250,7 +250,7 @@ describe("verifyCase", () => {
         "Required facts reachable: 5/5",
         "Locks verified: 1/1",
         "Questions verified: 4/4",
-        "Endings verified: 2/2",
+        "Endings verified: 3/3",
         "Hints verified: 5/5",
         "Reactions verified: 6/6",
         "Sheets verified: 3/3",
@@ -319,15 +319,52 @@ describe("verifyCase", () => {
     [
       "an ending hidden behind another",
       (copy) => {
-        copy.endings.push({ ...required(copy.endings[1]), id: "e-0003" });
-        required(copy.endings[2]).body = { title: "Outro", whenNotProven: "Outro" };
+        copy.endings.push({ ...required(copy.endings[2]), id: "e-0004" });
+        required(copy.endings[3]).body = { title: "Outro", whenNotProven: "Outro" };
       },
-      "e-0003 does not open",
+      "e-0004 does not open",
+    ],
+    [
+      "an ending for a way that nobody can go",
+      (copy) => {
+        required(copy.endings[0]).needs = { path: { type: "flag", name: "s-0999", value: true } };
+      },
+      "e-0003 waits for something that never happens",
+    ],
+    [
+      "a passage for evidence that does not exist",
+      (copy) => {
+        required(copy.endings[1]).body.passages = [{ needs: { evidence: 99 }, text: "Nunca." }];
+      },
+      "e-0001 needs more evidence than there is",
+    ],
+    [
+      "a passage for an option that does not exist",
+      (copy) => {
+        required(copy.endings[1]).body.passages = [
+          { needs: { choices: [{ decisionId: "dc-0001", optionId: "o-0999" }] }, text: "Nunca." },
+        ];
+      },
+      "e-0001 refers to missing dc-0001 o-0999",
+    ],
+    [
+      "a decision without consequence",
+      (copy) => {
+        copy.decisions?.push({ id: "dc-0003", kind: "private", text: "Sem efeito." });
+      },
+      "dc-0003 changes nothing",
+    ],
+    [
+      "a decision that never comes",
+      (copy) => {
+        required(copy.decisions?.[0]).appearsWhen = { type: "flag", name: "s-0999", value: true };
+      },
+      "dc-0001 never appears",
     ],
     [
       "a proven version for a wrong answer",
       (copy) => {
-        required(copy.endings[1]).body.whenProven = "Nunca aparece.";
+        required(copy.endings[2]).body.whenProven = "Nunca aparece.";
       },
       "e-0002 never shows its proven version",
     ],

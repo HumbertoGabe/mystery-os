@@ -121,6 +121,8 @@ export function QuestionForm(props: {
   question: VisibleQuestion;
   /** Revealed during the case, and not seen before. */
   isNew: boolean;
+  /** Its group was checked and holds, so it no longer changes. */
+  isConfirmed: boolean;
   /** The player asked to be taken to it. */
   isSought: boolean;
   answer: StoredAnswer;
@@ -129,7 +131,18 @@ export function QuestionForm(props: {
   onHint: () => void;
   onChange: (answer: StoredAnswer) => void;
 }) {
-  const { number, question, isNew, isSought, answer, evidence, hints, onHint, onChange } = props;
+  const {
+    number,
+    question,
+    isNew,
+    isConfirmed,
+    isSought,
+    answer,
+    evidence,
+    hints,
+    onHint,
+    onChange,
+  } = props;
   const ref = useRef<HTMLFieldSetElement>(null);
   useEffect(() => {
     if (isSought) ref.current?.scrollIntoView({ block: "center" });
@@ -144,59 +157,62 @@ export function QuestionForm(props: {
         <h4 className="mb-3 flex items-start gap-3 pt-1.5 text-base font-semibold">
           <span className="min-w-0 flex-1 wrap-anywhere">{question.text}</span>
           {isNew && <NewMark>Novo</NewMark>}
+          {isConfirmed && <span className="shrink-0 text-sm text-success">Conferido</span>}
         </h4>
       </div>
-      <AnswerField
-        question={question}
-        answer={answer.answer}
-        onChange={(next) => {
-          onChange({ ...answer, answer: next });
-        }}
-      />
-      <details className="mt-4" open={attached.length > 0 ? true : undefined}>
-        <summary className="cursor-pointer text-text-secondary">
-          Evidências anexadas: {attached.length} de até {MAX_EVIDENCE}
-        </summary>
-        <div className="mt-2 flex flex-col gap-1.5">
-          {evidence.length === 0 && (
-            <p className="text-text-secondary">Você ainda não salvou nenhuma evidência.</p>
-          )}
-          {evidence.map(({ id, number: itemNumber, title }) => {
-            const isAttached = attached.includes(id);
-            return (
-              <label key={id} className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={isAttached}
-                  disabled={!isAttached && attached.length >= MAX_EVIDENCE}
-                  onChange={() => {
-                    const evidenceIds = isAttached
-                      ? attached.filter((other) => other !== id)
-                      : [...attached, id];
-                    onChange({ ...answer, evidenceIds });
-                  }}
-                  className="accent-accent"
-                />
-                <span className="wrap-anywhere">
-                  {itemNumber}. {title}
-                </span>
-              </label>
-            );
-          })}
-        </div>
-      </details>
-      <label className="mt-4 flex flex-col gap-1 text-text-secondary">
-        Explicação (opcional, não é avaliada)
-        <textarea
-          rows={2}
-          value={answer.explanation}
-          onChange={(event) => {
-            onChange({ ...answer, explanation: event.target.value });
+      <fieldset disabled={isConfirmed} className="contents">
+        <AnswerField
+          question={question}
+          answer={answer.answer}
+          onChange={(next) => {
+            onChange({ ...answer, answer: next });
           }}
-          className={`${inputStyle} resize-y`}
         />
-      </label>
-      {hints && (
+        <details className="mt-4" open={attached.length > 0 ? true : undefined}>
+          <summary className="cursor-pointer text-text-secondary">
+            Evidências anexadas: {attached.length} de até {MAX_EVIDENCE}
+          </summary>
+          <div className="mt-2 flex flex-col gap-1.5">
+            {evidence.length === 0 && (
+              <p className="text-text-secondary">Você ainda não salvou nenhuma evidência.</p>
+            )}
+            {evidence.map(({ id, number: itemNumber, title }) => {
+              const isAttached = attached.includes(id);
+              return (
+                <label key={id} className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={isAttached}
+                    disabled={!isAttached && attached.length >= MAX_EVIDENCE}
+                    onChange={() => {
+                      const evidenceIds = isAttached
+                        ? attached.filter((other) => other !== id)
+                        : [...attached, id];
+                      onChange({ ...answer, evidenceIds });
+                    }}
+                    className="accent-accent"
+                  />
+                  <span className="wrap-anywhere">
+                    {itemNumber}. {title}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </details>
+        <label className="mt-4 flex flex-col gap-1 text-text-secondary">
+          Explicação (opcional, não é avaliada)
+          <textarea
+            rows={2}
+            value={answer.explanation}
+            onChange={(event) => {
+              onChange({ ...answer, explanation: event.target.value });
+            }}
+            className={`${inputStyle} resize-y`}
+          />
+        </label>
+      </fieldset>
+      {hints && !isConfirmed && (
         <section aria-label="Dicas" className="mt-4">
           {hints.texts.length > 0 && (
             <ol className="mb-3 flex flex-col gap-1 border-l-2 border-accent pl-3 select-text">

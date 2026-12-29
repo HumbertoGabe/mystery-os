@@ -16,7 +16,7 @@ const difficultyLabels = { relaxed: "Relaxado", normal: "Normal", realistic: "Re
 export function ReportDocument({ report }: { report: ClosedReport }) {
   const { ending, questions, hiddenQuestions, method, failedAttempts, resolution, revelations } =
     report;
-  const { interruptedInterviews = 0, deniedRequests = 0 } = report;
+  const { interruptedInterviews = 0, deniedRequests = 0, decisions = [] } = report;
   return (
     <article
       aria-label="Laudo pericial"
@@ -157,6 +157,20 @@ export function ReportDocument({ report }: { report: ClosedReport }) {
           </p>
         )}
       </section>
+
+      {decisions.length > 0 && (
+        <section aria-label="Decisões do perito" className="border-b border-border py-4">
+          <h4 className="font-serif text-lg font-bold">Decisões do perito</h4>
+          <dl>
+            {decisions.map(({ text, choice }, index) => (
+              <div key={index} className="mt-3 break-inside-avoid wrap-anywhere">
+                <dt className="font-semibold">{text}</dt>
+                <dd>{choice ?? "Em aberto"}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
 
       <section aria-label="Método" className="py-4">
         <h4 className="mb-2 font-serif text-lg font-bold">Método</h4>

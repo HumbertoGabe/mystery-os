@@ -146,13 +146,28 @@ Tudo que se salva como evidência (página, ficha, fala, linha de registro) usa 
 | P3 (feita) | Interrogatório | A prova é mostrada sobre uma frase específica. Errar tem efeito visível e nunca trava o caso |
 | P4 (feita) | Pedidos oficiais | O pedido precisa de evidência que o justifique |
 | P5 (feita) | Internet do caso | A busca mostra no máximo cinco resultados |
-| P6 | Arquivo policial | Os nomes só aparecem depois de filtrar |
+| P6 (feita) | Arquivo policial | Os nomes só aparecem depois de filtrar |
 | P7 (feita) | Histórico do navegador, registros do sistema e pen drives conectados | Mesmas tabelas do arquivo policial |
 | P8 (feita) | Arquivos apagados, com pedaços faltando | O que se perdeu não está no pacote |
 | P9 (feita) | Câmera de segurança | Gravação é um arquivo do aparelho, que também se extrai |
 | P10 (feita) | Mapa sem internet, com os lugares das fotos | Desenhado com dados do caso |
 | P11 (feita) | Áudio com espectrograma, comparação de documentos e cabeçalho de e-mail | Todo áudio tem transcrição |
-| P12 | Mais finais, conforme o caminho, e leitor de PDF | O PDF exige uma dependência nova: confirmar com o Delicinha |
+| P12, finais (feita) | Mais finais, conforme o caminho | Feita junto com F5 e F7 |
+| P12, PDF | Leitor de PDF | Exige uma dependência nova: confirmar com o Delicinha |
+
+## F1 a F9. Ideias do arquivo de features
+
+O texto inteiro está em `docs/FEATURES.md`. Regra para todas: o jogo nunca indica que um item é importante, por som,
+cor, ordem, ícone, contador ou mensagem.
+
+| Etapa | O que entra |
+|---|---|
+| F5 e F7 (feitas) | Quesitos conferidos em grupo, decisões do perito e finais que respondem a elas, ao caminho e às provas |
+| F6 (feita) | Busca com filtros de dispositivo, tipo, data e pessoa, também nas anotações |
+| F8 | Aparelhos com dono, papel de parede, aplicativos, armazenamento e histórico. Celular com visualizador próprio |
+| F9 | Ambiente, efeitos e música, com volumes separados e mudo |
+| F1 | Toda ferramenta abre todo arquivo, diz o que examinou e salva o resultado |
+| F2, F3 e F4 | Guia do autor e verificador: mundo com vida própria, senhas da pessoa e travas com motivo |
 
 ## N3. Coisas novas para descobrir
 

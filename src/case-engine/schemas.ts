@@ -192,15 +192,28 @@ export const questionSchema = z.strictObject({
 
 export const sealedSchema = z.strictObject({ iv: base64.length(16), data: base64 });
 
+/** What an ending, or a part of it, waits for. All that is given must hold. */
+export const needsSchema = z.strictObject({
+  /** What the player did on the way. */
+  path: conditionSchema.exactOptional(),
+  /** What the player decided in the report. */
+  choices: z.array(z.strictObject({ decisionId: id, optionId: id })).min(1).exactOptional(),
+  /** Accepted evidence attached to right answers, in the whole report. */
+  evidence: z.int().positive().exactOptional(),
+});
+
 export const endingBodySchema = z.strictObject({
   title: z.string(),
   whenProven: z.string().exactOptional(),
   whenNotProven: z.string(),
+  /** Added after the text, in this order. */
+  passages: z.array(z.strictObject({ needs: needsSchema, text: z.string().min(1) })).exactOptional(),
 });
 
 export const endingSchema = z.strictObject({
   id,
   selectedBy: z.array(id).min(1),
+  needs: needsSchema.exactOptional(),
   salt: base64,
   wrappedKeys: z.array(sealedSchema).min(1).max(16),
   body: sealedSchema,
@@ -215,8 +228,26 @@ export const revelationSchema = z.strictObject({
   sources: z.array(z.strictObject({ itemId: id, originId: id, name: z.string() })).min(1),
 });
 
+/**
+ * Something that the player decides and nobody grades: which of two versions the report adopts, or
+ * whether something private goes in it.
+ */
+export const decisionSchema = z.strictObject({
+  id,
+  kind: z.enum(["version", "private"]),
+  text: z.string().min(1),
+  options: z.array(z.strictObject({ id, label: z.string().min(1) })).min(2),
+  /** Missing means from the start. */
+  appearsWhen: conditionSchema.exactOptional(),
+});
+
+/** Questions that the player may check together before delivering the report. */
+export const questionGroupSchema = z.strictObject({ id, questionIds: z.array(id).min(2).max(3) });
+
 export const reportSchema = z.strictObject({
   questions: z.array(questionSchema),
+  groups: z.array(questionGroupSchema).exactOptional(),
+  decisions: z.array(decisionSchema).exactOptional(),
   endings: z.array(endingSchema),
   defaultEnding: endingBodySchema,
   /** What really happened, shown once the case is over. Missing in cases from before it existed. */
@@ -430,6 +461,9 @@ export type Question = z.infer<typeof questionSchema>;
 export type Sealed = z.infer<typeof sealedSchema>;
 export type Ending = z.infer<typeof endingSchema>;
 export type EndingBody = z.infer<typeof endingBodySchema>;
+export type Needs = z.infer<typeof needsSchema>;
+export type Decision = z.infer<typeof decisionSchema>;
+export type QuestionGroup = z.infer<typeof questionGroupSchema>;
 export type Revelation = z.infer<typeof revelationSchema>;
 export type Report = z.infer<typeof reportSchema>;
 

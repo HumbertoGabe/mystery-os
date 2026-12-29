@@ -36,6 +36,17 @@ test("one search finds files, e-mails and conversations, and opens each at its p
   await search(page, "oculto");
   await expect(app.getByText("Nada encontrado para “oculto”.")).toBeVisible();
 
+  await search(page, "teste");
+  const status = app.getByRole("status");
+  const before = (await status.textContent()) ?? "";
+  await app.getByRole("combobox", { name: "Pessoa" }).selectOption("Pessoa Um");
+  await app.getByRole("combobox", { name: "Tipo" }).selectOption("E-mails");
+  await expect(status).not.toHaveText(before);
+  await app.getByLabel("De", { exact: true }).fill("2030-01-01");
+  await expect(app.getByText("Há filtros ligados.")).toBeVisible();
+  await app.getByRole("button", { name: "Limpar filtros" }).click();
+  await expect(status).toHaveText(before);
+
   await search(page, "arquivo de texto");
   await app.getByRole("button", { name: /leia-me\.txt/ }).click();
   await expect(appWindow(page, "leia-me.txt").getByRole("textbox")).toHaveValue(/Arquivo de texto/);

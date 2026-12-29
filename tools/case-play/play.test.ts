@@ -95,6 +95,20 @@ describe("solving", () => {
     expect(output).toContain("Quesito 3: Não confirmado");
   });
 
+  it("checks two questions together, and the ending answers to the decisions", async () => {
+    const player = await createPlayer(fixture);
+    await play(player, ...solution.slice(0, 4), ["answer", "1", "1"], ["attach", "1", "1"]);
+    expect(await play(player, ["together", "1"])).toBe("falta resposta ou evidência");
+    await play(player, ["answer", "2", "1234"], ["attach", "2", "1"]);
+    expect(await play(player, ["together", "2"])).toBe("O conjunto não se sustenta.");
+    expect(await play(player, ["together", "2"])).toContain("mude uma resposta");
+    await play(player, ["answer", "1", "2"], ["attach", "2", "2"]);
+    expect(await play(player, ["together", "1"])).toBe("O conjunto se sustenta.");
+    expect(await play(player, ["decide", "2", "1"])).toBe("Incluir no laudo");
+    expect(await play(player, ["questions"])).toContain("1) Incluir no laudo (escolhida)");
+    expect(await play(player, ["giveup"])).toContain("A anotação pessoal ficou pública.");
+  });
+
   it("tells what the case answers to an action", async () => {
     const player = await createPlayer(fixture);
     const output = await play(player, ...solution.slice(0, 2));

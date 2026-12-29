@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import source from "../../fixtures/smoke-case/source.ts";
+import { plain } from "../../fixtures/smoke-case/plain.ts";
 import { buildCase } from "../../tools/case-builder/build.ts";
 import type { CaseSource } from "../../tools/case-builder/source.ts";
 import type { Answer } from "../services/crypto/canonical.ts";
@@ -30,7 +31,11 @@ async function grade(given: Record<string, [Answer, ...string[]]>, from = report
 }
 
 const proven = { title: "Final certo", text: "Versão comprovada do final certo.", isProven: true };
-const unproven = { title: "Final certo", text: "Versão sem prova do final certo.", isProven: false };
+const unproven = {
+  title: "Final certo",
+  text: "Versão sem prova do final certo.",
+  isProven: false,
+};
 
 describe("grading", () => {
   it("proves right answers with accepted evidence", async () => {
@@ -40,7 +45,13 @@ describe("grading", () => {
         "q-0002": ["ab 1234", "f-0001", secret],
         "q-0003": ["2026-02-27T22:41", "f-0006"],
       }),
-    ).toEqual({ "q-0001": "proven", "q-0002": "proven", "q-0003": "proven", "q-0004": "unconfirmed", ending: proven });
+    ).toEqual({
+      "q-0001": "proven",
+      "q-0002": "proven",
+      "q-0003": "proven",
+      "q-0004": "unconfirmed",
+      ending: { ...proven, text: `${proven.text}\n\nNinguém contestou as provas.` },
+    });
   });
 
   it.each(["AB-1234", "1234"])("opens the same ending with the answer %s", async (code) => {
@@ -88,8 +99,7 @@ describe("grading", () => {
 
   it("accepts multiple choices in any order", async () => {
     const changed = await reportOf({
-      ...source,
-      rules: [],
+      ...plain(source),
       hints: [],
       questions: [
         {
@@ -121,4 +131,35 @@ it("refuses an answer that cannot be typed", async () => {
   if (!date) throw new Error();
   const broken = { ...source, questions: [{ ...date, accepted: ["ontem"] }], endings: [] };
   await expect(buildCase(broken, { kdfIterations: 1 })).rejects.toThrow("q-0003");
+});
+
+describe("what else changes the ending", () => {
+  const right = new Map<string, GivenAnswer>([
+    ["q-0001", { answer: "o-0002", itemIds: ["f-0002"] }],
+    ["q-0002", { answer: "1234", itemIds: [secret] }],
+    ["q-0003", { answer: "2026-02-27T22:41", itemIds: ["f-0006"] }],
+  ]);
+
+  it("answers to the decisions and to how strong the proof is", async () => {
+    const choices = new Map([
+      ["dc-0001", "o-0302"],
+      ["dc-0002", "o-0001"],
+    ]);
+    const { ending } = await gradeReport(report, right, iterations, { did: () => false, choices });
+    expect(ending.text.split("\n\n")).toEqual([
+      "Versão comprovada do final certo.",
+      "O laudo adotou a mensagem.",
+      "A anotação pessoal ficou pública.",
+      "Ninguém contestou as provas.",
+    ]);
+  });
+
+  it("opens another ending for another way there", async () => {
+    const wrong = new Map<string, GivenAnswer>([["q-0001", { answer: "o-0001", itemIds: [] }]]);
+    const titleAfter = async (isDone: boolean) =>
+      (await gradeReport(report, wrong, iterations, { did: () => isDone, choices: new Map() }))
+        .ending.title;
+    expect(await titleAfter(true)).toBe("Final do caminho");
+    expect(await titleAfter(false)).toBe("Final errado");
+  });
 });

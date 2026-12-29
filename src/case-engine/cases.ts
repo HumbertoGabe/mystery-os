@@ -272,7 +272,9 @@ export function createCases(db: MysteryDatabase): Cases {
         choices.every((choice, index) => choice === null || optionIds[index]?.includes(choice)),
     );
     if (!keepsSheets) return false;
-    const questionIds = new Set(report.questions.map(({ id }) => id));
+    const questionIds = new Set(
+      [...report.questions, ...(report.decisions ?? [])].map(({ id }) => id),
+    );
     const answers = await db.answers.where("caseId").equals(caseId).toArray();
     const usedQuestions = [
       ...progress.revealedQuestionIds,

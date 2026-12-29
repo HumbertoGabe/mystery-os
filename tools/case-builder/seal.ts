@@ -124,7 +124,7 @@ export async function sealSheet(
 }
 
 export async function sealEnding(
-  { id, when, body }: SourceEnding,
+  { id, when, needs, body }: SourceEnding,
   questions: SourceQuestion[],
   { random, iterations }: Sealing,
 ): Promise<Ending> {
@@ -151,6 +151,7 @@ export async function sealEnding(
   return {
     id,
     selectedBy: when.map(({ questionId }) => questionId),
+    ...(needs && { needs }),
     salt: toBase64(salt),
     wrappedKeys,
     body: await seal(encode(JSON.stringify(body)), key),

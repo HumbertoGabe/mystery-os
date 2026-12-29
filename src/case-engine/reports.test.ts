@@ -1,8 +1,10 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import source from "../../fixtures/smoke-case/source.ts";
+import { plain } from "../../fixtures/smoke-case/plain.ts";
 import { buildCase } from "../../tools/case-builder/build.ts";
 import { createInvestigation, type Investigation } from "../services/evidence/investigation.ts";
+import { derivedItemId } from "../services/crypto/hash.ts";
 import { changePreferences } from "../services/settings/preferences.ts";
 import { createVfs } from "../services/vfs/vfs.ts";
 import { openDatabase, type MysteryDatabase } from "../storage/database.ts";
@@ -11,10 +13,10 @@ import { createReports, type Reports } from "./reports.ts";
 
 const CASE = "smoke-case";
 // One question, so that a report can be fully confirmed in a few steps.
-const short = structuredClone(source);
+const short = plain(source);
+short.manifest.version = "1.0.0";
 short.questions = short.questions.slice(0, 1);
 short.endings = short.endings.slice(1);
-short.rules = [];
 short.hints = short.hints.slice(0, 1);
 const packed = await buildCase(short, { kdfIterations: 1 });
 
@@ -182,6 +184,96 @@ describe("what a delivery sets off", () => {
           },
           { text: "Segunda.", sources: [{ name: "Re: Planilha de teste" }] },
         ],
+      },
+    });
+  });
+});
+
+
+describe("checking questions together", () => {
+  const packedWhole = buildCase(source, { kdfIterations: 1 });
+  const GROUP = "gr-0001";
+  const stateNow = async () => (await reports.draft(CASE))?.groups.map(({ state }) => state);
+  const evidenceOf = async (itemId: string) => {
+    const result = await investigation.collect(`${CASE}:${itemId}`);
+    if (!result.ok) throw new Error(result.error.code);
+    return result.value.evidence.id;
+  };
+  const give = (questionId: string, value: string, evidenceIds: string[]) =>
+    reports.saveAnswer({ caseId: CASE, questionId, answer: value, explanation: "", evidenceIds });
+
+  beforeEach(async () => {
+    await cases.importPackage(await packedWhole, { allowsReset: true });
+    await cases.open(CASE);
+  });
+
+  it("asks for a changed answer and something new after a failure", async () => {
+    expect(await stateNow()).toEqual(["incomplete"]);
+    const right = await evidenceOf("f-0002");
+    await give("q-0001", "o-0001", [right]);
+    expect(await reports.checkGroup(CASE, GROUP)).toBeNull();
+    await give("q-0002", "1234", [right]);
+    expect(await stateNow()).toEqual(["ready"]);
+    expect(await reports.checkGroup(CASE, GROUP)).toBe(false);
+    expect(await stateNow()).toEqual(["unchanged"]);
+
+    await give("q-0001", "o-0002", [right]);
+    expect(await stateNow()).toEqual(["unchanged"]);
+    expect(await reports.checkGroup(CASE, GROUP)).toBeNull();
+    const other = await evidenceOf("f-0006");
+    await give("q-0002", "1234", [other]);
+    expect(await stateNow()).toEqual(["ready"]);
+    // The code is right, but nothing proves it. It does not say which one is wrong.
+    expect(await reports.checkGroup(CASE, GROUP)).toBe(false);
+    expect((await db.progress.get(CASE))?.failedAttempts).toBeUndefined();
+  });
+
+  it("does not take the same file saved again as new", async () => {
+    const first = await evidenceOf("f-0002");
+    await give("q-0001", "o-0001", [first]);
+    await give("q-0002", "1", [first]);
+    await reports.checkGroup(CASE, GROUP);
+    await investigation.remove(first);
+    const again = await evidenceOf("f-0002");
+    expect(again).not.toBe(first);
+    await give("q-0001", "o-0002", [again]);
+    await give("q-0002", "2", [again]);
+    expect(await stateNow()).toEqual(["unchanged"]);
+  });
+
+  it("holds the answers of a group that is right", async () => {
+    const extracted = await derivedItemId("f-0007", "extract", "interno/segredo.cofre");
+    const secret = await derivedItemId(extracted, "decrypt");
+    const [one, other] = [await evidenceOf("f-0002"), await evidenceOf("f-0006")];
+    await db.evidence.where("id").equals(other).modify((item) => {
+      item.source.itemId = secret;
+    });
+    await give("q-0001", "o-0002", [one]);
+    await give("q-0002", "1234", [other]);
+    expect(await reports.checkGroup(CASE, GROUP)).toBe(true);
+    expect(await stateNow()).toEqual(["confirmed"]);
+    await give("q-0001", "o-0001", []);
+    const answers = (await reports.draft(CASE))?.answers;
+    expect(answers?.find(({ questionId }) => questionId === "q-0001")?.answer).toBe("o-0002");
+  });
+
+  it("puts the decisions in the closed report, and shows one only when it is time", async () => {
+    expect((await reports.draft(CASE))?.decisions.map(({ id }) => id)).toEqual(["dc-0001"]);
+    await db.progress.where("caseId").equals(CASE).modify((progress) => {
+      progress.unlockedIds = ["lock-0001"];
+    });
+    expect((await reports.draft(CASE))?.decisions.map(({ id }) => id)).toEqual(["dc-0001", "dc-0002"]);
+    await give("dc-0002", "o-0002", []);
+    await give("q-0001", "o-0002", []);
+    await give("q-0002", "1234", []);
+    const closed = await reports.submit(CASE, { isFinal: true });
+    expect(closed).toMatchObject({
+      value: {
+        decisions: [
+          { text: "A tabela foi recebida?" },
+          { choice: "Deixar de fora" },
+        ],
+        ending: { text: "Versão sem prova do final certo.\n\nA anotação pessoal ficou guardada." },
       },
     });
   });
