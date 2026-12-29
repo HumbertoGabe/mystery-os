@@ -1,8 +1,14 @@
 import { create } from "zustand";
 import { errorMessages } from "../shared/errors.ts";
-import type { Application } from "./application.ts";
+import { applicationIds, type Application } from "./application.ts";
 import { notify } from "./notifications.tsx";
-import { parseSession, serializeSession, type DesktopSession } from "./session.ts";
+import {
+  changeCase,
+  forgetCase,
+  parseSession,
+  serializeSession,
+  type DesktopSession,
+} from "./session.ts";
 import * as manager from "./window-manager.ts";
 
 export const TASKBAR_HEIGHT = 58;
@@ -26,7 +32,15 @@ type DesktopActions = {
   setBounds: (id: string, bounds: manager.Bounds) => void;
   setDraft: (id: string, text: string) => void;
   clearDraft: (id: string) => void;
+  /** Each case has its own windows. `from` is null when no case was open. */
+  changeCase: (from: string | null, to: string) => void;
+  /** After a reset. */
+  forgetCase: (caseId: string, isOpen: boolean) => void;
 };
+
+/** They are about the game, not about one case. */
+const staysOpen = (appId: string) =>
+  appId === applicationIds.cases || appId === applicationIds.settings;
 
 function withoutKey(record: Record<string, string>, key: string): Record<string, string> {
   return Object.fromEntries(Object.entries(record).filter(([other]) => other !== key));
@@ -39,6 +53,7 @@ function measureArea(): manager.Size {
 export const useDesktop = create<DesktopState & DesktopActions>()((set) => ({
   ...manager.emptyWindowManager,
   drafts: {},
+  parked: {},
   applications: [],
   area: { width: 0, height: 0 },
 
@@ -91,6 +106,16 @@ export const useDesktop = create<DesktopState & DesktopActions>()((set) => ({
   },
   clearDraft: (id) => {
     set((state) => ({ drafts: withoutKey(state.drafts, id) }));
+  },
+  changeCase: (from, to) => {
+    set((state) => changeCase(state, from, to, staysOpen));
+    // The browser may have changed size while the windows were away.
+    fitWindows();
+  },
+  forgetCase: (caseId, isOpen) => {
+    // A report outlives the reset, so its window does too.
+    const stays = (appId: string) => staysOpen(appId) || appId === applicationIds.report;
+    set((state) => forgetCase(state, caseId, isOpen, stays));
   },
 }));
 

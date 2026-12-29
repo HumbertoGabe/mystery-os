@@ -161,7 +161,7 @@ test("resizes from edges and stops at the minimum size", async ({ page }) => {
 
   await drag(page, { x: before.x + 1, y: before.y + 150 }, { x: 1200, y: before.y + 150 });
   const smallest = await boxOf(window);
-  expect(smallest.width).toBe(320);
+  expect(smallest.width).toBe(480);
   expect(smallest.x + smallest.width).toBe(before.x + before.width + 60);
 });
 

@@ -1,4 +1,4 @@
-import type { MysteryDatabase } from "../../storage/database.ts";
+import { CASE_FOLDER_PREFIX, type MysteryDatabase } from "../../storage/database.ts";
 import type { VirtualEntry } from "./types.ts";
 
 // Building blocks that must run inside a transaction started by the caller.
@@ -7,13 +7,20 @@ export function childrenOf(db: MysteryDatabase, directoryId: string): Promise<Vi
   return db.entries.where("parentId").equals(directoryId).toArray();
 }
 
+/** The folder of a case that is not the open one. Its content must not mix with the open case. */
+export const isPutAway = ({ id, isHidden }: VirtualEntry) =>
+  isHidden && id.startsWith(CASE_FOLDER_PREFIX);
+
+/** With `isInUse`, stays out of the folders of other cases. */
 export async function withDescendants(
   db: MysteryDatabase,
   entry: VirtualEntry,
+  { isInUse = false } = {},
 ): Promise<VirtualEntry[]> {
   const all = [entry];
   for (const current of all) {
-    if (current.kind === "directory") all.push(...(await childrenOf(db, current.id)));
+    if (current.kind !== "directory" || (isInUse && isPutAway(current))) continue;
+    all.push(...(await childrenOf(db, current.id)));
   }
   return all;
 }

@@ -28,7 +28,7 @@ Depois de uma atualização, feche a janela do jogo e abra de novo para receber 
 | Achar um nome ou número em tudo | Busca |
 | Olhar um detalhe de uma foto | Visualizador: roda do mouse para aproximar, arrastar para mover |
 | Ler e-mails e conversas | E-mail e Mensagens |
-| Anotar | Bloco de notas. Ele salva sozinho |
+| Anotar | Bloco de notas |
 | Guardar uma prova | Botão direito no item, **Salvar como evidência** |
 
 A **Busca** procura em arquivos, e-mails, conversas e nas suas notas. O que está oculto, protegido ou compactado
@@ -55,6 +55,21 @@ e-mails e as conversas dele.
 
 Às vezes a mesma conversa está em dois dispositivos. Quando você já recebeu os dois, a conversa mostra
 **Ver no outro** e **Lado a lado**. Comparar é com você: o jogo não aponta diferenças.
+
+### Anotações
+
+O **Bloco de notas** volta sempre para a última anotação do caso. A lista ao lado mostra as outras, pela
+primeira linha de cada uma. Para começar outra, clique em **Nova anotação**. Tudo é salvo sozinho.
+
+### Mais de um caso
+
+Cada caso tem as próprias janelas, anotações e pasta. Ao abrir outro caso, as janelas do anterior são guardadas
+e voltam quando você voltar para ele.
+
+- As anotações ficam na pasta do caso. **Reiniciar** apaga essa pasta, com as anotações.
+- As anotações feitas antes desta versão continuam em **Documentos** e aparecem na lista como **Fora do caso**.
+- As pastas dos outros casos ficam ocultas em **Casos**. O botão "Mostrar itens ocultos" mostra todas.
+- O laudo mostra primeiro os do caso aberto, e depois os de **Outros casos**.
 
 ### O que chega durante o caso
 

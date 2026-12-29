@@ -3,6 +3,7 @@ import { cases } from "../../case-engine/workspace.ts";
 import { useLive } from "../../desktop/use-live.ts";
 import { NewMark } from "../../shared/components/controls.tsx";
 import {
+  CaseIcon,
   ComputerIcon,
   FolderIcon,
   TrashIcon,
@@ -48,10 +49,14 @@ function Places({ places, currentId, onGo }: SidebarProps & { places: Place[] })
 }
 
 export function Sidebar(props: SidebarProps) {
-  const devices = useLive("sidebar", async () => (await cases.active())?.devices) ?? [];
+  const active = useLive("sidebar", () => cases.active());
+  const devices = active?.devices ?? [];
+  const places = active
+    ? [{ id: active.folderId, name: "Pasta do caso", icon: CaseIcon }, ...workstationPlaces]
+    : workstationPlaces;
   return (
     <nav aria-label="Locais" className="w-48 shrink-0 overflow-auto border-r border-border p-2">
-      <Places places={workstationPlaces} {...props} />
+      <Places places={places} {...props} />
       {groupByKind(devices, ({ kind }) => kind).map(({ kind, group, icon, items }) => (
         <section key={kind} aria-label={group}>
           <h3 className="mt-4 mb-1 px-2 text-xs text-text-secondary">{group}</h3>

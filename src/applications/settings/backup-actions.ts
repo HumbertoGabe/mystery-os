@@ -46,7 +46,7 @@ export async function applyBackup(backup: Backup): Promise<void> {
     reportStorageFailure(error);
     return;
   }
-  useDesktop.setState({ ...emptyWindowManager, drafts: {} });
+  useDesktop.setState({ ...emptyWindowManager, drafts: {}, parked: {} });
   location.reload();
 }
 

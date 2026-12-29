@@ -74,6 +74,8 @@ export interface Cases {
   active(): Promise<CaseDetails | null>;
   /** Starts or resumes. Only the devices of the open case are mounted. */
   open(caseId: string): Promise<void>;
+  /** Shows only what is of the open case. Every change of case does it too. Call once at startup. */
+  mount(): Promise<void>;
   /** Devices and questions that the player looked at. */
   markSeen(caseId: string, ids: string[]): Promise<void>;
   /** Back to the state right after importing. */
@@ -146,6 +148,13 @@ export async function mountDevices(db: MysteryDatabase): Promise<void> {
   await db.volumes.toCollection().modify((volume) => {
     if (volume.caseId !== undefined) volume.isMounted = mounted.has(volume.id);
   });
+  // The folders of the other cases stay where they are, out of sight.
+  await db.entries
+    .where("id")
+    .startsWith(CASE_FOLDER_PREFIX)
+    .modify((folder) => {
+      folder.isHidden = active !== undefined && folder.id !== caseFolderId(active.id);
+    });
 }
 
 export function createCases(db: MysteryDatabase): Cases {
@@ -380,6 +389,8 @@ export function createCases(db: MysteryDatabase): Cases {
         await db.settings.put({ key: "activeCaseId", value: caseId });
         await mountDevices(db);
       }),
+
+    mount: () => run("rw", () => mountDevices(db)),
 
     markSeen: (caseId, ids) =>
       run("rw", async () => {

@@ -15,13 +15,15 @@ export function reportImportError(code: CaseErrorCode, detail: string, fileName?
 
 export type ImportOutcome =
   | { status: "done"; caseId: string }
-  | { status: "needsReset"; data: Uint8Array }
+  | { status: "needsReset"; caseId: string; data: Uint8Array }
   | { status: "failed" };
 
 export async function importData(data: Uint8Array, allowsReset = false): Promise<ImportOutcome> {
   const result = await cases.importPackage(data, { allowsReset });
   if (result.ok) return { status: "done", caseId: result.value };
-  if (result.error.code === "RESET_REQUIRED") return { status: "needsReset", data };
+  if (result.error.code === "RESET_REQUIRED") {
+    return { status: "needsReset", caseId: result.error.detail, data };
+  }
   reportImportError(result.error.code, result.error.detail);
   return { status: "failed" };
 }

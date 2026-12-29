@@ -205,6 +205,25 @@ seed, so the same source gives the same file on the same computer.
 applies what `fireRules` returns. What the case says is kept in `progress.notices`: Central de casos
 lists it, and `CaseNotices` shows only what arrives while the game is open. A closed case does not react.
 
+## One case at a time
+
+- `mountDevices` runs on every change of case and at startup. It mounts the devices of the open case and sets
+  `isHidden` on the folders of the others. With no case open, every folder is visible.
+- `isPutAway` recognizes those folders. Names, texts, notes and the trash skip what is inside them, and nothing is
+  moved or deleted.
+- New notes go to the folder of the open case, or to Documentos without one. Notes from before this rule stay in
+  Documentos, because nothing says which case they are about.
+- `session.parked` keeps the windows of each case that is not open. Central de casos and Configurações belong to no
+  case. `settleNotes` must run before windows are put away or a case is reset: a later save would create the note
+  again, in the wrong place. The history of a Terminal is lost with its window.
+
+## Notes
+
+- The state of the autosave is by window and note, since a window goes from one note to another. The key of a new
+  note is a random ID in `params.key`, which stays when the note gets its file.
+- Leaving a note waits for its save. If it fails, the window stays where it is, with the text.
+- `reusesWindow` makes the icon return to the last window of the application.
+
 ## Notices and what is new
 
 - A notice in `progress.notices` may have a `target`: a device, a question or an e-mail. `desktop/open-target.ts`

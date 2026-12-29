@@ -12,15 +12,28 @@ import type { IconProps } from "../../shared/components/icons.tsx";
 import { BriefcaseObject, FolderObject } from "../../shared/components/objects.tsx";
 import { deviceKinds, groupByKind } from "../../shared/device-kinds.ts";
 import { MarkdownView } from "../../shared/markdown/MarkdownView.tsx";
+import { settleNotes } from "../notepad/autosave.ts";
 import { importData, importFile, type ImportOutcome } from "./import-case.ts";
 
 const statusLabels = { new: "Novo", active: "Em andamento", closed: "Encerrado" };
 const difficultyLabels = { 1: "Fácil", 2: "Média", 3: "Difícil" };
 
 async function openCase(caseId: string): Promise<void> {
+  // Its windows are about to be put away, with anything still being saved.
+  await settleNotes();
   // Counts the last seconds for the case that was open until now.
   await investigation.saveTime();
+  const before = await cases.active();
   await cases.open(caseId);
+  useDesktop.getState().changeCase(before?.id ?? null, caseId);
+}
+
+async function resetCase(caseId: string, reset: () => Promise<unknown>): Promise<void> {
+  // A note saved later would come back in a case that no longer has it.
+  await settleNotes();
+  const before = await cases.active();
+  await reset();
+  useDesktop.getState().forgetCase(caseId, before?.id === caseId);
 }
 
 function ImportButton(props: {
@@ -304,7 +317,7 @@ export function CaseCenter({ windowId }: ApplicationProps) {
   const chosenId = useDesktop((state) => state.windows[windowId]?.params?.caseId);
   const setDetails = useDesktop((state) => state.setDetails);
   const [isResetting, setIsResetting] = useState(false);
-  const [update, setUpdate] = useState<Uint8Array | null>(null);
+  const [update, setUpdate] = useState<{ caseId: string; data: Uint8Array } | null>(null);
 
   const items = useLive("cases", () => cases.list());
   const selectedId =
@@ -321,7 +334,7 @@ export function CaseCenter({ windowId }: ApplicationProps) {
   };
   const handleOutcome = (outcome: ImportOutcome) => {
     if (outcome.status === "done") select(outcome.caseId);
-    if (outcome.status === "needsReset") setUpdate(outcome.data);
+    if (outcome.status === "needsReset") setUpdate(outcome);
   };
 
   return (
@@ -358,9 +371,11 @@ export function CaseCenter({ windowId }: ApplicationProps) {
         <ConfirmDialog
           label="Confirmar reinício"
           text={`Reiniciar ${details.title}?`}
-          detail="O progresso e a pasta do caso serão apagados. Suas anotações fora dela e os laudos entregues ficam."
+          detail="O progresso e a pasta do caso serão apagados, com as anotações feitas neste caso. Os laudos entregues ficam."
           action="Reiniciar"
-          onConfirm={() => void cases.reset(details.id)}
+          onConfirm={() => {
+            resetCase(details.id, () => cases.reset(details.id)).catch(reportStorageFailure);
+          }}
           onClose={() => {
             setIsResetting(false);
           }}
@@ -370,9 +385,13 @@ export function CaseCenter({ windowId }: ApplicationProps) {
         <ConfirmDialog
           label="Confirmar atualização"
           text="Esta versão mudou itens que você já usou."
-          detail="Para atualizar, o caso precisa ser reiniciado. O progresso e a pasta do caso serão apagados."
+          detail="Para atualizar, o caso precisa ser reiniciado. O progresso e a pasta do caso serão apagados, com as anotações feitas neste caso."
           action="Atualizar e reiniciar"
-          onConfirm={() => void importData(update, true).then(handleOutcome)}
+          onConfirm={() => {
+            resetCase(update.caseId, async () => {
+              handleOutcome(await importData(update.data, true));
+            }).catch(reportStorageFailure);
+          }}
           onClose={() => {
             setUpdate(null);
           }}

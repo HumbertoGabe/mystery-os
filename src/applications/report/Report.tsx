@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { cases, hints, investigation, reports } from "../../case-engine/workspace.ts";
 import type { ApplicationProps } from "../../desktop/application.ts";
@@ -17,6 +17,7 @@ async function load() {
   const draft = active && (await reports.draft(active.id));
   return {
     current: active && draft && { caseId: active.id, draft },
+    activeId: active?.id,
     closedCaseId: active?.status === "closed" ? active.id : null,
     canReopen: active !== null && (await reports.canReopen(active.id)),
     newQuestionIds: active?.newQuestionIds ?? [],
@@ -52,7 +53,7 @@ export function Report({ windowId }: ApplicationProps) {
   }, [caseId, news]);
   if (!data) return null;
 
-  const { current, closedCaseId, canReopen, evidence, closed, hints: hintsNow } = data;
+  const { current, activeId, closedCaseId, canReopen, evidence, closed, hints: hintsNow } = data;
   const show = (reportId: string) => {
     setDetails(windowId, { params: { reportId } });
   };
@@ -63,6 +64,8 @@ export function Report({ windowId }: ApplicationProps) {
   if (!current && !chosen) {
     return <NoCase>Abra um caso para responder aos quesitos.</NoCase>;
   }
+  const ofCase = closed.filter(({ caseId: id }) => id === activeId);
+  const ofOthers = closed.filter(({ caseId: id }) => id !== activeId);
   const lastOfCase = closed.find(({ caseId }) => caseId === closedCaseId);
   const tabStyle = "row w-full px-3 py-2 text-left text-sm";
   return (
@@ -81,19 +84,23 @@ export function Report({ windowId }: ApplicationProps) {
               Laudo em andamento
             </button>
           )}
-          {closed.map(({ id, title, submittedAt }) => (
-            <button
-              key={id}
-              type="button"
-              aria-current={id === chosen?.id}
-              className={tabStyle}
-              onClick={() => {
-                show(id);
-              }}
-            >
-              <span className="block truncate">{title}</span>
-              <span className="text-xs text-text-secondary">{formatDateTime(submittedAt)}</span>
-            </button>
+          {[...ofCase, ...ofOthers].map(({ id, title, submittedAt }) => (
+            <Fragment key={id}>
+              {id === ofOthers[0]?.id && activeId !== undefined && (
+                <h3 className="mt-4 mb-1 px-3 text-xs text-text-secondary">Outros casos</h3>
+              )}
+              <button
+                type="button"
+                aria-current={id === chosen?.id}
+                className={tabStyle}
+                onClick={() => {
+                  show(id);
+                }}
+              >
+                <span className="block truncate">{title}</span>
+                <span className="text-xs text-text-secondary">{formatDateTime(submittedAt)}</span>
+              </button>
+            </Fragment>
           ))}
         </nav>
       )}

@@ -2,6 +2,7 @@ import "fake-indexeddb/auto";
 import Dexie from "dexie";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import source from "../../fixtures/smoke-case/source.ts";
+import { createInvestigation } from "../services/evidence/investigation.ts";
 import { createVfs, type Vfs } from "../services/vfs/vfs.ts";
 import { openDatabase, WORKSTATION, type MysteryDatabase } from "../storage/database.ts";
 import { buildCase } from "../../tools/case-builder/build.ts";
@@ -118,6 +119,77 @@ describe("opening", () => {
     await cases.open("smoke-case");
     expect(await idAt(WORKSTATION.volumeId, "/Casos/Caso de teste/minha")).toBeTruthy();
     expect(await vfs.trash(folderId)).toMatchObject({ error: { code: "INVALID_MOVE" } });
+  });
+});
+
+describe("two cases", () => {
+  const SECOND = "second-case";
+  const text = new TextEncoder().encode("\n# Placa do carro\nresto");
+
+  beforeEach(async () => {
+    const second = await buildCase(
+      { ...source, manifest: { ...source.manifest, id: SECOND, title: "Segundo caso" } },
+      { kdfIterations: 1 },
+    );
+    await cases.importPackage(packed);
+    await cases.importPackage(second);
+    await cases.open("smoke-case");
+    const note = await vfs.createFile(caseFolderId("smoke-case"), "a.txt", text);
+    const deleted = await vfs.createFile(caseFolderId("smoke-case"), "b.txt", text);
+    if (!note.ok || !deleted.ok) throw new Error("no note");
+    await vfs.trash(deleted.value.id);
+    await vfs.createFile(WORKSTATION.documentsId, "minha.txt", text);
+  });
+
+  const visibleFolders = async () => {
+    const folders = await vfs.list(WORKSTATION.casesId);
+    return folders.ok ? folders.value.filter(({ isHidden }) => !isHidden).map(({ id }) => id) : [];
+  };
+  const found = async () => {
+    const files = await vfs.search([WORKSTATION.volumeId], ".txt");
+    return files.ok ? files.value.map(({ name }) => name).sort() : [];
+  };
+  const trashed = async () => {
+    const items = await vfs.listTrash();
+    return items.ok ? items.value.map(({ entry }) => entry.name) : [];
+  };
+  const notes = async () => {
+    const listed = await createInvestigation(db, vfs, { take: () => 0 }).notes();
+    return listed.map(({ name, isOfCase, title }) => [name, isOfCase, title]);
+  };
+
+  it("keeps the folder, trash and notes of each one apart", async () => {
+    expect(await visibleFolders()).toEqual([caseFolderId("smoke-case")]);
+    expect(await found()).toEqual(["a.txt", "minha.txt"]);
+    expect(await trashed()).toEqual(["b.txt"]);
+    expect(await notes()).toEqual([
+      ["a.txt", true, "Placa do carro"],
+      ["minha.txt", false, "Placa do carro"],
+    ]);
+
+    await cases.open(SECOND);
+    expect(await visibleFolders()).toEqual([caseFolderId(SECOND)]);
+    expect(await found()).toEqual(["minha.txt"]);
+    expect(await trashed()).toEqual([]);
+    expect(await notes()).toEqual([["minha.txt", false, "Placa do carro"]]);
+
+    await cases.open("smoke-case");
+    expect(await found()).toEqual(["a.txt", "minha.txt"]);
+    expect(await trashed()).toEqual(["b.txt"]);
+  });
+
+  it("shows everything when no case is open", async () => {
+    await cases.open(SECOND);
+    await cases.reset(SECOND);
+    expect(await visibleFolders()).toEqual([caseFolderId("smoke-case")]);
+    expect(await trashed()).toEqual(["b.txt"]);
+  });
+
+  it("separates folders made before they were kept apart", async () => {
+    await cases.open(SECOND);
+    await db.entries.where("parentId").equals(WORKSTATION.casesId).modify({ isHidden: false });
+    await cases.mount();
+    expect(await visibleFolders()).toEqual([caseFolderId(SECOND)]);
   });
 });
 

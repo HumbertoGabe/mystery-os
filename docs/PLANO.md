@@ -54,14 +54,14 @@ Pedidos do Delicinha em 29/12/2026. Não precisam ser feitos todos de uma vez. A
 - Cuidado: o arquivo do caso não tem um texto de resolução. É preciso criar esse campo, e o autor precisa
   escrevê-lo. Por isso vem antes do M9. Casos antigos continuam funcionando e avisam que não têm resolução.
 
-**2. Não misturar casos**
+**2. Não misturar casos (feito)**
 - Pedido: o jogo mistura arquivos de vários casos.
 - Hoje: os dispositivos já são só do caso aberto. O que se mistura é a pasta Casos, com todas as pastas, a pasta
   Documentos, onde ficam as anotações de todos, a Lixeira e as janelas que continuam abertas ao trocar de caso.
 - Ideia: cada caso com suas pastas, notas e janelas. Trocar de caso guarda as janelas de um e traz as do outro.
 - Cuidado: não perder nem esconder as anotações que já existem.
 
-**3. Bloco de notas abre a mesma anotação**
+**3. Bloco de notas abre a mesma anotação (feito)**
 - Hoje: o ícone sempre começa uma anotação vazia.
 - Ideia: o ícone volta para a última anotação do caso. Uma nova só pelo botão "Nova anotação". Uma lista ao lado
   mostra as outras.

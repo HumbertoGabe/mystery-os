@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { cases, investigation } from "../../case-engine/workspace.ts";
 import type { ApplicationProps } from "../../desktop/application.ts";
+import { openEntry } from "../../desktop/entries.tsx";
 import { notify } from "../../desktop/notifications.tsx";
 import { reportStorageFailure } from "../../desktop/report-error.ts";
 import { useLive } from "../../desktop/use-live.ts";
@@ -22,7 +23,7 @@ import { SpilledCupObject } from "../../shared/components/objects.tsx";
 import { errorMessages } from "../../shared/errors.ts";
 import { decodeUtf8, formatSize } from "../../shared/text.ts";
 import { saveFinding, saveFindingTo } from "../investigation-actions.ts";
-import { createNote } from "../notepad/autosave.ts";
+import { createNote, placeOf } from "../notepad/autosave.ts";
 
 const labels: Record<Codec, string> = {
   base64: "Base64",
@@ -117,7 +118,12 @@ function Workbench({ file, bytes }: { file?: VirtualFile; bytes?: Uint8Array }) 
   };
   const saveNote = async () => {
     const note = await createNote(new TextEncoder().encode(text ?? ""));
-    if (note) notify("Nota salva", `${note.name}, em Documentos.`);
+    if (!note) return;
+    notify("Nota salva", `${note.name}, ${placeOf(note)}.`, {
+      onOpen: () => {
+        openEntry(note);
+      },
+    });
   };
 
   return (

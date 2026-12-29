@@ -21,11 +21,25 @@ beforeEach(async () => {
   vfs = createVfs(db, { now: () => now });
 
   const base = { volumeId: "dev", createdAt: now, modifiedAt: now, isHidden: false };
-  await db.volumes.add({ id: "dev", name: "Notebook", access: "read", rootId: "dev-root", isMounted: true });
+  await db.volumes.add({
+    id: "dev",
+    name: "Notebook",
+    access: "read",
+    rootId: "dev-root",
+    isMounted: true,
+  });
   await db.entries.bulkAdd([
     { ...base, id: "dev-root", parentId: null, name: "", kind: "directory" },
     { ...base, id: "f-0001", parentId: "dev-root", name: "pasta", kind: "directory" },
-    { ...base, id: "f-0002", parentId: "f-0001", name: "a.txt", kind: "file", size: 3, blobId: "b1" },
+    {
+      ...base,
+      id: "f-0002",
+      parentId: "f-0001",
+      name: "a.txt",
+      kind: "file",
+      size: 3,
+      blobId: "b1",
+    },
   ]);
   await db.blobs.add({ id: "b1", bytes: bytes("abc") });
 });
@@ -73,7 +87,12 @@ describe("reading", () => {
 
   it("lists, gets and reads", async () => {
     const created = await file("nota.txt", "olá");
-    expect(created).toMatchObject({ name: "nota.txt", size: 4, parentId: documentsId, createdAt: now });
+    expect(created).toMatchObject({
+      name: "nota.txt",
+      size: 4,
+      parentId: documentsId,
+      createdAt: now,
+    });
     expect(created.origin).toBeUndefined();
     expect(await value(vfs.get(created.id))).toEqual(created);
     expect(text(await value(vfs.read(created.id)))).toBe("olá");

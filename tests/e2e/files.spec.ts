@@ -15,6 +15,8 @@ async function openNotepad(page: Page) {
 
 async function writeNote(page: Page, text: string, name: string) {
   await openNotepad(page);
+  await page.getByRole("button", { name: "Nova anotação" }).click();
+  await expect(page.getByText("Será salva em Documentos")).toBeVisible();
   await textbox(page).fill(text);
   await expect(appWindow(page, "Anotação.txt").getByText("Salvo", { exact: true })).toBeVisible();
   await appWindow(page, "Anotação.txt").getByRole("button", { name: "Fechar" }).click();

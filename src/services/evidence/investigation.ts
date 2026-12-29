@@ -6,6 +6,7 @@ import {
   type CaseProgress,
   type MysteryDatabase,
 } from "../../storage/database.ts";
+import { decodeText } from "../../shared/text.ts";
 import { derivedItemId, sha256 } from "../crypto/hash.ts";
 import { openLock, readLock } from "../crypto/locks.ts";
 import { extractZip, type ArchiveErrorCode } from "../forensics/archives.ts";
@@ -41,6 +42,13 @@ export type Collected = {
   isModified: boolean;
 };
 
+export type Note = VirtualFile & {
+  /** The first line. Empty in a blank note. */
+  title: string;
+  /** Kept in the folder of the open case. */
+  isOfCase: boolean;
+};
+
 export interface Investigation {
   /** Accepts a device file, a copy, or an extracted or decrypted file. */
   collect(fileId: string): InvestigationResult<Collected>;
@@ -60,7 +68,7 @@ export interface Investigation {
   remove(evidenceId: string): Promise<void>;
   list(caseId: string): Promise<EvidenceItem[]>;
   /** Text files the player wrote, outside the trash. */
-  notes(): Promise<VirtualFile[]>;
+  notes(): Promise<Note[]>;
   custody(evidenceId: string): Promise<Custody | null>;
   /** Records the first use of a tool on an item. Does nothing for files without an origin. */
   analyzed(fileId: string, tool: ToolId): Promise<void>;
@@ -76,6 +84,15 @@ export interface Investigation {
   addPassword(caseId: string, text: string): Promise<void>;
   removePassword(caseId: string, text: string): Promise<void>;
   saveTime(): Promise<void>;
+}
+
+const MAX_TITLE = 80;
+
+/** The first line with something written. */
+function titleOf(bytes: Uint8Array | undefined): string {
+  const lines = decodeText(bytes?.subarray(0, 2000) ?? new Uint8Array()).split(/\r?\n/);
+  const line = lines.map((one) => one.replace(/^[#\s]+/, "").trim()).find((one) => one !== "");
+  return (line ?? "").slice(0, MAX_TITLE);
 }
 
 /** Thrown inside a transaction so that it rolls back, then turned into a result. */
@@ -355,12 +372,24 @@ export function createInvestigation(
 
     notes: () =>
       transact("r", async () => {
+        const activeId = (await db.settings.get("activeCaseId"))?.value;
         const root = await db.entries.get(WORKSTATION.rootId);
-        const entries = root ? await withDescendants(db, root) : [];
-        return entries
+        const folder =
+          activeId === undefined ? undefined : await db.entries.get(`${CASE_FOLDER_PREFIX}${activeId}`);
+        const entries = root ? await withDescendants(db, root, { isInUse: true }) : [];
+        const ofCase = new Set(
+          folder ? (await withDescendants(db, folder)).map(({ id }) => id) : [],
+        );
+        const files = entries
           .flatMap((entry) => (entry.kind === "file" && !entry.origin ? [entry] : []))
           .filter(({ name }) => ["txt", "md"].includes(extensionOf(name)))
           .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+        const blobs = await db.blobs.bulkGet(files.map(({ blobId }) => blobId));
+        return files.map((file, index) => ({
+          ...file,
+          title: titleOf(blobs[index]?.bytes),
+          isOfCase: ofCase.has(file.id),
+        }));
       }),
 
     custody: (evidenceId) =>

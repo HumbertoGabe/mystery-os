@@ -34,6 +34,8 @@ export type WindowRules = {
   defaultSize: Size;
   minSize: Size;
   allowsMultiple: boolean;
+  /** Opened without an item, it returns to its last window instead of making another. */
+  reusesWindow?: boolean;
 };
 
 export const emptyWindowManager: WindowManagerState = { windows: {}, stack: [], focusedId: null };
@@ -97,11 +99,13 @@ export function openWindow(
   id: string,
   { title = app.title, params }: WindowDetails = {},
 ): WindowManagerState {
-  const existing = Object.values(state.windows).find(
-    (window) =>
-      window.appId === app.id && (!app.allowsMultiple || (params && shows(window, params))),
-  );
-  if (existing) return focusWindow(state, existing.id);
+  const existing = state.stack.findLast((windowId) => {
+    const window = state.windows[windowId];
+    if (window?.appId !== app.id) return false;
+    if (!app.allowsMultiple) return true;
+    return params ? shows(window, params) : app.reusesWindow === true;
+  });
+  if (existing !== undefined) return focusWindow(state, existing);
 
   const width = Math.max(app.minSize.width, Math.min(app.defaultSize.width, area.width));
   const height = Math.max(app.minSize.height, Math.min(app.defaultSize.height, area.height));

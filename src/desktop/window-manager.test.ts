@@ -94,6 +94,23 @@ describe("openWindow", () => {
   });
 });
 
+it("returns to the last window of an application that reuses it, unless asked for an item", () => {
+  const app = {
+    id: "notes",
+    title: "Notas",
+    defaultSize: { width: 300, height: 200 },
+    minSize: { width: 100, height: 100 },
+    allowsMultiple: true,
+    reusesWindow: true,
+  };
+  const size = { width: 1280, height: 672 };
+  let state = openWindow(emptyWindowManager, app, size, "a", { params: { fileId: "1" } });
+  state = openWindow(state, app, size, "b", { params: { fileId: "2" } });
+  state = focusWindow(state, "a");
+  expect(openWindow(state, app, size, "c").focusedId).toBe("a");
+  expect(openWindow(state, app, size, "c", { params: { fileId: "3" } }).focusedId).toBe("c");
+});
+
 describe("window details", () => {
   it("opens the same item once, even if the window gained other details", () => {
     let state = openWindow(emptyWindowManager, multiple, area, "a", {

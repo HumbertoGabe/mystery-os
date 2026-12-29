@@ -4,6 +4,7 @@ import { foldText, freeName, normalizeName } from "./names.ts";
 import {
   childrenOf,
   dropUnusedBlobs,
+  isPutAway,
   isQuotaError,
   removeEntries,
   withDescendants,
@@ -43,10 +44,11 @@ export interface Vfs {
   move(entryId: string, parentId: string): VfsResult<VirtualEntry>;
   copy(entryId: string, parentId: string, name?: string): VfsResult<VirtualEntry>;
   trash(entryId: string): VfsResult<void>;
+  /** Without what was deleted from the folder of a case that is not open. */
   listTrash(): VfsResult<TrashItem[]>;
   restore(entryId: string): VfsResult<VirtualEntry>;
   deletePermanently(entryId: string): VfsResult<void>;
-  /** Compares names only, ignoring case and accents. */
+  /** Compares names only, ignoring case and accents. Skips the folders of cases that are not open. */
   search(volumeIds: string[], text: string): VfsResult<VirtualEntry[]>;
 }
 
@@ -214,6 +216,18 @@ export function createVfs(
     return file;
   }
 
+  async function cameFromAnotherCase({ originalParentId }: TrashRecord): Promise<boolean> {
+    let id: string | null = originalParentId;
+    while (id !== null) {
+      const entry: VirtualEntry | undefined = await db.entries.get(id);
+      if (!entry) return false;
+      if (isPutAway(entry)) return true;
+      // The folder it was in may be in the trash too.
+      id = entry.parentId ?? (await db.trash.get(id))?.originalParentId ?? null;
+    }
+    return false;
+  }
+
   return {
     volumes: () => run("r", () => db.volumes.filter(({ isMounted }) => isMounted).toArray()),
 
@@ -349,6 +363,7 @@ export function createVfs(
       run("r", async () => {
         const items: TrashItem[] = [];
         for (const record of await db.trash.toArray()) {
+          if (await cameFromAnotherCase(record)) continue;
           items.push({ record, entry: await find(record.entryId) });
         }
         return items;
@@ -387,7 +402,9 @@ export function createVfs(
         const found: VirtualEntry[] = [];
         for (const volume of await db.volumes.bulkGet(volumeIds)) {
           if (!volume) continue;
-          const [, ...inside] = await withDescendants(db, await find(volume.rootId));
+          const [, ...inside] = await withDescendants(db, await find(volume.rootId), {
+            isInUse: true,
+          });
           found.push(...inside.filter((entry) => foldText(entry.name).includes(wanted)));
         }
         return found;
