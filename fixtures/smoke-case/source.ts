@@ -34,7 +34,7 @@ const encoded = new TextDecoder().decode(encodeSteps(new TextEncoder().encode("�
 const source: CaseSource = {
   manifest: {
     id: "smoke-case",
-    version: "1.18.0",
+    version: "1.19.0",
     title: "Caso de teste",
     summary: "Dados técnicos para testar a plataforma. Não tem história.",
     estimatedMinutes: 5,
@@ -128,9 +128,20 @@ const source: CaseSource = {
                   name: "imagem.jpg",
                   content: {
                     zip: {
-                      "leia.txt": "A senha do arquivo protegido é Águia 7.\n",
+                      "leia.txt": "Apelido de teste: Águia 7.\n",
                       "interno/segredo.cofre": {
-                        lock: { id: "lock-0001", password: "Águia 7", passwordFact: "k-0002" },
+                        lock: {
+                          id: "lock-0001",
+                          password: "Águia 7",
+                          passwordFact: "k-0002",
+                          story: {
+                            owner: "p-0001",
+                            passwordFrom: "nickname",
+                            reason: "Motivo de teste.",
+                            reveals: "k-0003",
+                            then: { asks: "Pergunta de teste?" },
+                          },
+                        },
                         name: "codigo.txt",
                         content: "Código do teste: AB-1234.\n",
                       },

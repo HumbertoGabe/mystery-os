@@ -20,6 +20,8 @@ export function loopingNoise(
     loop[index] =
       (long[index] ?? 0) * Math.sqrt(share) + (long[length + index] ?? 0) * Math.sqrt(1 - share);
   }
-  const loudest = loop.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0) || 1;
-  return loop.map((sample) => sample / loudest);
+  let loudest = 0;
+  for (const sample of loop) loudest = Math.max(loudest, Math.abs(sample));
+  for (let index = 0; index < length; index++) loop[index] = (loop[index] ?? 0) / (loudest || 1);
+  return loop;
 }

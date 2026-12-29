@@ -25,6 +25,20 @@ import type {
 } from "../../src/case-engine/schemas.ts";
 import type { Answer, Normalization } from "../../src/services/crypto/canonical.ts";
 
+/** What makes a lock belong to a person and to the story. */
+export type LockStory = {
+  /** Who closed it, from `people`. */
+  owner: string;
+  /** Where the password comes from, in the life of that person. */
+  passwordFrom: "habit" | "date" | "nickname" | "pattern";
+  /** Why somebody would protect this. */
+  reason: string;
+  /** The fact about a person that is inside. */
+  reveals: string;
+  /** What it does to what the player thought: a new question, or another meaning for a known fact. */
+  then: { asks: string } | { rethinks: string };
+};
+
 /** Text, bytes, a ZIP archive or a protected file. They can be nested. */
 export type SourceContent =
   | string
@@ -37,6 +51,8 @@ export type SourceContent =
         password: string;
         normalization?: Normalization;
         passwordFact: string;
+        /** The verifier demands it. It never goes into the package. */
+        story?: LockStory;
       };
       name: string;
       content: SourceContent;

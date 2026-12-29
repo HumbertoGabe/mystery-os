@@ -40,6 +40,20 @@ function create(): Mixer {
   return { context, inputs };
 }
 
+/**
+ * Opening the sound device can stop the page for a moment, so it is done while nothing happens and
+ * not inside the first click. It stays suspended until then.
+ */
+export function prepareMixer(): void {
+  requestIdleCallback(() => {
+    try {
+      mixer ??= create();
+    } catch {
+      // Without a sound device the game is silent.
+    }
+  });
+}
+
 /** Undefined until the player touches the page, which is when browsers allow sound, or without sound. */
 export function getMixer(): Mixer | undefined {
   if (!navigator.userActivation.hasBeenActive) return undefined;

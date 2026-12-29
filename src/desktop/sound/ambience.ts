@@ -23,8 +23,23 @@ const rooms: Record<Preferences["theme"], Layer[]> = {
   ],
 };
 
-const LOOP_SECONDS = 11;
+const LOOP_SECONDS = 7;
+/** Enough for what the filters let through, and cheap to make while the player is clicking. */
+const NOISE_RATE = 16_000;
+/** The right ear hears the same noise from another point, which is as wide as two noises. */
+const RIGHT_AHEAD = 0.43;
 const FADE_SECONDS = 2.5;
+
+const noises = new Map<number, Float32Array<ArrayBuffer>>();
+
+/** Made once for each darkness, since it takes a moment. */
+function noiseOf(darkness: number): Float32Array<ArrayBuffer> {
+  const known = noises.get(darkness);
+  if (known) return known;
+  const noise = loopingNoise(LOOP_SECONDS * NOISE_RATE, darkness);
+  noises.set(darkness, noise);
+  return noise;
+}
 
 export function buildRoom(
   context: BaseAudioContext,
@@ -33,9 +48,12 @@ export function buildRoom(
 ): AudioScheduledSourceNode[] {
   return rooms[theme].flatMap(({ darkness, filter: type, frequency, volume, swell }) => {
     const source = context.createBufferSource();
-    const length = Math.round(LOOP_SECONDS * context.sampleRate);
-    const buffer = context.createBuffer(2, length, context.sampleRate);
-    for (const side of [0, 1]) buffer.copyToChannel(loopingNoise(length, darkness), side);
+    const noise = noiseOf(darkness);
+    const buffer = context.createBuffer(2, noise.length, NOISE_RATE);
+    buffer.copyToChannel(noise, 0);
+    const middle = Math.round(noise.length * RIGHT_AHEAD);
+    buffer.copyToChannel(noise.subarray(middle), 1);
+    buffer.copyToChannel(noise.subarray(0, middle), 1, noise.length - middle);
     source.buffer = buffer;
     source.loop = true;
     const filter = context.createBiquadFilter();

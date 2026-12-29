@@ -166,6 +166,10 @@ What follows is for who changes the tools.
   pages ready to fill, whose text is always escaped.
 - **Rules** came earlier than the blueprint planned (M8), because the player found the first case boring.
 
+`tools/case-verifier/world.ts` has the checks of believability: everyday things, consistency and locks. A clue may break
+the consistency on purpose, so items used by a puzzle are left out of the checks of single items. The `story` of a lock
+exists only in the source, and a test proves that it is not in the package.
+
 ## Reactions
 
 `react` in `src/services/evidence/log.ts` runs after each player action, in the same transaction, and
@@ -406,6 +410,8 @@ That text must never refer to a case.
 - Nothing plays before the player touches the page, because browsers refuse it. `getMixer` then returns undefined.
 - The room plays while a case is open and the tab is visible. Its noise is made once, when it starts, with
   the end mixed into the beginning.
+- The device is opened when the page is idle, and the noise is mono at 16 kHz, with the right ear further ahead in it.
+  Both used to happen inside the first click and stopped the page for up to two seconds.
 - `score.ts` has the pieces as data. A piece, like the chime, is the same for every case, answer and ending: sound must
   never say whether something is important or right.
 - `listenToEvidence` silences the room and the music while a sound of the case plays.

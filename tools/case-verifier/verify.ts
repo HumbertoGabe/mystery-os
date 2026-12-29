@@ -24,6 +24,7 @@ import { decodeText } from "../../src/shared/text.ts";
 import { resolveItem } from "../case-builder/seal.ts";
 import type {
   CaseSource,
+  LockStory,
   Proof,
   SourceContent,
   SourceEnding,
@@ -31,6 +32,7 @@ import type {
   SourceQuestion,
   SourceSheet,
 } from "../case-builder/source.ts";
+import { belongings, givesPassword, inconsistencies, storyProblems } from "./world.ts";
 
 type Count = { passed: number; total: number };
 
@@ -53,6 +55,8 @@ export type Verification = {
   /** What people may say that the player can hear. */
   statements: Count;
   pages: Count;
+  /** Files, messages and records of the devices that no puzzle uses, among all of them. */
+  everyday: Count;
   failures: string[];
   warnings: string[];
 };
@@ -62,6 +66,7 @@ type DeclaredLock = {
   password: string;
   isExact: boolean;
   passwordFact: string;
+  story: LockStory | undefined;
 };
 
 /** A file or message the player can get. Files may come out of other files. */
@@ -93,8 +98,8 @@ function declaredLocks(source: CaseSource): DeclaredLock[] {
       Object.values(content.zip).forEach(visitContent);
       return;
     }
-    const { id, password, normalization, passwordFact } = content.lock;
-    locks.push({ id, password, passwordFact, isExact: normalization === "exact" });
+    const { id, password, normalization, passwordFact, story } = content.lock;
+    locks.push({ id, password, passwordFact, story, isExact: normalization === "exact" });
     visitContent(content.content);
   };
   const visitNode = (node: SourceNode) => {
@@ -418,6 +423,7 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
     sheets: { passed: 0, total: source.sheets?.sheets.length ?? 0 },
     statements: { passed: 0, total: 0 },
     pages: { passed: 0, total: 0 },
+    everyday: { passed: 0, total: 0 },
     failures,
     warnings,
   };
@@ -658,7 +664,13 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
 
   // 4. Locks.
   result.locks.total = locks.length;
-  for (const { id, password, isExact, passwordFact } of locks) {
+  const isInside = (itemId: string, lockId: string): boolean => {
+    const item = items.get(itemId);
+    if (!item) return false;
+    return item.lock?.id === lockId || isInside(item.parentId ?? "", lockId);
+  };
+  const people = new Set(content.people.map(({ id }) => id));
+  for (const { id, password, isExact, passwordFact, story } of locks) {
     const problems: string[] = [];
     if (!openedLocks.has(id)) problems.push("was not opened");
     if (!reachedFacts.has(passwordFact)) problems.push("has a password that cannot be found");
@@ -666,12 +678,53 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
       const bytes = items.get(itemId)?.bytes;
       return bytes !== undefined && decodeText(bytes).includes(password);
     });
+    const factsInside = new Set(
+      facts
+        .filter(({ sources }) => sources.some(({ itemId }) => isInside(itemId, id)))
+        .map((fact) => fact.id),
+    );
+    problems.push(...storyProblems(story, { people, factsInside, factIds }));
+    const givers = [...reachedItems].filter((itemId) => {
+      const bytes = items.get(itemId)?.bytes;
+      return bytes !== undefined && givesPassword(decodeText(bytes), password);
+    });
+    if (givers.length > 0) problems.push("has its password written as a password");
     if (isExact && !isWritten) {
       problems.push("needs an exact password that is not written anywhere");
     }
     failures.push(...problems.map((problem) => `${id} ${problem}`));
     if (problems.length === 0) result.locks.passed += 1;
   }
+
+  // 5. A place where people live, and not only clues.
+  const originOf = (itemId: string): string => {
+    const parentId = items.get(itemId)?.parentId;
+    return parentId === undefined ? itemId : originOf(parentId);
+  };
+  const accepted = await Promise.all(
+    source.questions.flatMap(({ acceptedEvidence }) => acceptedEvidence.map(resolveItem)),
+  );
+  const clues = new Set(
+    [
+      ...usedIds,
+      ...accepted,
+      ...requests.flatMap(({ accepts }) => accepts),
+      ...interviews.flatMap(({ confrontations }) => confrontations.flatMap(({ accepts }) => accepts)),
+      ...content.rules.flatMap(({ when }) => targetsOf(when).itemIds),
+    ].map(originOf),
+  );
+  const everything = belongings(content);
+  result.everyday.total = everything.length;
+  result.everyday.passed = everything.filter((id) => !clues.has(id)).length;
+  if (result.everyday.passed * 2 < result.everyday.total) {
+    failures.push(
+      `too few everyday things: ${String(result.everyday.passed)} of ${String(result.everyday.total)}`,
+    );
+  }
+  const texts = [...items].flatMap(([id, { bytes, kind }]) =>
+    kind === "file" && bytes.includes(0) ? [] : [{ id, text: decodeText(bytes) }],
+  );
+  failures.push(...inconsistencies(content, texts, new Set([...clues, ...usedIds])));
 
   // 6 and 7. Questions.
   const evidenceFor = new Map<string, string[]>();
@@ -847,6 +900,7 @@ export function formatSummary(result: Verification, playthrough = "pending"): st
       ? [`Statements verified: ${count(result.statements)}`]
       : []),
     ...(result.pages.total > 0 ? [`Pages verified: ${count(result.pages)}`] : []),
+    `Everyday things: ${count(result.everyday)}`,
     `Ways of finding things out: ${String(result.variety)}`,
     `Blind playthrough: ${playthrough}`,
     `Warnings: ${String(warnings.length)}`,

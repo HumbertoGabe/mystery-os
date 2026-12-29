@@ -167,7 +167,7 @@ cor, ordem, ícone, contador ou mensagem.
 | F8 (feita) | Aparelhos com dono, papel de parede, aplicativos, armazenamento e histórico. Celular com visualizador próprio |
 | F9 (feita) | Ambiente, efeitos e música, com volumes separados e mudo |
 | F1 (feita) | Toda ferramenta abre todo arquivo, diz o que examinou e salva o resultado |
-| F2, F3 e F4 | Guia do autor e verificador: mundo com vida própria, senhas da pessoa e travas com motivo |
+| F2, F3 e F4 (feitas) | Guia do autor e verificador: mundo com vida própria, senhas da pessoa e travas com motivo |
 
 ## N3. Coisas novas para descobrir
 

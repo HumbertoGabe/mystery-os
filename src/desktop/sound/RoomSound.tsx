@@ -3,6 +3,7 @@ import { cases } from "../../case-engine/workspace.ts";
 import { usePreferences } from "../preferences.ts";
 import { useLive } from "../use-live.ts";
 import { startAmbience } from "./ambience.ts";
+import { prepareMixer } from "./mixer.ts";
 
 /** The sound of the room, while a case is open and the game is on the screen. */
 export function RoomSound() {
@@ -12,6 +13,8 @@ export function RoomSound() {
   const [isVisible, setIsVisible] = useState(!document.hidden);
   // Browsers only allow sound after the player touches the page.
   const [isAllowed, setIsAllowed] = useState(navigator.userActivation.hasBeenActive);
+
+  useEffect(prepareMixer, []);
 
   useEffect(() => {
     const look = () => {

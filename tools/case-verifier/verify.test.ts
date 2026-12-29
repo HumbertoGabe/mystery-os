@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import source from "../../fixtures/smoke-case/source.ts";
+import { readPackage } from "../../src/case-engine/package.ts";
 import { buildCase } from "../case-builder/build.ts";
 import { encodeSteps, type CodecStep } from "../../src/services/forensics/codecs.ts";
 import type { CaseSource, Proof, SourceContent, SourceNode } from "../case-builder/source.ts";
@@ -256,6 +257,7 @@ describe("verifyCase", () => {
         "Sheets verified: 3/3",
         "Statements verified: 4/4",
         "Pages verified: 3/3",
+        "Everyday things: 21/28",
         "Ways of finding things out: 7",
         "Blind playthrough: pending",
         "Warnings: 3",
@@ -630,5 +632,51 @@ describe("verifyCase", () => {
     const text = [...failures, ...warnings].join("\n");
     expect(text).not.toMatch(/1234|guia 7|Final|Opção/i);
     expect(failures.length).toBeGreaterThan(1);
+  });
+});
+
+
+/** The protected file is inside the archive. */
+function lockOf(copy: CaseSource) {
+  const archive = fileOf(copy, "f-0007").content;
+  if (typeof archive !== "object" || !("zip" in archive)) throw new Error("fixture changed");
+  const locked = required(archive.zip["interno/segredo.cofre"]);
+  if (typeof locked !== "object" || !("lock" in locked)) throw new Error("fixture changed");
+  return { archive, lock: locked.lock };
+}
+
+describe("locks that belong to somebody", () => {
+  it.each<[string, (copy: CaseSource) => void]>([
+    ["has no story", (copy) => delete lockOf(copy).lock.story],
+    ["belongs to nobody of the case", (copy) => (required(lockOf(copy).lock.story).owner = "p-0099")],
+    ["has no reason to exist", (copy) => (required(lockOf(copy).lock.story).reason = " ")],
+    [
+      "reveals a fact that is not inside it",
+      (copy) => (required(lockOf(copy).lock.story).reveals = "k-0001"),
+    ],
+    ["raises no question", (copy) => (required(lockOf(copy).lock.story).then = { asks: "Nada." })],
+    [
+      "changes no fact from outside it",
+      (copy) => (required(lockOf(copy).lock.story).then = { rethinks: "k-0003" }),
+    ],
+    [
+      "has its password written as a password",
+      (copy) => (lockOf(copy).archive.zip["leia.txt"] = "Senha: Águia 7\n"),
+    ],
+  ])("refuses one that %s", async (problem, edit) => {
+    expect((await verify(change(edit))).failures).toEqual([`lock-0001 ${problem}`]);
+  });
+
+  it("accepts one that changes what a known fact means", async () => {
+    const declared = change((copy) => {
+      required(lockOf(copy).lock.story).then = { rethinks: "k-0001" };
+    });
+    expect((await verify(declared)).failures).toEqual([]);
+  });
+
+  it("keeps the story out of the package", async () => {
+    const packed = await buildCase(source, options);
+    const read = await readPackage(packed);
+    expect(JSON.stringify(read)).not.toContain("Motivo de teste");
   });
 });

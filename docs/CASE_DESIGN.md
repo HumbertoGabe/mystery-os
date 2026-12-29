@@ -105,7 +105,64 @@ number instead of a person, find another case.
 - Let the player combine two sources to find something out. Do not write the conclusion in a file.
 - The player can search every visible text at once. A name or number that solves the case by being typed there is
   too easy: hide it in a picture, a table to cross-check, a protected or an encoded file.
-- Files that serve nothing must be few and quick to dismiss.
+- Everyday material is short and worth reading for the people in it. See "A place where people live".
+
+## A place where people live
+
+At least half of the files, messages, e-mails and records of the devices are used by no puzzle. The verifier counts them.
+
+- Everyday things show habits, humor, work and relationships: a shopping list, a running joke, a complaint about the
+  bus, an invitation, a half-written poem. Each one says something about a person that the case names.
+- They are also where passwords, alibis and motives become believable. A habit that matters appears two or three times
+  before it matters, in things that look unrelated.
+- Never fill with noise. Something that nobody would write or keep does not count, even if the verifier accepts it.
+- Nothing may tell a clue from the rest: not the name of a file, the length of a text, the folder or the date.
+- Before writing, make one page for each person: how they write, what they call the others, their week, their work and
+  what they never say. Check every text against it.
+
+The verifier refuses, outside the clues:
+
+- anything on a device dated after `briefing.startsAt`, and messages out of order;
+- a weekday beside a date such as 01/03/2026 that fell on another day;
+- a caller whom the contacts of the phone would show in another way;
+- a device whose conversations and profile have different owners;
+- a profile on only some of the notebooks and phones.
+
+It cannot tell whether two texts agree. Read all of them in the order of their dates, looking only for that.
+
+## Passwords and locks
+
+The password comes from the person: a habit, a date, a nickname or a pattern. The player learns it by understanding
+the owner, never by finding a line that says what the password is. The verifier refuses a text with the password and
+a word such as "senha" in the same line. Attempts are unlimited, and a wrong one only says that it did not work.
+
+Each lock has a story, which never goes into the package:
+
+```ts
+lock: {
+  id: "lock-0001",
+  password: "...",
+  passwordFact: "k-0002",
+  story: {
+    owner: "p-0001",
+    passwordFrom: "nickname", // or "habit", "date", "pattern"
+    reason: "...", // Why this person would protect this
+    reveals: "k-0003", // A fact about a person, with a source inside the lock
+    then: { rethinks: "k-0001" }, // Or { asks: "...?" }
+  },
+},
+```
+
+- Someone protects what would cost them something if it were read. If the reason is "so that the player needs a
+  password", remove the lock.
+- What is inside must matter to a person, and not only to the investigation.
+- Opening it must leave the player with a new question, or make them look again at something they already had.
+
+## The game never points
+
+Nothing in the game tells an important item from any other: no sound, color, order, icon, counter or message. The case
+must keep this too. A rule that reacts to one item reacts to what the player did or understood, and its message does
+not say which item caused it.
 
 ## Pictures
 
@@ -575,6 +632,8 @@ hints: [
 - Clues that are really in the bytes, facts, questions and devices that can be reached, and locks that open.
 - Endings that open in every combination, and no password or answer in the manifest.
 - A resolution.
+- At least half of the things on the devices without a use in any puzzle, and none of them contradicting the others.
+- Locks with a story, and passwords that no text gives away.
 - Decisions that change something, and conditions of endings that can happen.
 - Three hints for each required fact.
 - At least three different ways of finding things out.

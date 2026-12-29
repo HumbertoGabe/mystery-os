@@ -106,6 +106,8 @@ async function solveRings(game: Locator) {
 }
 
 test("extracting asks for a game once, and giving up extracts nothing", async ({ page }) => {
+  // Two openings of the game and a reload take most of the usual limit when all tests run together.
+  test.setTimeout(30_000);
   await start(page);
   await extract(page, "leia-me.txt");
   await expect(page.getByRole("status")).toContainText("Não há nada para extrair");
