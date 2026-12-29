@@ -317,6 +317,28 @@ pages: [
 - `image` takes a small PNG, JPEG or WebP as a data address, up to about 500 KB. Give `alt` what a person would see.
 - An open page counts as `opened` and may be evidence, the `item` of a fact and part of a `contradiction`.
 
+## Map
+
+`map` in `source.ts` draws the region of the case. There is no real map and no internet.
+
+```ts
+map: {
+  title: "Centro",
+  north: -3.09, west: -60.035,
+  width: 3000, height: 2000,
+  areas: [{ kind: "water", points: [[0, 1650], [3000, 1640], [3000, 2000], [0, 2000]], label: "Rio" }],
+  roads: [{ name: "Avenida Um", points: [[0, 350], [3000, 350]], width: 26 }],
+  places: [{ id: "mp-0001", name: "Biblioteca", x: 640, y: 610 }],
+},
+```
+
+- `x` and `y` are meters from the northwest corner, to the east and to the south. A kilometer is about 0.009 degrees of
+  latitude. Kinds of area: `water`, `park`, `block`, `building`.
+- Photos with GPS inside the map open in it from the Metadata tool. Coordinates in a text can be pasted in the search.
+- What makes the map useful is time: two places, two moments, and a distance that does not fit between them. On foot is
+  5 km/h, by bicycle 15 and by car 30. Leave a margin of at least twice, since the player may measure another way.
+- Never put on the map a place that would tell the answer by being there. Everything is visible from the start.
+
 ## Security cameras
 
 A file with the extension `.cam` opens in the viewer as a recording. It is a ZIP with the frames and an index, so it can

@@ -208,3 +208,11 @@ it("recovers deleted files", async () => {
   expect((await player.run(["recover", "1", "2", "3", "1"])).output).toContain("sequência.txt está");
   expect((await player.run(["recover", "2"])).output).toContain("incompleto.txt está");
 });
+
+it("measures the map", async () => {
+  const player = await createPlayer(fixture);
+  expect((await player.run(["map"])).output).toContain("Estação de teste (-3.0957");
+  const { output } = await player.run(["map", "Biblioteca de teste", "Estação de teste"]);
+  expect(output).toContain("1,71 km");
+  expect(output).toContain("A pé: 21 min");
+});

@@ -78,7 +78,7 @@ type Item = {
   lock?: DeclaredLock;
 };
 
-const NEUTRAL_ID = /^(f|d|dev|vol|p|m|c|r|q|o|e|k|s|lock|sh|li|iv|tp|cf|st|rq|pg|tb|rw)-\d{3,5}(-root)?$/;
+const NEUTRAL_ID = /^(f|d|dev|vol|p|m|c|r|q|o|e|k|s|lock|sh|li|iv|tp|cf|st|rq|pg|tb|rw|mp)-\d{3,5}(-root)?$/;
 /** Shorter texts, such as "7", would be found everywhere. */
 const SHORTEST_SECRET = 3;
 /** A case that is only reading, or where nothing happens, was boring to play. */
@@ -428,7 +428,7 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
   }
   const opened = read.value;
   const { content, manifest } = opened;
-  const { interviews = [], requests = [], pages = [], tables = [], deleted = [] } = content;
+  const { interviews = [], requests = [], pages = [], tables = [], deleted = [], map } = content;
 
   // 1. IDs. The reader already checked that they are unique and that references exist.
   const locks = declaredLocks(source);
@@ -449,6 +449,7 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
     ...(content.sheets?.lists ?? []),
     ...(content.sheets?.lists ?? []).flatMap(({ options }) => options),
     ...deleted,
+    ...(map?.places ?? []),
     ...tables,
     ...tables.flatMap(({ rows }) => rows),
     ...pages,

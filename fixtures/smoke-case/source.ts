@@ -22,7 +22,7 @@ const encoded = new TextDecoder().decode(encodeSteps(new TextEncoder().encode("�
 const source: CaseSource = {
   manifest: {
     id: "smoke-case",
-    version: "1.14.0",
+    version: "1.15.0",
     title: "Caso de teste",
     summary: "Dados técnicos para testar a plataforma. Não tem história.",
     estimatedMinutes: 5,
@@ -461,6 +461,30 @@ const source: CaseSource = {
       minimumEvidence: 1,
     },
   ],
+  map: {
+    title: "Área de teste",
+    north: -3.09,
+    west: -60.035,
+    width: 3000,
+    height: 2000,
+    areas: [
+      { kind: "water", points: [[0, 1650], [900, 1600], [1900, 1720], [3000, 1640], [3000, 2000], [0, 2000]], label: "Rio de teste" },
+      { kind: "park", points: [[1300, 420], [1900, 420], [1900, 880], [1300, 880]], label: "Praça de teste" },
+      { kind: "block", points: [[340, 420], [1180, 420], [1180, 880], [340, 880]] },
+      { kind: "block", points: [[2020, 420], [2700, 420], [2700, 880], [2020, 880]] },
+      { kind: "building", points: [[520, 520], [760, 520], [760, 700], [520, 700]] },
+    ],
+    roads: [
+      { name: "Avenida Um", points: [[0, 350], [3000, 350]], width: 26 },
+      { name: "Rua Dois", points: [[0, 950], [1500, 950], [3000, 1100]], width: 16 },
+      { name: "Rua Três", points: [[1240, 0], [1240, 1580]], width: 16 },
+      { name: "Rua Quatro", points: [[1960, 0], [1960, 1660]], width: 16 },
+    ],
+    places: [
+      { id: "mp-0001", name: "Biblioteca de teste", x: 640, y: 610 },
+      { id: "mp-0002", name: "Estação de teste", x: 2350, y: 640 },
+    ],
+  },
   deleted: [
     {
       id: "f-0400",

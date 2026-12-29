@@ -31,6 +31,9 @@ export type StoredCase = {
   content: Omit<CaseContent, "volumes" | "entries">;
 };
 
+/** Where the player marked the map, in meters. */
+export type MapPin = { id: string; x: number; y: number; label: string };
+
 export type CaseProgress = {
   caseId: string;
   status: "active" | "closed";
@@ -69,6 +72,7 @@ export type CaseProgress = {
   revealedInterviewIds?: string[];
   /** By person, everything that happened, in order. */
   interviews?: Record<string, InterviewStep[]>;
+  mapPins?: MapPin[];
   revealedTableIds?: string[];
   revealedRequestIds?: string[];
   /** By request, oldest first. */

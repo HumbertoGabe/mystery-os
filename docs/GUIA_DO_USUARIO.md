@@ -111,6 +111,15 @@ aparelho que você recebeu tem esses registros.
 - Cada aparelho mostra os horários no fuso dele, que está escrito no alto.
 - Um endereço de página abre no Navegador com um clique.
 
+### Mapa
+
+Aparece nos casos que têm um mapa próprio. Ele não usa a internet.
+
+- Procure uma rua, um lugar ou coordenadas. Uma foto com localização tem o botão **Ver no mapa** em Metadados.
+- **Mover** arrasta o mapa, **Marcar** põe uma marca sua e **Medir** soma o caminho a cada clique. A roda do mouse
+  aproxima.
+- A medida mostra o tempo a pé, de bicicleta e de carro. Clique nas esquinas para seguir as ruas.
+
 ### Gravações de câmera
 
 Arquivos `.cam` abrem no Visualizador, quadro a quadro.

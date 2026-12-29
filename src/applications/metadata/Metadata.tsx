@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
-import { investigation } from "../../case-engine/workspace.ts";
-import type { ApplicationProps } from "../../desktop/application.ts";
+import { cases, investigation } from "../../case-engine/workspace.ts";
+import { applicationIds, type ApplicationProps } from "../../desktop/application.ts";
+import { useDesktop } from "../../desktop/store.ts";
+import { useLive } from "../../desktop/use-live.ts";
 import { reportStorageFailure } from "../../desktop/report-error.ts";
 import { typeOf } from "../../desktop/entries.tsx";
 import { useWindowFile } from "../../desktop/use-window-file.ts";
@@ -84,6 +86,11 @@ function FileMetadata(props: { file: VirtualFile; bytes: Uint8Array; timeZone?: 
     investigation.analyzed(file.id, "metadata").catch(reportStorageFailure);
   }, [file.id]);
 
+  const hasMap = useLive("map", () => cases.active())?.features.includes("map") ?? false;
+  const latitude = fields?.find(({ name }) => name === "latitude")?.value;
+  const longitude = fields?.find(({ name }) => name === "longitude")?.value;
+  const position =
+    latitude !== undefined && longitude !== undefined ? `${latitude}, ${longitude}` : undefined;
   const { icon: Icon } = typeOf(file);
   const date = (iso: string) => formatDateTime(iso, timeZone);
   const zone = timeZone === undefined ? "" : ` (${timeZone})`;
@@ -117,6 +124,17 @@ function FileMetadata(props: { file: VirtualFile; bytes: Uint8Array; timeZone?: 
               value,
             }))}
           />
+        )}
+        {position !== undefined && hasMap && (
+          <div className="px-5 pb-4">
+            <Button
+              onClick={() => {
+                useDesktop.getState().showIn(applicationIds.map, { at: position });
+              }}
+            >
+              Ver no mapa
+            </Button>
+          </div>
         )}
         {fields?.length === 0 && (
           <p className="p-4 text-sm text-text-secondary">Nenhum dado embutido foi encontrado.</p>

@@ -69,7 +69,7 @@ export type CaseDetails = CaseSummary & {
 };
 
 /** Applications that not every case uses. */
-export type Feature = "sheets" | "interviews" | "requests" | "web" | "archive" | "traces" | "deleted";
+export type Feature = "sheets" | "interviews" | "requests" | "web" | "archive" | "traces" | "deleted" | "map";
 
 function featuresOf(stored: StoredCase, progress: CaseProgress): Feature[] {
   const tables = visibleTables(stored, progress);
@@ -77,6 +77,7 @@ function featuresOf(stored: StoredCase, progress: CaseProgress): Feature[] {
     deleted: (stored.content.deleted ?? []).filter(({ deviceId }) =>
       progress.revealedDeviceIds.includes(deviceId),
     ),
+    map: stored.content.map ? [stored.content.map] : [],
     archive: tables.filter(({ deviceId }) => deviceId === undefined),
     traces: tables.filter(({ deviceId }) => deviceId !== undefined),
     sheets: visibleSheets(stored, progress),

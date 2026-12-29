@@ -2,6 +2,7 @@ import type { CodecStep } from "../../src/services/forensics/codecs.ts";
 import type { FileFormat } from "../../src/services/forensics/signatures.ts";
 import type {
   Briefing,
+  CaseMap,
   Conversation,
   DeletedFile,
   Device,
@@ -154,6 +155,8 @@ export type CaseSource = {
   sheets?: { lists: SheetList[]; sheets: SourceSheet[] };
   interviews?: SourceInterview[];
   requests?: SourceRequest[];
+  /** Where the case happens. */
+  map?: CaseMap;
   /** What the player may recover. */
   deleted?: SourceDeleted[];
   /** The police archive and what the devices registered. */

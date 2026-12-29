@@ -15,7 +15,7 @@ export function findBrokenReferences(
 ): string[] {
   const problems: string[] = [];
   const { devices, volumes, entries, mail, conversations, rules, hints, report } = content;
-  const { interviews = [], requests = [], pages = [], tables = [], deleted = [] } = content;
+  const { interviews = [], requests = [], pages = [], tables = [], deleted = [], map } = content;
 
   const seen = new Set<string>();
   const messages = conversations.flatMap((conversation) => conversation.messages);
@@ -32,6 +32,7 @@ export function findBrokenReferences(
     ...report.endings,
     ...(content.sheets?.sheets ?? []),
     ...deleted,
+    ...(map?.places ?? []),
     ...tables,
     ...tables.flatMap(({ rows }) => rows),
     ...pages,
@@ -64,6 +65,15 @@ export function findBrokenReferences(
   ]);
   for (const id of [WEB, ARCHIVE]) {
     if (deviceIds.has(id)) problems.push(`${id} is a reserved id`);
+  }
+  if (map) {
+    const isInside = ([x = 0, y = 0]: number[]) =>
+      x >= 0 && y >= 0 && x <= map.width && y <= map.height;
+    const drawn = [...map.areas, ...map.roads].flatMap(({ points }) => points);
+    if (!drawn.every(isInside)) problems.push("a drawing is outside the map");
+    for (const { id, x, y } of map.places) {
+      if (!isInside([x, y])) problems.push(`${id} is outside the map`);
+    }
   }
   for (const { id, deviceId } of deleted) {
     if (!deviceIds.has(deviceId)) problems.push(`${id} refers to missing ${deviceId}`);

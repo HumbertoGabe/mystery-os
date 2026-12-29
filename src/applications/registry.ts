@@ -13,6 +13,7 @@ import {
   EvidenceBagObject,
   CabinetObject,
   GlobeObject,
+  MapObject,
   ShredderObject,
   TracesObject,
   InterviewObject,
@@ -43,6 +44,7 @@ import { Properties } from "./properties/Properties.tsx";
 import { Report } from "./report/Report.tsx";
 import { SearchApp } from "./search/SearchApp.tsx";
 import { ArchiveApp } from "./archive/ArchiveApp.tsx";
+import { MapApp } from "./map/MapApp.tsx";
 import { RecoveryApp } from "./recovery/RecoveryApp.tsx";
 import { TracesApp } from "./traces/TracesApp.tsx";
 import { BrowserApp } from "./browser/BrowserApp.tsx";
@@ -144,6 +146,22 @@ export const applications: Application[] = [
       does: "Um mural para ligar pessoas, evidências e ideias, e uma linha do tempo.",
       when: "Puxe um fio do alfinete de um cartão até outro e diga qual é a relação. Clique em um cartão para ver só as ligações dele.",
       example: "duas evidências que se desmentem podem ser ligadas como “Não combinam”.",
+    },
+  },
+  {
+    id: applicationIds.map,
+    title: "Mapa",
+    icon: MapObject,
+    component: MapApp,
+    defaultSize: { width: 1060, height: 680 },
+    minSize: { width: 600, height: 400 },
+    allowsMultiple: false,
+    isListed: true,
+    needs: "map",
+    help: {
+      does: "Mostra a região do caso, sem internet. Acha ruas e coordenadas, guarda marcas e mede caminhos.",
+      when: "Marque onde cada coisa aconteceu. Escolha Medir e clique ao longo das ruas para saber quanto tempo leva.",
+      example: "a foto diz onde foi tirada, e a distância até a casa não cabe nos dez minutos do depoimento.",
     },
   },
   {

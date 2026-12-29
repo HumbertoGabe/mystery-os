@@ -492,3 +492,14 @@ export const CameraObject = object(
     <circle cx="31" cy="28" r="3" fill="#C2414F" />
   </>,
 );
+
+export const MapObject = object(
+  <>
+    <path d="m8 22 22-8 24 8 22-8v52l-22 8-24-8-22 8z" fill="#F5ECD6" />
+    <path d="M30 14v52M54 22v52" stroke="#C9B489" strokeWidth="2.500" />
+    <path d="m8 52 22-9 24 9 22-10v24l-22 8-24-8-22 8z" fill="#A9CDD3" opacity=".75" />
+    <path d="m14 40 16-10 20 14 20-16" fill="none" stroke="#B98550" strokeWidth="3" strokeDasharray="5 4" />
+    <path d="M58 40c-2-7-9-10-9-17a9 9 0 0 1 18 0c0 7-7 10-9 17z" fill="#A8453F" />
+    <circle cx="58" cy="23" r="3.500" fill="#F5ECD6" />
+  </>,
+);

@@ -150,7 +150,7 @@ Tudo que se salva como evidência (página, ficha, fala, linha de registro) usa 
 | P7 (feita) | Histórico do navegador, registros do sistema e pen drives conectados | Mesmas tabelas do arquivo policial |
 | P8 (feita) | Arquivos apagados, com pedaços faltando | O que se perdeu não está no pacote |
 | P9 (feita) | Câmera de segurança | Gravação é um arquivo do aparelho, que também se extrai |
-| P10 | Mapa sem internet, com os lugares das fotos | Desenhado com dados do caso |
+| P10 (feita) | Mapa sem internet, com os lugares das fotos | Desenhado com dados do caso |
 | P11 | Áudio com espectrograma, comparação de documentos e cabeçalho de e-mail | Todo áudio tem transcrição |
 | P12 | Mais finais, conforme o caminho, e leitor de PDF | O PDF exige uma dependência nova: confirmar com o Delicinha |
 

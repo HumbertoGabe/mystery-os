@@ -294,6 +294,12 @@ This differs from the blueprint, where a delivery always closes the case: the pl
 - `MarkdownView` makes links only when it receives `onFollow`. They are buttons that call it, never real anchors.
 - The visited pages are the ones in `openedIds`. Back and forward belong to the window and are lost on reload.
 
+## Map
+
+- `content.map` is vector data in meters. `services/geo` converts it to coordinates with a flat projection.
+- `MapView` is one SVG. Moving and zooming change only its `viewBox`, so nothing is drawn again by the game.
+- The pins of the player are in `progress.mapPins`. The measured path is not saved.
+
 ## Recordings
 
 - `services/forensics/recording.ts` reads a `.cam`, which is a ZIP with frames and `gravacao.json`. There is no video codec.

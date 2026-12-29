@@ -16,6 +16,8 @@ import { codecs, decodeSteps, type CodecStep } from "../../src/services/forensic
 import { readMetadata } from "../../src/services/forensics/metadata.ts";
 import { createSearch } from "../../src/services/search/search.ts";
 import { showCell } from "../../src/case-engine/places.ts";
+import { parseCoordinates, showCoordinates, showDistance, showDuration, speeds, lengthOf, toCoordinates, toPoint } from "../../src/services/geo/geo.ts";
+import { createMaps } from "../../src/case-engine/map.ts";
 import { createRecovery } from "../../src/case-engine/recovery.ts";
 import { createTables } from "../../src/case-engine/tables.ts";
 import { createWeb } from "../../src/case-engine/web.ts";
@@ -62,6 +64,8 @@ const HELP = `Commands:
                                 save the only row of the archive that these fields find
   deleted                       deleted files of the devices, numbered, with their pieces
   recover <file> [<piece>...]   put one in the case folder; with pieces, in the right order
+  map                           streets and places of the map, with their coordinates
+  map <point> <point>...        length of a path; a point is a place or "-3.10, -60.02"
   web <words>                   search the internet of the case; five results at most
   open <address>                open a page
   collect page <address>        save an opened page as evidence
@@ -117,6 +121,7 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
   const web = createWeb(db);
   const tables = createTables(db);
   const recovery = createRecovery(db);
+  const maps = createMaps(db, clock);
   const requests = createRequests(db, clock);
   const interviews = createInterviews(db, clock);
   const communications = createCommunications(db);
@@ -486,6 +491,33 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
           }),
         ].join("\n"),
       );
+    },
+
+    map: async (points) => {
+      const map = (await maps.read(caseId))?.map;
+      if (!map) return reply("Este caso não tem mapa.");
+      const at = (x: number, y: number) => showCoordinates(toCoordinates(map, { x, y }));
+      if (points.length === 0) {
+        return reply(
+          [
+            ...map.places.map(({ name, x, y }) => `${name} (${at(x, y)})`),
+            ...map.roads.map(
+              ({ name, points: path }) => `${name}: ${path.map(([x, y]) => at(x, y)).join(" | ")}`,
+            ),
+          ].join("\n"),
+        );
+      }
+      const path = points.map((text) => {
+        const coordinates = parseCoordinates(text);
+        return coordinates
+          ? toPoint(map, coordinates)
+          : (map.places.find(({ name }) => name === text) ?? usage());
+      });
+      const meters = lengthOf(path);
+      const times = Object.entries(speeds).map(
+        ([name, speed]) => `${name}: ${showDuration(meters, speed)}`,
+      );
+      return reply([showDistance(meters), ...times].join("\n"));
     },
 
     deleted: async () => {

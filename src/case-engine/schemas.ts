@@ -356,6 +356,36 @@ export const deletedSchema = z.strictObject({
   sha256: z.string().regex(/^[0-9a-f]{64}$/),
 });
 
+const mapPoint = z.tuple([z.number(), z.number()]);
+
+/** Drawn by the game. Every x and y is in meters, from the northwest corner. */
+export const mapSchema = z.strictObject({
+  title: z.string().min(1),
+  north: z.number().min(-80).max(80),
+  west: z.number().min(-180).max(180),
+  width: z.number().min(200).max(100_000),
+  height: z.number().min(200).max(100_000),
+  areas: z
+    .array(
+      z.strictObject({
+        kind: z.enum(["water", "park", "block", "building"]),
+        points: z.array(mapPoint).min(3),
+        label: z.string().min(1).exactOptional(),
+      }),
+    )
+    .max(500),
+  roads: z
+    .array(
+      z.strictObject({
+        name: z.string().min(1),
+        points: z.array(mapPoint).min(2),
+        width: z.number().min(2).max(60),
+      }),
+    )
+    .max(300),
+  places: z.array(z.strictObject({ id, name: z.string().min(1), x: z.number(), y: z.number() })).max(200),
+});
+
 /** Files that a package may not have, since cases from before them do not. */
 export const optionalSchemas = {
   "sheets.json": sheetsSchema,
@@ -364,6 +394,7 @@ export const optionalSchemas = {
   "web.json": z.array(pageSchema).max(300),
   "records.json": z.array(tableSchema),
   "deleted.json": z.array(deletedSchema),
+  "map.json": mapSchema,
 } as const;
 
 /** Every JSON file inside `content.bin`, by name. */
@@ -403,6 +434,7 @@ export type SheetsContent = z.infer<typeof sheetsSchema>;
 export type Statement = z.infer<typeof statementSchema>;
 export type Interview = z.infer<typeof interviewSchema>;
 export type Page = z.infer<typeof pageSchema>;
+export type CaseMap = z.infer<typeof mapSchema>;
 export type DeletedFile = z.infer<typeof deletedSchema>;
 export type RecordTable = z.infer<typeof tableSchema>;
 export type RecordRow = RecordTable["rows"][number];
@@ -426,6 +458,7 @@ export type CaseContent = {
   pages?: Page[];
   tables?: RecordTable[];
   deleted?: DeletedFile[];
+  map?: CaseMap;
 };
 
 export type CasePackage = {

@@ -140,6 +140,7 @@ export async function buildCase(
     ...(source.sheets && { sheets: { lists, sheets } }),
     ...(source.interviews && { interviews }),
     ...(source.requests && { requests }),
+    ...(source.map && { map: source.map }),
     ...(source.deleted && { deleted }),
     ...(source.tables && {
       tables: source.tables.map(({ startsHidden = false, ...table }) => ({ ...table, startsHidden })),
