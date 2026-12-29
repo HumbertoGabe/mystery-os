@@ -13,7 +13,7 @@ export function findBrokenReferences(
 ): string[] {
   const problems: string[] = [];
   const { devices, volumes, entries, mail, conversations, rules, hints, report } = content;
-  const { interviews = [] } = content;
+  const { interviews = [], requests = [] } = content;
 
   const seen = new Set<string>();
   const messages = conversations.flatMap((conversation) => conversation.messages);
@@ -29,6 +29,7 @@ export function findBrokenReferences(
     ...report.questions,
     ...report.endings,
     ...(content.sheets?.sheets ?? []),
+    ...requests,
     ...interviews,
     ...interviews.flatMap(({ topics, confrontations }) => [...topics, ...confrontations]),
     ...interviews.flatMap(statementsOf),
@@ -52,6 +53,7 @@ export function findBrokenReferences(
     ...messages.map(({ id }) => id),
     ...interviews.flatMap(statementsOf).map(({ id }) => id),
   ]);
+  const requestIds = new Set(requests.map(({ id }) => id));
   const interviewIds = new Set(interviews.map(({ id }) => id));
 
   const sheetIds = new Set(content.sheets?.sheets.map(({ id }) => id));
@@ -134,6 +136,7 @@ export function findBrokenReferences(
       if (one === other) problems.push(`${from} contradicts ${one} with itself`);
       for (const id of condition.targetIds) needTarget(id, from);
     }
+    if ("requestId" in condition) need(requestIds, condition.requestId, from);
     if ("of" in condition) {
       for (const part of condition.of) checkCondition(part, from);
     }
@@ -145,6 +148,7 @@ export function findBrokenReferences(
       if (action.type === "revealQuestion") need(questionIds, action.questionId, rule.id);
       if (action.type === "deliverToInbox") need(inboxIds, action.messageId, rule.id);
       if (action.type === "revealSheet") need(sheetIds, action.sheetId, rule.id);
+      if (action.type === "revealRequest") need(requestIds, action.requestId, rule.id);
       if (action.type === "revealInterview") need(interviewIds, action.interviewId, rule.id);
     }
   }
@@ -154,6 +158,7 @@ export function findBrokenReferences(
     checkCondition(hint.reachedWhen, hint.factId);
   }
 
+  for (const { id, accepts } of requests) for (const itemId of accepts) needTarget(itemId, id);
   for (const interview of interviews) {
     const ownIds = new Set(statementsOf(interview).map(({ id }) => id));
     for (const { id, needs } of interview.topics) if (needs) checkCondition(needs, id);

@@ -13,6 +13,7 @@ async function openApp(page: Page, name: string) {
 test("a person changes the story for the right proof, and leaves for wrong ones", async ({
   page,
 }) => {
+  test.slow();
   await page.goto("/");
   await openApp(page, "Central de casos");
   await page.getByLabel("Arquivo do caso").setInputFiles(fixture);

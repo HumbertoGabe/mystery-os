@@ -11,6 +11,7 @@ const nothing: Deeds = {
   contradicted: () => false,
   reportFailed: () => false,
   identified: () => false,
+  granted: () => false,
 };
 const rule = (id: string, when: Condition, name = id): Rule => ({
   id,

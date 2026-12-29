@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 import * as fc from "fast-check";
 import { beforeEach, describe, expect, it } from "vitest";
+import { plain } from "../../fixtures/smoke-case/plain.ts";
 import source from "../../fixtures/smoke-case/source.ts";
 import { buildCase } from "../../tools/case-builder/build.ts";
 import { openDatabase, type MysteryDatabase } from "../storage/database.ts";
@@ -118,11 +119,7 @@ describe("sheets", () => {
   it("is absent in a case without sheets", async () => {
     const other = openDatabase(`sheets-none-${String(count)}`);
     const otherCases = createCases(other);
-    const plain = structuredClone(source);
-    delete plain.sheets;
-    delete plain.interviews;
-    plain.rules = [];
-    await otherCases.importPackage(await buildCase(plain, { kdfIterations: 1 }));
+    await otherCases.importPackage(await buildCase(plain(source), { kdfIterations: 1 }));
     await otherCases.open(CASE);
     expect(await createSheets(other, { take: () => 0 }).list(CASE)).toBeNull();
     expect((await otherCases.active())?.features).toEqual([]);

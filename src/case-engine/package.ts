@@ -115,6 +115,7 @@ async function open(data: Uint8Array): Promise<CasePackage> {
     );
   const sheets = readOptional("sheets.json");
   const interviews = readOptional("interviews.json");
+  const requests = readOptional("requests.json");
   const { devices, volumes, entries } = read("devices.json");
   const content: CaseContent = {
     briefing: read("briefing.json"),
@@ -129,6 +130,7 @@ async function open(data: Uint8Array): Promise<CasePackage> {
     report: read("report.json"),
     ...(sheets && { sheets }),
     ...(interviews && { interviews }),
+    ...(requests && { requests }),
   };
   const blobs = new Map<string, Uint8Array>();
   for (const [name, bytes] of Object.entries(inner)) {
@@ -166,6 +168,7 @@ export async function writePackage({ manifest, content, blobs }: CasePackage): P
     "report.json": json(content.report),
     ...(content.sheets && { "sheets.json": json(content.sheets) }),
     ...(content.interviews && { "interviews.json": json(content.interviews) }),
+    ...(content.requests && { "requests.json": json(content.requests) }),
     ...Object.fromEntries([...blobs].map(([id, bytes]) => [`blobs/${id}`, bytes])),
   };
   // A fixed date keeps the build time out of the package and the fixture reproducible.

@@ -151,6 +151,19 @@ describe("interviews", () => {
   });
 });
 
+describe("requests", () => {
+  it("refuses one that is impossible or useless", async () => {
+    const declared = change((copy) => {
+      const request = required(copy.requests?.[0]);
+      request.minimum = 3;
+      copy.rules = copy.rules.filter(({ id }) => id !== "r-0006");
+    });
+    const { failures } = await verify(declared);
+    expect(failures).toContain("rq-0001 can never be granted");
+    expect(failures).toContain("rq-0001 brings nothing when granted");
+  });
+});
+
 describe("sheets", () => {
   it("refuses one that needs a fact that nobody finds", async () => {
     const declared = change((copy) => {
@@ -183,7 +196,7 @@ describe("verifyCase", () => {
         "Questions verified: 4/4",
         "Endings verified: 2/2",
         "Hints verified: 5/5",
-        "Reactions verified: 5/5",
+        "Reactions verified: 6/6",
         "Sheets verified: 3/3",
         "Statements verified: 4/4",
         "Ways of finding things out: 7",

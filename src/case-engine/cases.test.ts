@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 import Dexie from "dexie";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { plain } from "../../fixtures/smoke-case/plain.ts";
 import source from "../../fixtures/smoke-case/source.ts";
 import { createInvestigation } from "../services/evidence/investigation.ts";
 import { createVfs, type Vfs } from "../services/vfs/vfs.ts";
@@ -249,12 +250,9 @@ describe("updating", () => {
     await vfs.copy(await idAt(device, "/Documentos"), caseFolderId("smoke-case"));
     const [laptop, usb] = source.devices;
     if (!laptop || !usb) throw new Error();
-    const withoutSheets = structuredClone(source);
-    delete withoutSheets.sheets;
-    delete withoutSheets.interviews;
     const without = await buildCase(
       {
-        ...withoutSheets,
+        ...plain(source),
         manifest: { ...source.manifest, version: "10.0.0" },
         questions: [],
         rules: [],

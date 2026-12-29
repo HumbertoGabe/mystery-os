@@ -121,6 +121,7 @@ export type Condition =
   | { type: "reportFailed"; times: number }
   /** The game confirmed at least so many sheets. */
   | { type: "identified"; count: number }
+  | { type: "requestGranted"; requestId: string }
   | { type: "flag"; name: string; value: boolean }
   | { type: "all"; of: Condition[] }
   | { type: "any"; of: Condition[] };
@@ -134,6 +135,7 @@ export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.strictObject({ type: z.literal("contradiction"), targetIds: z.tuple([id, id]) }),
     z.strictObject({ type: z.literal("reportFailed"), times: z.int().positive() }),
     z.strictObject({ type: z.literal("identified"), count: z.int().positive() }),
+    z.strictObject({ type: z.literal("requestGranted"), requestId: id }),
     z.strictObject({ type: z.literal("flag"), ...flag }),
     z.strictObject({ type: z.literal("all"), of: z.array(conditionSchema).min(1) }),
     z.strictObject({ type: z.literal("any"), of: z.array(conditionSchema).min(1) }),
@@ -148,6 +150,7 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("deliverToInbox"), messageId: id }),
   z.strictObject({ type: z.literal("revealSheet"), sheetId: id }),
   z.strictObject({ type: z.literal("revealInterview"), interviewId: id }),
+  z.strictObject({ type: z.literal("revealRequest"), requestId: id }),
 ]);
 
 export const ruleSchema = z.strictObject({
@@ -277,10 +280,25 @@ export const interviewSchema = z.strictObject({
   goodbye: z.string().min(1),
 });
 
+/** Something that only an authority may order, and only with proof. */
+export const requestSchema = z.strictObject({
+  id,
+  title: z.string().min(1),
+  recipient: z.string().min(1),
+  /** What it asks for, and what the proof must show. */
+  description: z.string().min(1),
+  startsHidden: z.boolean(),
+  accepts: z.array(id).min(1),
+  minimum: z.int().min(1).max(5),
+  granted: z.string().min(1),
+  denied: z.string().min(1),
+});
+
 /** Files that a package may not have, since cases from before them do not. */
 export const optionalSchemas = {
   "sheets.json": sheetsSchema,
   "interviews.json": z.array(interviewSchema),
+  "requests.json": z.array(requestSchema),
 } as const;
 
 /** Every JSON file inside `content.bin`, by name. */
@@ -319,6 +337,7 @@ export type SheetList = z.infer<typeof sheetListSchema>;
 export type SheetsContent = z.infer<typeof sheetsSchema>;
 export type Statement = z.infer<typeof statementSchema>;
 export type Interview = z.infer<typeof interviewSchema>;
+export type OfficialRequest = z.infer<typeof requestSchema>;
 
 export type CaseContent = {
   briefing: Briefing;
@@ -333,6 +352,7 @@ export type CaseContent = {
   report: Report;
   sheets?: SheetsContent;
   interviews?: Interview[];
+  requests?: OfficialRequest[];
 };
 
 export type CasePackage = {

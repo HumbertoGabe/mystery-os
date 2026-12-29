@@ -69,7 +69,13 @@ export type CaseProgress = {
   revealedInterviewIds?: string[];
   /** By person, everything that happened, in order. */
   interviews?: Record<string, InterviewStep[]>;
+  revealedRequestIds?: string[];
+  /** By request, oldest first. */
+  requests?: Record<string, RequestAttempt[]>;
 };
+
+/** The evidence may be gone by now. */
+export type RequestAttempt = { evidence: { number: number; title: string }[]; isGranted: boolean };
 
 export type InterviewStep =
   | { type: "asked"; topicId: string }
@@ -78,7 +84,7 @@ export type InterviewStep =
   | { type: "returned" };
 
 /** What a notice is about, so that a click can open it. */
-export type NoticeTarget = { kind: "device" | "question" | "mail" | "sheet" | "interview"; id: string };
+export type NoticeTarget = { kind: "device" | "question" | "mail" | "sheet" | "interview" | "request"; id: string };
 
 /** Missing `target`: it is about nothing in particular, or older than the targets. */
 export type Notice = { title: string; body: string; target?: NoticeTarget };

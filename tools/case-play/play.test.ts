@@ -171,3 +171,12 @@ it("hears a person and shows a proof", async () => {
   expect(shown).toContain("2) Qual era o número do pedido?");
   expect((await player.run(["collect", "statement", "1", "1"])).output).toContain("Evidência 2");
 });
+
+it("sends an official request", async () => {
+  const player = await createPlayer(fixture);
+  await player.run(["collect", "mail", "1"]);
+  await player.run(["collect", "mail", "2"]);
+  expect((await player.run(["request", "1", "1"])).output).toBe("Pedido negado.");
+  expect((await player.run(["request", "1", "1,2"])).output).toContain("[Registro de teste]");
+  expect((await player.run(["requests"])).output).toContain("Evidências 1, 2: ACEITO.");
+});

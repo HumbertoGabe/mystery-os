@@ -11,6 +11,7 @@ export type Deeds = {
   contradicted(one: string, other: string): boolean;
   reportFailed(times: number): boolean;
   identified(count: number): boolean;
+  granted(requestId: string): boolean;
 };
 
 export function holds(condition: Condition, flags: RuleState["flags"], deeds: Deeds): boolean {
@@ -29,6 +30,8 @@ export function holds(condition: Condition, flags: RuleState["flags"], deeds: De
       return deeds.reportFailed(condition.times);
     case "identified":
       return deeds.identified(condition.count);
+    case "requestGranted":
+      return deeds.granted(condition.requestId);
     case "flag":
       return (flags[condition.name] ?? false) === condition.value;
     case "all":

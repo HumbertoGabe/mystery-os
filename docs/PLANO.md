@@ -144,7 +144,7 @@ Tudo que se salva como evidência (página, ficha, fala, linha de registro) usa 
 | P1 (feita) | Laudo errado que gera reação, resumo final com as provas, fio mais grosso com prova | O caso precisa ser resolvível sem errar |
 | P2 (feita) | Fichas confirmadas de três em três | O grupo final só confirma inteiro, para não virar chute |
 | P3 (feita) | Interrogatório | A prova é mostrada sobre uma frase específica. Errar tem efeito visível e nunca trava o caso |
-| P4 | Pedidos oficiais | O pedido precisa de evidência que o justifique |
+| P4 (feita) | Pedidos oficiais | O pedido precisa de evidência que o justifique |
 | P5 | Internet do caso | A busca mostra no máximo cinco resultados |
 | P6 | Arquivo policial | Os nomes só aparecem depois de filtrar |
 | P7 | Histórico do navegador, registros do sistema e pen drives conectados | Mesmas tabelas do arquivo policial |

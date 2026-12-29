@@ -256,6 +256,39 @@ interviews: [
 - `{ type: "revealInterview", interviewId: "iv-0002" }` brings someone that started with `startsHidden`.
 - Two or three people, with two confrontations each, are enough for a case of one hour.
 
+## Requests: what only an authority may give
+
+`requests` in `source.ts` makes the player justify something before getting it, such as a warrant or a phone record.
+
+```ts
+requests: [
+  {
+    id: "rq-0001",
+    title: "...",
+    recipient: "...",
+    description: "What it asks for, and what the proof must show.",
+    accepts: ["m-0002", "st-0003"],
+    minimum: 1,
+    granted: "...",
+    denied: "...",
+  },
+],
+rules: [
+  {
+    id: "r-0006",
+    when: { type: "requestGranted", requestId: "rq-0001" },
+    then: [{ type: "addDevice", deviceId: "dev-0002" }],
+  },
+],
+```
+
+- What it brings comes from a rule: a device, a message, a person to hear, another request.
+- `description` must say what has to be shown, so that a denial is never a surprise. `denied` says what is missing,
+  without naming the proof.
+- The player attaches up to five pieces and may send again with others. The report counts the denials.
+- Use it for the turning points, one or two in a case. Asking permission for everything is only bureaucracy.
+- `{ type: "revealRequest", requestId: "rq-0002" }` offers one that started with `startsHidden`.
+
 ## The resolution
 
 `resolution` in `source.ts` is the text that the player reads after proving everything or giving up. The verifier

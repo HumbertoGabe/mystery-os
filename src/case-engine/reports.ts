@@ -13,6 +13,7 @@ import type { Result } from "../services/vfs/types.ts";
 import type { MysteryDatabase } from "../storage/database.ts";
 import { countInterruptions } from "./interviews.ts";
 import { placeName } from "./places.ts";
+import { countDenied } from "./requests.ts";
 import { gradeReport, MAX_EVIDENCE, type GivenAnswer } from "./report.ts";
 import type {
   ClosedReport,
@@ -246,6 +247,7 @@ export function createReports(db: MysteryDatabase, clock: TimeSource): Reports {
             difficulty,
             failedAttempts: progress.failedAttempts ?? 0,
             interruptedInterviews: countInterruptions(progress),
+            deniedRequests: countDenied(progress),
             method: [...method.values()].sort((a, b) => a.sequence - b.sequence),
             ending,
             ...(content.report.resolution !== undefined && {

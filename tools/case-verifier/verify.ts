@@ -74,7 +74,7 @@ type Item = {
   lock?: DeclaredLock;
 };
 
-const NEUTRAL_ID = /^(f|d|dev|vol|p|m|c|r|q|o|e|k|s|lock|sh|li|iv|tp|cf|st)-\d{3,5}(-root)?$/;
+const NEUTRAL_ID = /^(f|d|dev|vol|p|m|c|r|q|o|e|k|s|lock|sh|li|iv|tp|cf|st|rq)-\d{3,5}(-root)?$/;
 /** Shorter texts, such as "7", would be found everywhere. */
 const SHORTEST_SECRET = 3;
 /** A case that is only reading, or where nothing happens, was boring to play. */
@@ -198,13 +198,14 @@ async function passes(proof: Exclude<Proof, { check: "visual" }>, bytes: Uint8Ar
 
 /** Repeats until nothing new appears: files give facts, facts open files, and rules react. */
 function reach(
-  { devices, rules, interviews = [] }: CasePackage["content"],
+  { devices, rules, interviews = [], requests = [] }: CasePackage["content"],
   items: Map<string, Item>,
   facts: { id: string; sources: ResolvedSource[] }[],
   { mayFail, sheets }: { mayFail: boolean; sheets: SourceSheet[] },
 ) {
   const revealedSheets = new Set<string>();
   const revealedInterviews = new Set<string>();
+  const revealedRequests = new Set<string>();
   const heard = new Set<string>();
   const listen = () => {
     for (const { id, startsHidden, topics, confrontations } of interviews) {
@@ -252,6 +253,11 @@ function reach(
     unlocked: (lockId: string) => [...reachedItems].some((id) => items.get(id)?.lock?.id === lockId),
     reportFailed: () => mayFail,
     identified: (count: number) => confirmed() >= count,
+    granted: (requestId: string) => {
+      const request = requests.find(({ id }) => id === requestId);
+      if (!request || (request.startsHidden && !revealedRequests.has(requestId))) return false;
+      return request.accepts.filter((id) => has(id) && !delivered.has(id)).length >= request.minimum;
+    },
   };
   const progress = () => reachedItems.size + reachedFacts.size + state.firedRuleIds.length;
   let before = -1;
@@ -281,6 +287,7 @@ function reach(
       if (action.type === "deliverToInbox") delivered.add(action.messageId);
       if (action.type === "revealQuestion") revealedQuestions.add(action.questionId);
       if (action.type === "revealSheet") revealedSheets.add(action.sheetId);
+      if (action.type === "revealRequest") revealedRequests.add(action.requestId);
       if (action.type === "revealInterview") revealedInterviews.add(action.interviewId);
     }
   }
@@ -373,7 +380,7 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
   }
   const opened = read.value;
   const { content, manifest } = opened;
-  const { interviews = [] } = content;
+  const { interviews = [], requests = [] } = content;
 
   // 1. IDs. The reader already checked that they are unique and that references exist.
   const locks = declaredLocks(source);
@@ -393,6 +400,7 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
     ...(content.sheets?.sheets ?? []),
     ...(content.sheets?.lists ?? []),
     ...(content.sheets?.lists ?? []).flatMap(({ options }) => options),
+    ...requests,
     ...interviews,
     ...interviews.flatMap(({ topics, confrontations }) => [...topics, ...confrontations]),
     ...interviews.flatMap(statementsOf),
@@ -476,6 +484,19 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
     else failures.push(`${id} cannot be reached`);
   }
 
+  const waitsFor = (condition: Condition, requestId: string): boolean =>
+    "of" in condition
+      ? condition.of.some((part) => waitsFor(part, requestId))
+      : condition.type === "requestGranted" && condition.requestId === requestId;
+  for (const { id, accepts } of requests) {
+    if (accepts.some((itemId) => !items.has(itemId))) {
+      failures.push(`${id} accepts evidence that does not exist`);
+    }
+    if (!deeds.granted(id)) failures.push(`${id} can never be granted`);
+    if (!content.rules.some(({ when }) => waitsFor(when, id))) {
+      failures.push(`${id} brings nothing when granted`);
+    }
+  }
   for (const { topics, confrontations } of interviews) {
     for (const { id, accepts } of confrontations) {
       if (accepts.some((itemId) => !items.has(itemId))) {
@@ -503,7 +524,7 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
   // What waits for the player at the start is not an answer to anything they did.
   const atStart: RuleState = { firedRuleIds: [], flags: {} };
   const no = () => false;
-  const nothingDone = { opened: no, analyzed: no, unlocked: no, evidenceSaved: no, contradicted: no, reportFailed: no, identified: no };
+  const nothingDone = { opened: no, analyzed: no, unlocked: no, evidenceSaved: no, contradicted: no, reportFailed: no, identified: no, granted: no };
   fireRules(content.rules, atStart, nothingDone);
   const visibleReactions = content.rules.filter(
     ({ id, then }) =>

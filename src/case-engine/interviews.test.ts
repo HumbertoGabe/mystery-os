@@ -1,5 +1,6 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
+import { plain } from "../../fixtures/smoke-case/plain.ts";
 import source from "../../fixtures/smoke-case/source.ts";
 import { buildCase } from "../../tools/case-builder/build.ts";
 import { createInvestigation, type Investigation } from "../services/evidence/investigation.ts";
@@ -171,10 +172,8 @@ describe("interviews", () => {
 
   it("asks before losing what was said to a new version", async () => {
     await interviews.ask(CASE, ONE, "tp-0001");
-    const next = structuredClone(own);
+    const next = plain(own);
     next.manifest.version = "9.0.0";
-    delete next.interviews;
-    next.rules = [];
     const result = await cases.importPackage(await buildCase(next, { kdfIterations: 1 }));
     expect(result).toMatchObject({ ok: false, error: { code: "RESET_REQUIRED" } });
   });

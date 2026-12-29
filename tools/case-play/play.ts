@@ -7,6 +7,7 @@ import type { StoredAnswer, VisibleQuestion } from "../../src/case-engine/report
 import { createHints } from "../../src/case-engine/hints.ts";
 import { createInterviews } from "../../src/case-engine/interviews.ts";
 import { createReports } from "../../src/case-engine/reports.ts";
+import { createRequests } from "../../src/case-engine/requests.ts";
 import { createSheets } from "../../src/case-engine/sheets.ts";
 import type { Answer } from "../../src/services/crypto/canonical.ts";
 import { addCard, addLink, updateLink } from "../../src/services/board/board.ts";
@@ -56,6 +57,8 @@ const HELP = `Commands:
   callback <person>             call back who left
   collect statement <person> <statement>
                                 save a statement as evidence
+  requests                      official requests, numbered, with the answers so far
+  request <number> <evidence>   send one with evidence numbers (1 or 1,3), up to five
   questions                     questions of the report and current answers
   answer <question> <value>     option number (1 or 1,3), date (2026-01-31T14:05) or code
   attach <question> <evidence>  evidence numbers (1 or 1,3), up to five, replacing the previous
@@ -95,6 +98,7 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
   const hints = createHints(db, clock);
   const boards = createBoards(db, clock);
   const sheets = createSheets(db, clock);
+  const requests = createRequests(db, clock);
   const interviews = createInterviews(db, clock);
   const communications = createCommunications(db);
   const search = createSearch(db, communications);
@@ -184,6 +188,15 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
       "Perguntas:",
       ...questions,
     ].join("\n");
+  }
+
+  async function evidenceAt(list: string | undefined): Promise<string[]> {
+    const evidence = await investigation.list(caseId);
+    return (list ?? usage()).split(",").map((part) => {
+      const item = evidence.find(({ number }) => number === Number(part));
+      if (!item) throw new PlayFailure("No such evidence.");
+      return item.id;
+    });
   }
 
   const pathsOf = async (files: VirtualFile[]) =>
@@ -521,6 +534,26 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
       return changed(await describePerson(position));
     },
 
+    requests: async () => {
+      const lines = (await requests.list(caseId)).flatMap((one, index) => [
+        `${String(index + 1)}. ${one.title} (para ${one.recipient})`,
+        `   ${one.description}`,
+        ...one.attempts.map(({ evidence, isGranted, reply: answer }) => {
+          const numbers = evidence.map(({ number }) => String(number)).join(", ");
+          return `   Evidências ${numbers}: ${isGranted ? "ACEITO" : "NEGADO"}. ${answer}`;
+        }),
+      ]);
+      return reply(lines.join("\n") || "Nenhum pedido.");
+    },
+
+    request: async ([position, list]) => {
+      const { id } = (await requests.list(caseId))[Number(position) - 1] ?? usage();
+      const result = await requests.send(caseId, id, await evidenceAt(list));
+      if (result === "repeated") return reply("Isso já foi enviado e negado.");
+      if (result === null) return reply("Este pedido não pode ser enviado assim.");
+      return changed(result === "granted" ? "Pedido aceito." : "Pedido negado.");
+    },
+
     questions: async () => {
       const { questions, answers } = await draft();
       const evidence = await investigation.list(caseId);
@@ -551,12 +584,7 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
 
     attach: async ([position, list]) => {
       const { answer } = await questionAt(position);
-      const evidence = await investigation.list(caseId);
-      const evidenceIds = (list ?? usage()).split(",").map((part) => {
-        const item = evidence.find(({ number }) => number === Number(part));
-        if (!item) throw new PlayFailure("No such evidence.");
-        return item.id;
-      });
+      const evidenceIds = await evidenceAt(list);
       if (evidenceIds.length > 5) throw new PlayFailure("At most five.");
       await reports.saveAnswer({ ...answer, evidenceIds });
       return changed(`${String(evidenceIds.length)} anexada(s)`);

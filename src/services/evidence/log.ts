@@ -84,6 +84,7 @@ export async function deedsOf(db: MysteryDatabase, progress: CaseProgress): Prom
     contradicted: (one, other) =>
       progress.contradictions?.some((pair) => pair.includes(one) && pair.includes(other)) ?? false,
     reportFailed: (times) => (progress.failedAttempts ?? 0) >= times,
+    granted: (id) => progress.requests?.[id]?.some(({ isGranted }) => isGranted) ?? false,
     identified: (count) => (progress.confirmedSheetIds?.length ?? 0) >= count,
   };
 }
@@ -148,6 +149,18 @@ export async function react(db: MysteryDatabase, progress: CaseProgress): Promis
         title: "Mais alguém para ouvir",
         body: person.name,
         target: { kind: "interview", id: person.id },
+      };
+    }
+    if (action.type === "revealRequest") {
+      const request = stored.content.requests?.find(({ id }) => id === action.requestId);
+      const known = progress.revealedRequestIds ?? [];
+      if (!request?.startsHidden || known.includes(request.id)) return undefined;
+      progress.revealedRequestIds = [...known, request.id];
+      progress.unseenIds = [...(progress.unseenIds ?? []), request.id];
+      return {
+        title: "Novo pedido possível",
+        body: request.title,
+        target: { kind: "request", id: request.id },
       };
     }
     if (action.type === "deliverToInbox") {

@@ -59,6 +59,7 @@ export type ClosedReport = {
   difficulty?: Difficulty;
   /** Times that someone left because the proof said nothing. */
   interruptedInterviews?: number;
+  deniedRequests?: number;
   /** Deliveries before this one that were not confirmed. Missing in older reports. */
   failedAttempts?: number;
   method: CustodyLine[];

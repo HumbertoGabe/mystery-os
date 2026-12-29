@@ -9,6 +9,7 @@ import type {
   Interview,
   MailMessage,
   Manifest,
+  OfficialRequest,
   Person,
   Question,
   Rule,
@@ -118,6 +119,11 @@ export type SourceInterview = Omit<Interview, "startsHidden" | "confrontations">
   })[];
 };
 
+export type SourceRequest = Omit<OfficialRequest, "startsHidden" | "accepts"> & {
+  startsHidden?: boolean;
+  accepts: SourceItem[];
+};
+
 /** What a case author writes. `source.ts` in the case folder exports one as default. */
 export type CaseSource = {
   manifest: Omit<Manifest, "formatVersion" | "packing" | "kdfIterations">;
@@ -132,6 +138,7 @@ export type CaseSource = {
   questions: SourceQuestion[];
   sheets?: { lists: SheetList[]; sheets: SourceSheet[] };
   interviews?: SourceInterview[];
+  requests?: SourceRequest[];
   endings: SourceEnding[];
   defaultEnding: EndingBody;
   /** What really happened, for who finishes or gives up. The verifier demands it. */

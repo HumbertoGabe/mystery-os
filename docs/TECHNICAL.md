@@ -280,6 +280,13 @@ This differs from the blueprint, where a delivery always closes the case: the pl
 - Evidence of kind `statement` has the ID of the person in `source.deviceId`. `placeName` gives the text for both cases.
 - Accepted proofs are plain IDs in the stored case, like the accepted evidence of the questions.
 
+## Requests
+
+- `progress.requests` keeps every attempt with the numbers and titles of its evidence, since the evidence may be removed.
+- A request only answers. What it brings is a rule with `requestGranted`, and the verifier refuses one that brings nothing.
+- `list` never says what is accepted, nor how many pieces are needed.
+- Tests that remove items of the fixture start from `plain(source)`, in `fixtures/smoke-case/plain.ts`.
+
 ## Sheets
 
 - `sheets.json` is one of the `optionalSchemas`: files that a package may lack, since older cases do not have them.

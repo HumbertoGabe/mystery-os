@@ -39,6 +39,7 @@ export const applicationIds = {
   report: "report",
   sheets: "sheets",
   interviews: "interviews",
+  requests: "requests",
   settings: "settings",
   viewer: "viewer",
   notepad: "notepad",

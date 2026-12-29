@@ -17,7 +17,7 @@ const encoded = new TextDecoder().decode(encodeSteps(new TextEncoder().encode("�
 const source: CaseSource = {
   manifest: {
     id: "smoke-case",
-    version: "1.9.0",
+    version: "1.10.0",
     title: "Caso de teste",
     summary: "Dados técnicos para testar a plataforma. Não tem história.",
     estimatedMinutes: 5,
@@ -273,6 +273,11 @@ const source: CaseSource = {
       then: [{ type: "deliverToInbox", messageId: "m-0004" }],
     },
     {
+      id: "r-0006",
+      when: { type: "requestGranted", requestId: "rq-0001" },
+      then: [{ type: "notify", title: "Registro de teste", body: "O registro chegou." }],
+    },
+    {
       id: "r-0005",
       when: { type: "identified", count: 3 },
       then: [{ type: "notify", title: "Fichas de teste", body: "As três fichas estão certas." }],
@@ -437,6 +442,18 @@ const source: CaseSource = {
       accepted: ["PD-55"],
       acceptedEvidence: ["f-0101"],
       minimumEvidence: 1,
+    },
+  ],
+  requests: [
+    {
+      id: "rq-0001",
+      title: "Registro de entrada",
+      recipient: "Setor de teste",
+      description: "Pede o registro de entrada de teste. Mostre que a tabela foi mesmo recebida.",
+      accepts: ["m-0002", "st-0003"],
+      minimum: 1,
+      granted: "O pedido foi aceito.",
+      denied: "Nada do que foi anexado mostra que a tabela foi recebida.",
     },
   ],
   interviews: [

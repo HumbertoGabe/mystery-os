@@ -22,6 +22,7 @@ import { DERIVED_ID, splitStoredId, storedId } from "./ids.ts";
 import { readPackage, type PackageErrorCode } from "./package.ts";
 import { visibleInterviews } from "./interviews.ts";
 import { statementsOf } from "./places.ts";
+import { visibleRequests } from "./requests.ts";
 import { visibleSheets } from "./sheets.ts";
 import type { Briefing, CasePackage, Device, Person } from "./schemas.ts";
 
@@ -67,12 +68,13 @@ export type CaseDetails = CaseSummary & {
 };
 
 /** Applications that not every case uses. */
-export type Feature = "sheets" | "interviews";
+export type Feature = "sheets" | "interviews" | "requests";
 
 function featuresOf(stored: StoredCase, progress: CaseProgress): Feature[] {
   const found: Record<Feature, unknown[]> = {
     sheets: visibleSheets(stored, progress),
     interviews: visibleInterviews(stored, progress),
+    requests: visibleRequests(stored, progress),
   };
   return (Object.keys(found) as Feature[]).filter((feature) => found[feature].length > 0);
 }
@@ -251,6 +253,8 @@ export function createCases(db: MysteryDatabase): Cases {
       });
     });
     if (!keepsInterviews) return false;
+    const requestIds = new Set(next.stored.content.requests?.map(({ id }) => id));
+    if (Object.keys(progress.requests ?? {}).some((id) => !requestIds.has(id))) return false;
     const optionIds = (sheets?.lists ?? []).map(({ options }) => options.map(({ id }) => id));
     const sheetIds = new Set(sheets?.sheets.map(({ id }) => id));
     const keepsSheets = Object.entries(progress.sheetChoices ?? {}).every(

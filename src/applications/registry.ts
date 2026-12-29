@@ -19,6 +19,7 @@ import {
   NotebookObject,
   PhoneObject,
   PictureObject,
+  RequestObject,
   SafeObject,
   SheetsObject,
 } from "../shared/components/objects.tsx";
@@ -38,6 +39,7 @@ import { Properties } from "./properties/Properties.tsx";
 import { Report } from "./report/Report.tsx";
 import { SearchApp } from "./search/SearchApp.tsx";
 import { InterviewsApp } from "./interviews/InterviewsApp.tsx";
+import { RequestsApp } from "./requests/RequestsApp.tsx";
 import { SheetsApp } from "./sheets/SheetsApp.tsx";
 import { Settings } from "./settings/Settings.tsx";
 import { TerminalApp } from "./terminal/TerminalApp.tsx";
@@ -150,6 +152,22 @@ export const applications: Application[] = [
       does: "Faz perguntas às pessoas do caso e guarda tudo o que elas disseram.",
       when: "Se uma frase não combina com o que você achou, mostre a evidência sobre aquela frase. Depois de três provas sem relação, a pessoa vai embora, mas dá para chamar de novo.",
       example: "alguém diz que não estava lá, e uma foto mostra que estava.",
+    },
+  },
+  {
+    id: applicationIds.requests,
+    title: "Pedidos",
+    icon: RequestObject,
+    component: RequestsApp,
+    defaultSize: { width: 980, height: 640 },
+    minSize: { width: 600, height: 380 },
+    allowsMultiple: false,
+    isListed: true,
+    needs: "requests",
+    help: {
+      does: "Pede a uma autoridade o que você não pode pegar sozinho.",
+      when: "Anexe só as evidências que justificam o pedido. Se for negado, junte uma prova melhor e envie de novo.",
+      example: "para receber outro aparelho, mostre por que ele tem a ver com o caso.",
     },
   },
   {

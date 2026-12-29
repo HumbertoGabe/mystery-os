@@ -76,6 +76,14 @@ Aparece nos casos em que há pessoas para ouvir.
 - Mostrar de novo a mesma prova sobre a mesma frase não conta.
 - O ícone ao lado de cada frase salva o que foi dito como evidência. Dá para usar no Quadro e no laudo.
 
+### Pedidos
+
+Aparece nos casos em que você precisa de autorização para receber alguma coisa.
+
+- Leia o que o pedido precisa mostrar, marque até cinco evidências e clique em **Enviar pedido**.
+- Se for negado, a resposta diz o que faltou. Mude os anexos e envie de novo. O laudo conta os pedidos negados.
+- Quando for aceito, o que você pediu chega por um aviso.
+
 ### Fichas
 
 Aparece nos casos em que você precisa descobrir quem é quem. Cada ficha tem uma pergunta e, às vezes, um trecho de foto.

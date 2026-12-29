@@ -425,3 +425,14 @@ export const InterviewObject = object(
     <circle cx="42" cy="76.5" r="2.5" fill="#F5ECD6" />
   </>,
 );
+
+export const RequestObject = object(
+  <>
+    <path d="M14 10h40l14 14v58H14z" fill="#F5ECD6" />
+    <path d="M54 10v14h14z" fill="#D8CBA8" />
+    <path d="M23 26h22M23 35h34M23 43h34M23 51h20" stroke="#A79C80" strokeWidth="3" strokeLinecap="round" />
+    <rect x="44" y="70" width="32" height="9" rx="3" fill="#5A3A2C" />
+    <path d="M52 70q3-9 1-16a7 7 0 1 1 14 0q-2 7 1 16z" fill="#A56B47" />
+    <path d="M22 68h16" stroke="#A8453F" strokeWidth="4" strokeLinecap="round" />
+  </>,
+);
