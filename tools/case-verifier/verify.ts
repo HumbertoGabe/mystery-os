@@ -18,6 +18,7 @@ import { openLock, readLock } from "../../src/services/crypto/locks.ts";
 import { extractZip } from "../../src/services/forensics/archives.ts";
 import { decodeSteps } from "../../src/services/forensics/codecs.ts";
 import { readMetadata } from "../../src/services/forensics/metadata.ts";
+import { readPdfText } from "../../src/services/forensics/pdf.ts";
 import { identify } from "../../src/services/forensics/signatures.ts";
 import { findStrings } from "../../src/services/forensics/strings.ts";
 import { decodeText } from "../../src/shared/text.ts";
@@ -72,6 +73,8 @@ type DeclaredLock = {
 /** A file or message the player can get. Files may come out of other files. */
 type Item = {
   bytes: Uint8Array;
+  /** Set for a PDF, whose bytes do not show what the player reads. */
+  pdfText?: string;
   name: string;
   /** What must arrive first: a volume, a device or, for the inbox, the message itself. */
   place: string;
@@ -129,7 +132,8 @@ async function collectItems(opened: CasePackage, locks: DeclaredLock[], failures
   const lockById = new Map(locks.map((lock) => [lock.id, lock]));
 
   const add = async (id: string, item: Item): Promise<void> => {
-    items.set(id, item);
+    const pdfText = await readPdfText(item.bytes);
+    items.set(id, pdfText === null ? item : { ...item, pdfText });
     const { bytes, place } = item;
     const archive = extractZip(bytes);
     if (archive.ok) {
@@ -205,18 +209,24 @@ async function collectItems(opened: CasePackage, locks: DeclaredLock[], failures
   return { items, openedLocks };
 }
 
-/** Text files are read. In any other file, only the strings tool shows text. */
-function showsText(bytes: Uint8Array, text: string): boolean {
+/** What the player reads in the item. Of an unreadable file, its bytes as text. */
+const textOf = (item: Item | undefined) =>
+  item ? (item.pdfText ?? decodeText(item.bytes)) : "";
+
+/** Text files and PDFs are read. In any other file, only the strings tool shows text. */
+function showsText({ bytes, pdfText }: Pick<Item, "bytes" | "pdfText">, text: string): boolean {
   if (text === "") return false;
+  if (pdfText?.includes(text)) return true;
   if (!bytes.includes(0)) return decodeText(bytes).includes(text);
   return findStrings(bytes).some((found) => found.text.includes(text));
 }
 
 /** True when the tool shows the clue. Visual clues are counted elsewhere. */
-async function passes(proof: Exclude<Proof, { check: "visual" }>, bytes: Uint8Array) {
+async function passes(proof: Exclude<Proof, { check: "visual" }>, item: Item) {
+  const { bytes } = item;
   switch (proof.check) {
     case "textContains":
-      return showsText(bytes, proof.value);
+      return showsText(item, proof.value);
     case "metadata":
       return (await readMetadata(bytes)).some(
         ({ name, value }) => name === proof.field && value === proof.value,
@@ -225,9 +235,9 @@ async function passes(proof: Exclude<Proof, { check: "visual" }>, bytes: Uint8Ar
       return identify(bytes)?.format === proof.format;
     case "decodes": {
       const { steps, contains, input } = proof;
-      if (steps.length === 0 || (input !== undefined && !showsText(bytes, input))) return false;
+      if (steps.length === 0 || (input !== undefined && !showsText(item, input))) return false;
       const decoded = decodeSteps(input === undefined ? bytes : new TextEncoder().encode(input), steps);
-      return decoded.ok && showsText(decoded.value, contains);
+      return decoded.ok && showsText({ bytes: decoded.value }, contains);
     }
     case "hashDiffers":
       return /^[0-9a-f]{64}$/.test(proof.reference) && (await sha256(bytes)) !== proof.reference;
@@ -311,7 +321,7 @@ function reach(
       if (heard.has(id)) continue;
       const normal = normalizeAddress(address);
       const isWritten = [...reachedItems].some((itemId) =>
-        decodeText(items.get(itemId)?.bytes ?? new Uint8Array()).toLowerCase().includes(normal),
+        textOf(items.get(itemId)).toLowerCase().includes(normal),
       );
       if (isIndexed || isWritten) heard.add(id);
     }
@@ -356,6 +366,7 @@ function waysToFind(item: Item, proof: Proof, isOnInitialDevice: boolean): strin
   if (!isOnInitialDevice && !["statement", "page", "record"].includes(item.kind)) ways.push("later arrival");
   if (proof.check === "visual") ways.push("image");
   else if (proof.check !== "textContains") ways.push(proof.check);
+  else if (item.pdfText?.includes(proof.value)) return ways.length > 0 ? ways : ["reading"];
   else if (item.kind === "file" && item.bytes.includes(0)) ways.push("strings");
   else if (/\.[ct]sv$/i.test(item.name)) ways.push("table");
   return ways.length > 0 ? ways : ["reading"];
@@ -502,7 +513,7 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
         result.clues.visual += 1;
       } else {
         result.clues.total += 1;
-        isShown = bytes !== undefined && (await passes(proof, bytes));
+        isShown = found !== undefined && (await passes(proof, found));
         if (isShown) result.clues.passed += 1;
         else if (bytes) failures.push(`${id} source ${String(index + 1)} does not show in the file`);
       }
@@ -674,20 +685,16 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
     const problems: string[] = [];
     if (!openedLocks.has(id)) problems.push("was not opened");
     if (!reachedFacts.has(passwordFact)) problems.push("has a password that cannot be found");
-    const isWritten = [...reachedItems].some((itemId) => {
-      const bytes = items.get(itemId)?.bytes;
-      return bytes !== undefined && decodeText(bytes).includes(password);
-    });
+    const isWritten = [...reachedItems].some((itemId) => textOf(items.get(itemId)).includes(password));
     const factsInside = new Set(
       facts
         .filter(({ sources }) => sources.some(({ itemId }) => isInside(itemId, id)))
         .map((fact) => fact.id),
     );
     problems.push(...storyProblems(story, { people, factsInside, factIds }));
-    const givers = [...reachedItems].filter((itemId) => {
-      const bytes = items.get(itemId)?.bytes;
-      return bytes !== undefined && givesPassword(decodeText(bytes), password);
-    });
+    const givers = [...reachedItems].filter((itemId) =>
+      givesPassword(textOf(items.get(itemId)), password),
+    );
     if (givers.length > 0) problems.push("has its password written as a password");
     if (isExact && !isWritten) {
       problems.push("needs an exact password that is not written anywhere");
@@ -721,8 +728,10 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
       `too few everyday things: ${String(result.everyday.passed)} of ${String(result.everyday.total)}`,
     );
   }
-  const texts = [...items].flatMap(([id, { bytes, kind }]) =>
-    kind === "file" && bytes.includes(0) ? [] : [{ id, text: decodeText(bytes) }],
+  const texts = [...items].flatMap(([id, item]) =>
+    item.kind === "file" && item.pdfText === undefined && item.bytes.includes(0)
+      ? []
+      : [{ id, text: textOf(item) }],
   );
   failures.push(...inconsistencies(content, texts, new Set([...clues, ...usedIds])));
 

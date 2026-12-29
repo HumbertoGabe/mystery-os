@@ -2,7 +2,7 @@
 
 Installed versions. `package-lock.json` is authoritative. Requires Node.js 22.18 or newer.
 
-**Updated at:** J1, the improvements asked for after playing. It added no dependency
+**Updated at:** the PDF reader, which added `pdfjs-dist`
 
 ## Runtime
 
@@ -13,6 +13,7 @@ Installed versions. `package-lock.json` is authoritative. Requires Node.js 22.18
 | @fontsource/averia-serif-libre | 6.0.0 | Font of titles, bundled locally |
 | @fontsource-variable/jetbrains-mono | 6.0.1 | Font for technical data, bundled locally |
 | exifr | 7.1.3 | Reads embedded image metadata |
+| pdfjs-dist | 6.5.438 | Shows PDFs and reads their text and metadata. 37 MB installed, about 1.8 MB in the game, loaded with the first PDF |
 | zustand | 5.1.1 | Window, context menu and notification state |
 | dexie | 4.4.7 | IndexedDB access and live queries |
 | fflate | 0.8.4 | Reads and writes ZIP files, including backups |
@@ -51,5 +52,6 @@ Installed versions. `package-lock.json` is authoritative. Requires Node.js 22.18
 
 | Package | Limit | Reason |
 |---|---|---|
+| pdfjs-dist | exactly 6.5.438 | The style `.pdf-text` in `src/index.css` repeats rules of this version. Compare it with `.textLayer` in `web/pdf_viewer.css` when updating |
 | typescript | 6.0.x | typescript-eslint 8.78.0 requires a version below 6.1 |
 | @types/node | 24.x | Matches the Node.js version in use |

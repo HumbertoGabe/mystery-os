@@ -6,6 +6,7 @@ import { INCLUDE, OMIT, type CaseSource, type SourceItem } from "../../tools/cas
 import { recording } from "../../tools/case-builder/recording.ts";
 import { callLog, contactList } from "../../tools/case-builder/phone.ts";
 import { mix, paintSound, tones, toWav } from "../../tools/case-builder/sound.ts";
+import { writePdf } from "./pdf.ts";
 import { photo } from "./photo.ts";
 
 const RATE = 8000;
@@ -34,7 +35,7 @@ const encoded = new TextDecoder().decode(encodeSteps(new TextEncoder().encode("�
 const source: CaseSource = {
   manifest: {
     id: "smoke-case",
-    version: "1.19.0",
+    version: "1.20.0",
     title: "Caso de teste",
     summary: "Dados técnicos para testar a plataforma. Não tem história.",
     estimatedMinutes: 5,
@@ -108,6 +109,25 @@ const source: CaseSource = {
                       paintSound(painted, { rate: RATE, seconds: 3, lowest: 2200, highest: 3400 }),
                     ),
                     RATE,
+                  ),
+                },
+                {
+                  // The bar on the first page only covers the name, which is still in the file.
+                  id: "f-0011",
+                  name: "relatorio.pdf",
+                  content: writePdf(
+                    [
+                      [
+                        { text: "Documento de teste", y: 240 },
+                        { text: "Codigo coberto: KX-31", y: 200, isCovered: true },
+                      ],
+                      [{ text: "Segunda pagina de teste", y: 240 }],
+                    ],
+                    {
+                      Author: "Pessoa Dois",
+                      Creator: "Escritor 3",
+                      CreationDate: "D:20260226101500-04'00'",
+                    },
                   ),
                 },
                 {

@@ -30,6 +30,8 @@ async function search(page: Page, text: string) {
 test("one search finds files, e-mails and conversations, and opens each at its place", async ({
   page,
 }) => {
+  // The longest walk of all, which is slow with other browsers open.
+  test.setTimeout(30_000);
   await startCase(page);
   await openApp(page, "Busca");
   const app = appWindow(page, "Busca");

@@ -172,6 +172,11 @@ npm ci
 - Port taken: close the game and the development server. The tests use the same ports.
 - Edge not found: the tests use the installed Microsoft Edge.
 
+## A PDF does not open
+
+"Não foi possível mostrar como PDF" is expected when the file is something else with that name, is damaged or asks for a
+password. If no PDF opens, not even the one of the test case, the library is missing: run `npm install` and build again.
+
 ## The room does not move, or there are no animations
 
 The room stands still while a window is open or with the plain wallpaper. Nothing at all moves when Windows has the animation effects off

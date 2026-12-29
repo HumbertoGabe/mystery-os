@@ -1,4 +1,5 @@
 import exifr from "exifr";
+import { isPdf, readPdfInfo } from "./pdf.ts";
 
 /** `name` is the technical name of the field, such as DateTimeOriginal. */
 export type MetadataField = { group: string; name: string; value: string };
@@ -20,6 +21,7 @@ function format(value: unknown): string | null {
  * them would make the result depend on the player's computer.
  */
 export async function readMetadata(bytes: Uint8Array): Promise<MetadataField[]> {
+  if (isPdf(bytes)) return readPdfInfo(bytes);
   let groups: unknown;
   try {
     groups = await exifr.parse(new Uint8Array(bytes), {

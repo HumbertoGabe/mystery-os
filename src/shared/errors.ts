@@ -26,6 +26,7 @@ export const errorMessages = {
   fileMissing: "Este arquivo não existe mais.",
   imageUnreadable:
     "Não foi possível mostrar como imagem. O conteúdo pode não corresponder à extensão.",
+  pdfUnreadable: "Não foi possível mostrar como PDF. O conteúdo pode não corresponder à extensão.",
   audioUnreadable:
     "Não foi possível tocar como áudio. O conteúdo pode não corresponder à extensão.",
   recordingUnreadable:

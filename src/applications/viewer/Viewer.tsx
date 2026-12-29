@@ -15,6 +15,7 @@ import { audioExtensions, imageExtensions } from "./extensions.ts";
 import { readRecording } from "../../services/forensics/recording.ts";
 import type { VirtualFile } from "../../services/vfs/types.ts";
 import { ImageView } from "./ImageView.tsx";
+import { PdfView } from "./PdfView.tsx";
 import { RecordingView } from "./RecordingView.tsx";
 import { MarkdownView } from "../../shared/markdown/MarkdownView.tsx";
 import { TableView } from "./TableView.tsx";
@@ -61,6 +62,9 @@ function Content({ windowId, file, bytes }: RecordingFileProps) {
   }
   if (audioExtensions.includes(extension)) return <AudioFile file={file} bytes={bytes} />;
   if (extension === "cam") return <RecordingFile {...{ windowId, file, bytes }} />;
+  if (extension === "pdf") {
+    return <PdfView bytes={bytes} onCrop={(image, note) => void saveCrop(file.id, image, note)} />;
+  }
   const text = decodeText(bytes);
   if (extension === "md") {
     return (
@@ -86,7 +90,7 @@ export function Viewer({ windowId }: ApplicationProps) {
     <Examination
       windowId={windowId}
       art={PictureObject}
-      prompt="Escolha um arquivo para ver: texto, Markdown, imagem, áudio, tabela CSV ou gravação de câmera."
+      prompt="Escolha um arquivo para ver: texto, Markdown, imagem, PDF, áudio, tabela CSV ou gravação de câmera."
     >
       {({ file, bytes }) => <Content key={file.blobId} {...{ windowId, file, bytes }} />}
     </Examination>

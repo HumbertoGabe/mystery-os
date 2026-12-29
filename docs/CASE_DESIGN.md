@@ -181,6 +181,24 @@ import { dataUrl, renderImage } from "file:///C:/.../misterio/tools/case-builder
 const note = await renderImage({ html: "<style>...</style><div>...</div>", width: 1200, height: 1600, finish: "photo" });
 ```
 
+A contract, a report or an invoice that came as a file is a PDF, made by `renderPdf` in `tools/case-builder/pdf.ts`. A
+paper that somebody photographed or scanned is a picture. Do not make both of the same document without a reason.
+
+```ts
+import { renderPdf } from "file:///C:/.../misterio/tools/case-builder/pdf.ts";
+const contract = await renderPdf({
+  html: "<style>...</style><h1>...</h1>",
+  info: { author: "...", creator: "...", producer: "...", createdAt: "2026-02-26T10:15:00-04:00" },
+});
+```
+
+- `info` appears in Metadados: a contract written after the day that it carries, or by somebody else, can be a clue. Proof:
+  `{ check: "metadata", field: "CreationDate", value: "2026-02-26 10:15:00 -04:00" }`.
+- The player selects, copies and searches the text of a PDF, and compares two of them. The verifier reads it too, with
+  `textContains`. Keep the value inside one line of the page, since a line break counts.
+- A black bar made with CSS hides a word only from the eye. The word is found by selecting it or by the search. If it
+  must really be gone, do not write it. Never leave there the only way to something that the case needs.
+
 `templates.ts`, in the same folder, has pages ready to fill: `receipt`, `statement` (any printed table) and
 `handwritten`. Use them with the finish that fits, and write new HTML only for what they do not cover:
 

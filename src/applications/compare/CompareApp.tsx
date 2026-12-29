@@ -6,6 +6,7 @@ import { typeOf } from "../../desktop/entries.tsx";
 import { useDesktop } from "../../desktop/store.ts";
 import { useLive } from "../../desktop/use-live.ts";
 import { compareTexts, firstDifference, type Part } from "../../services/forensics/compare.ts";
+import { isPdf, readPdfText } from "../../services/forensics/pdf.ts";
 import { extensionOf } from "../../services/vfs/names.ts";
 import type { VirtualFile } from "../../services/vfs/types.ts";
 import { vfs } from "../../services/vfs/workspace.ts";
@@ -171,7 +172,29 @@ function Texts({ one, other }: { one: string; other: string }) {
   );
 }
 
+/** Undefined while it reads. Null when some of the two has no text to compare. */
+function useTexts(a: Side, b: Side): [string, string] | null | undefined {
+  const [texts, setTexts] = useState<[string, string] | null>();
+  useEffect(() => {
+    let isCurrent = true;
+    const read = async ({ bytes }: Side) => {
+      const text = isPdf(bytes) ? await readPdfText(bytes) : decodeUtf8(bytes);
+      return text === null || text.includes("\0") ? null : text;
+    };
+    void Promise.all([read(a), read(b)]).then(([one, other]) => {
+      if (isCurrent) setTexts(one === null || other === null ? null : [one, other]);
+    });
+    return () => {
+      isCurrent = false;
+    };
+    // Mounted again for another pair.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return texts;
+}
+
 function Comparison({ a, b }: { a: Side; b: Side }) {
+  const texts = useTexts(a, b);
   useEffect(() => {
     for (const { file } of [a, b]) {
       investigation.analyzed(file.id, "compare").catch(reportStorageFailure);
@@ -181,10 +204,8 @@ function Comparison({ a, b }: { a: Side; b: Side }) {
   }, []);
   const isImage = [a, b].every(({ file }) => imageExtensions.includes(extensionOf(file.name)));
   if (isImage) return <Images a={a} b={b} />;
-  const [one, other] = [decodeUtf8(a.bytes), decodeUtf8(b.bytes)];
-  if (one !== null && other !== null && !one.includes("\0") && !other.includes("\0")) {
-    return <Texts one={one} other={other} />;
-  }
+  if (texts === undefined) return null;
+  if (texts) return <Texts one={texts[0]} other={texts[1]} />;
   const at = firstDifference(a.bytes, b.bytes);
   return (
     <Message art={ScalesObject}>

@@ -161,6 +161,8 @@ What follows is for who changes the tools.
 - **Verifier.** It plays the rules with the game's own `fireRules` and asks for every hint with `chooseHint`, so
   that it cannot accept a case that the game would not finish.
 - **Sessions of `case-play`** store the actions, not the state, and repeat them on every run.
+- **PDFs.** `renderPdf` prints HTML with Edge. Edge writes its own name and the real date in the file, so that object is
+  replaced and the positions of the others are corrected.
 - **Pictures.** `renderImage` draws HTML in Edge through Playwright, with the network blocked, and adds a finish.
   The grain comes from a seed, so the same source gives the same file on the same computer. `templates.ts` has
   pages ready to fill, whose text is always escaped.
@@ -459,6 +461,17 @@ read. A file belongs to a person when it cites the name, a message when the pers
 `useDesktop.showIn` opens an application that has a single window at a place inside it, even if it was open.
 
 ## Pictures in evidence
+
+### PDFs
+
+- `services/forensics/pdf.ts` is the only place that loads the library, always its `legacy` build, because the case
+  tools read PDFs in Node.js. It judges by the bytes, and gives null for anything that it cannot open.
+- The text of a page is what selecting it would give. A black bar drawn over a word does not remove the word, on purpose.
+- Links and forms of a PDF do nothing: only the drawing and the text are shown.
+- `search.ts` reads the PDFs with `Dexie.waitFor`, and starts each reading in a `setTimeout`. Without both, the browser
+  gives `PrematureCommitError`, and the unit tests do not show it. The texts are kept by content. A file is searched as a PDF only when both its name and its bytes say so. Otherwise the search would reveal a disguise.
+- Dates in the metadata keep the time zone that the file has. Nothing is converted.
+- Fonts must be inside the PDF. The game does not carry the replacement fonts of the library, and uses those of Windows.
 
 "Salvar recorte" in the viewer saves the part of the image that is on screen, turned and with the chosen light.
 Zooming is how the player selects. The crop is a JPEG data address inside the evidence, up to 1600 pixels, so

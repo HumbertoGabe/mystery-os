@@ -7,6 +7,7 @@ import { decodeSteps } from "../forensics/codecs.ts";
 import { formatRow, parseOffset, ROW_BYTES } from "../forensics/hex.ts";
 import { readMetadata } from "../forensics/metadata.ts";
 import { describeType } from "../forensics/signatures.ts";
+import { readPdfText } from "../forensics/pdf.ts";
 import { findStrings } from "../forensics/strings.ts";
 import { foldText } from "../vfs/names.ts";
 import type { Result, VirtualDirectory, VirtualEntry, VirtualFile, Volume } from "../vfs/types.ts";
@@ -43,6 +44,7 @@ const help: [string, string][] = [
   ["grep <texto> <item>", "procura um texto dentro do arquivo ou da pasta"],
   ["file <arquivo>", "identifica o tipo pelo conteúdo"],
   ["strings <arquivo>", "mostra os textos legíveis de qualquer arquivo"],
+  ["pdftotext <arquivo>", "mostra o texto de um PDF"],
   ["xxd [-s posição] [-l tamanho] <arquivo>", "mostra os bytes"],
   ["sha256sum <arquivo>", "calcula o hash SHA-256"],
   ["exif <arquivo>", "mostra os metadados embutidos"],
@@ -302,6 +304,14 @@ export function createTerminal({
       const bytes = need(await vfs.read(file.id));
       await investigation.analyzed(file.id, "signature");
       return `${file.name}: ${describeType(file.name, bytes)}`;
+    },
+
+    pdftotext: async (args) => {
+      const file = await locateFile(only(args, "pdftotext"));
+      const text = await readPdfText(need(await vfs.read(file.id)));
+      if (text === null) throw new TerminalFailure(`${file.name}: não é um PDF que se possa ler.`);
+      await investigation.opened(file.id);
+      return text;
     },
 
     strings: async (args) => {

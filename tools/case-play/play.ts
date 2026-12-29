@@ -14,6 +14,7 @@ import { addCard, addLink, updateLink } from "../../src/services/board/board.ts"
 import { createInvestigation } from "../../src/services/evidence/investigation.ts";
 import { codecs, decodeSteps, type CodecStep } from "../../src/services/forensics/codecs.ts";
 import { readMetadata } from "../../src/services/forensics/metadata.ts";
+import { readPdfText } from "../../src/services/forensics/pdf.ts";
 import { createSearch } from "../../src/services/search/search.ts";
 import { showCell } from "../../src/case-engine/places.ts";
 import { parseCoordinates, showCoordinates, showDistance, showDuration, speeds, lengthOf, toCoordinates, toPoint } from "../../src/services/geo/geo.ts";
@@ -324,6 +325,8 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
       const file = await findFile(path);
       const bytes = need(await vfs.read(file.id));
       await investigation.opened(file.id);
+      const pdf = await readPdfText(bytes);
+      if (pdf !== null) return changed(pdf);
       if (bytes.includes(0)) return changed("Este arquivo não é texto.");
       return changed(decodeText(bytes));
     },

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { writePdf } from "../../fixtures/smoke-case/pdf.ts";
 import source from "../../fixtures/smoke-case/source.ts";
 import { readPackage } from "../../src/case-engine/package.ts";
 import { buildCase } from "../case-builder/build.ts";
@@ -48,6 +49,7 @@ function withProof(proof: Proof, item: string, content?: Uint8Array | string): C
 
 const encoded: CodecStep[] = [{ codec: "base64" }, { codec: "vigenere", key: "LIMA" }];
 const secret = new TextDecoder().decode(encodeSteps(new TextEncoder().encode("Doca 7"), encoded));
+const pdf = writePdf([[{ text: "Joao, Jo\\343o Prado", y: 200, isCovered: true }]], { Author: "Pessoa Um" });
 const binary = new Uint8Array([0, 1, 2, ...new TextEncoder().encode("dono: João"), 0]);
 
 describe("proofs of the forensic tools", () => {
@@ -64,6 +66,11 @@ describe("proofs of the forensic tools", () => {
         "f-0002",
         `Veja isto: ${secret}`,
       ),
+    ],
+    ["the text of a PDF", withProof({ check: "textContains", value: "João Prado" }, "f-0002", pdf)],
+    [
+      "the author of a PDF",
+      withProof({ check: "metadata", field: "Author", value: "Pessoa Um" }, "f-0002", pdf),
     ],
     ["text inside bytes", withProof({ check: "textContains", value: "João" }, "f-0002", binary)],
   ])("accepts %s", async (_, declared) => {
@@ -85,6 +92,7 @@ describe("proofs of the forensic tools", () => {
       "an excerpt that is not in the file",
       withProof({ check: "decodes", steps: encoded, contains: "Doca", input: secret }, "f-0002"),
     ],
+    ["what a PDF does not say", withProof({ check: "textContains", value: "Maria" }, "f-0002", pdf)],
     ["nothing to decode", withProof({ check: "decodes", steps: [], contains: "teste" }, "f-0002")],
   ])("refuses %s", async (_, declared) => {
     expect((await verify(declared)).failures).toContain(
@@ -257,7 +265,7 @@ describe("verifyCase", () => {
         "Sheets verified: 3/3",
         "Statements verified: 4/4",
         "Pages verified: 3/3",
-        "Everyday things: 21/28",
+        "Everyday things: 22/29",
         "Ways of finding things out: 7",
         "Blind playthrough: pending",
         "Warnings: 3",

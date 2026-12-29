@@ -153,7 +153,7 @@ Tudo que se salva como evidência (página, ficha, fala, linha de registro) usa 
 | P10 (feita) | Mapa sem internet, com os lugares das fotos | Desenhado com dados do caso |
 | P11 (feita) | Áudio com espectrograma, comparação de documentos e cabeçalho de e-mail | Todo áudio tem transcrição |
 | P12, finais (feita) | Mais finais, conforme o caminho | Feita junto com F5 e F7 |
-| P12, PDF | Leitor de PDF | Exige uma dependência nova: confirmar com o Delicinha |
+| P12, PDF (feita) | Leitor de PDF | Usa a `pdfjs-dist`, aprovada pelo Delicinha em 29/12/2026 |
 
 ## F1 a F9. Ideias do arquivo de features
 
@@ -174,7 +174,7 @@ cor, ordem, ícone, contador ou mensagem.
 - Recuperar arquivos apagados, com pedaços faltando.
 - Histórico do navegador, registros do sistema e pen drives já conectados.
 - Mapa com os lugares das fotos, desenhado sem internet.
-- Leitor de PDF (exige aprovar uma dependência), comparação de documentos e cabeçalho completo de e-mail.
+- Leitor de PDF, comparação de documentos e cabeçalho completo de e-mail.
 
 ## N4. Caso vivo
 

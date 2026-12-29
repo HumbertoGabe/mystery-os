@@ -1,4 +1,4 @@
-import { chromium } from "@playwright/test";
+import { chromium, type Page } from "@playwright/test";
 import { toBase64 } from "../../src/services/crypto/bytes.ts";
 
 /**
@@ -123,18 +123,32 @@ async function applyFinish({ source, finish, seed, width, height }: Task): Promi
   );
 }
 
-/** A JPEG without metadata: add it with `withMetadata`. Uses the Edge that Windows has. */
-export async function renderImage(options: RenderOptions): Promise<Uint8Array> {
-  const { html, width, height, finish, seed = 1 } = options;
+/** Uses the Edge that Windows has. */
+export async function withPage<T>(
+  size: { width: number; height: number },
+  use: (page: Page) => Promise<T>,
+): Promise<T> {
   const browser = await chromium.launch({ channel: "msedge" });
   try {
-    const page = await browser.newPage({ viewport: { width, height } });
+    const page = await browser.newPage({ viewport: size });
     // Nothing about a case may leave the computer.
     await page.route(/^(https?|wss?):/, (route) => route.abort());
-    await page.setContent(
-      `<!doctype html><meta charset="utf-8"><style>body{margin:0}</style>${html}`,
-    );
-    await page.evaluate(() => document.fonts.ready);
+    return await use(page);
+  } finally {
+    await browser.close();
+  }
+}
+
+export async function showHtml(page: Page, html: string): Promise<void> {
+  await page.setContent(`<!doctype html><meta charset="utf-8"><style>body{margin:0}</style>${html}`);
+  await page.evaluate(() => document.fonts.ready);
+}
+
+/** A JPEG without metadata: add it with `withMetadata`. */
+export async function renderImage(options: RenderOptions): Promise<Uint8Array> {
+  const { html, width, height, finish, seed = 1 } = options;
+  return withPage({ width, height }, async (page) => {
+    await showHtml(page, html);
     const [needsWidth, needsHeight] = await page.evaluate(() => {
       const { scrollWidth, scrollHeight } = document.documentElement;
       return [scrollWidth, scrollHeight] as const;
@@ -149,7 +163,5 @@ export async function renderImage(options: RenderOptions): Promise<Uint8Array> {
     await page.setContent("");
     const result = await page.evaluate(applyFinish, { source: shot, finish, seed, width, height });
     return new Uint8Array(Buffer.from(result.slice(result.indexOf(",") + 1), "base64"));
-  } finally {
-    await browser.close();
-  }
+  });
 }

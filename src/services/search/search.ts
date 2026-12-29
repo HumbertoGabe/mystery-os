@@ -1,8 +1,10 @@
+import { Dexie } from "dexie";
 import type { ChatMessage, Communications, Mail } from "../../case-engine/communications.ts";
 import { splitStoredId } from "../../case-engine/ids.ts";
 import { INBOX } from "../../case-engine/schemas.ts";
 import type { MysteryDatabase } from "../../storage/database.ts";
 import { decodeText } from "../../shared/text.ts";
+import { readPdfText } from "../forensics/pdf.ts";
 import { extensionOf, foldText } from "../vfs/names.ts";
 import type { VirtualEntry, VirtualFile } from "../vfs/types.ts";
 
@@ -12,7 +14,7 @@ const BEFORE = 40;
 const EXCERPT = 140;
 
 /** Their names say that they are not text. Finding text in them would reveal a disguise. */
-const notText = ["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "zip", "cofre", "pdf"];
+const notText = ["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "zip", "cofre"];
 
 export type SearchKind = "file" | "note" | "mail" | "message";
 export type SearchFilters = {
@@ -80,6 +82,18 @@ const firstMatch = (parts: string[], wanted: string) =>
 type Place = { id: string; name: string; timeZone?: string };
 type Item = { entry: VirtualEntry; path: string; place: Place };
 
+/**
+ * Starts something that is not of the database, for `Dexie.waitFor`. Dexie follows every await of
+ * what starts inside a transaction, and those of a library make it lose the transaction.
+ */
+function apart<T>(work: () => Promise<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      work().then(resolve, reject);
+    });
+  });
+}
+
 const everyone = ({ from, to, cc }: Mail) => [from, ...to, ...cc];
 
 /**
@@ -111,6 +125,9 @@ const orders: Record<SearchOrder, (one: Match, other: Match) => number> = {
 };
 
 export function createSearch(db: MysteryDatabase, communications: Communications): Search {
+  /** The text of each PDF, by the ID of its content, which never changes. */
+  const pdfTexts = new Map<string, string>();
+
   /** Every visible item of the mounted volumes, with its path. */
   async function visibleItems(): Promise<Item[]> {
     const volumes = await db.volumes.filter(({ isMounted }) => isMounted).toArray();
@@ -147,15 +164,27 @@ export function createSearch(db: MysteryDatabase, communications: Communications
 
   /** The text of the files that have one, by ID. */
   async function textsOf(items: Item[]): Promise<Map<string, string>> {
+    const texts = new Map<string, string>();
     const readable = items.flatMap(({ entry }) =>
       entry.kind === "file" &&
       entry.size <= MAX_TEXT_BYTES &&
-      !notText.includes(extensionOf(entry.name))
+      ![...notText, "pdf"].includes(extensionOf(entry.name))
         ? [entry]
         : [],
     );
     const blobs = await db.blobs.bulkGet(readable.map(({ blobId }) => blobId));
-    const texts = new Map<string, string>();
+    for (const { entry } of items) {
+      if (entry.kind !== "file" || extensionOf(entry.name) !== "pdf") continue;
+      let text = pdfTexts.get(entry.blobId);
+      if (text === undefined) {
+        const bytes = (await db.blobs.get(entry.blobId))?.bytes;
+        // Another kind of file with this name stays without a text, so the search does not reveal it.
+        text = bytes && ((await Dexie.waitFor(apart(() => readPdfText(bytes)))) ?? "");
+        if (text === undefined) continue;
+        pdfTexts.set(entry.blobId, text);
+      }
+      texts.set(entry.id, text);
+    }
     readable.forEach(({ id }, index) => {
       const bytes = blobs[index]?.bytes;
       if (bytes && !bytes.includes(0)) texts.set(id, decodeText(bytes));

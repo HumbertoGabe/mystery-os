@@ -30,6 +30,7 @@ const fileTypes: Partial<Record<string, FileType>> = {
   txt: { label: "Texto", icon: PageObject },
   md: { label: "Markdown", icon: PageObject },
   log: { label: "Registro", icon: PageObject },
+  pdf: { label: "Documento PDF", icon: PageObject },
   cofre: { label: "Arquivo protegido", icon: SafeObject },
   zip: { label: "Arquivo ZIP", icon: PackageObject },
   csv: { label: "Tabela", icon: TableObject },

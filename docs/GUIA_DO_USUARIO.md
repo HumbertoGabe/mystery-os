@@ -124,6 +124,15 @@ Aparece nos casos que têm um mapa próprio. Ele não usa a internet.
   aproxima.
 - A medida mostra o tempo a pé, de bicicleta e de carro. Clique nas esquinas para seguir as ruas.
 
+### Documentos PDF
+
+Arquivos `.pdf` abrem no Visualizador, uma página de cada vez.
+
+- Mude de página com **Anterior** e **Próxima** ou com Page Up e Page Down. **Ajustar** volta a página à largura da janela.
+- O texto pode ser selecionado e copiado com Ctrl+C. A **Busca** também procura dentro dos PDFs.
+- **Salvar recorte** guarda na evidência a parte da página que está na tela.
+- **Metadados** mostra quem escreveu, em que programa e quando. O **Comparador** compara os textos de dois PDFs.
+
 ### Áudios
 
 Arquivos `.wav` e `.mp3` abrem no Visualizador.

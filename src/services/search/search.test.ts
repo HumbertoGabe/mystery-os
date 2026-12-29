@@ -9,6 +9,10 @@ import { createVfs, type Vfs } from "../vfs/vfs.ts";
 import { createSearch, DESK, excerptOf, type Search } from "./search.ts";
 
 const packed = await buildCase(source, { kdfIterations: 1 });
+const need = <T>(result: { ok: true; value: T } | { ok: false }): T => {
+  if (!result.ok) throw new Error("failed");
+  return result.value;
+};
 let count = 0;
 let search: Search;
 let vfs: Vfs;
@@ -63,6 +67,21 @@ describe("search", () => {
     ]);
     expect(await ids("7788")).toEqual(["m-0002"]);
     expect(await ids("portao azul")).toEqual(["m-0102"]);
+  });
+
+  it("finds what is written in a PDF, also under a bar", async () => {
+    expect(await search.find("segunda pagina")).toMatchObject({
+      matches: [{ kind: "file", name: "relatorio.pdf", excerpt: "Segunda pagina de teste" }],
+    });
+    expect(await names("kx-31")).toEqual(["relatorio.pdf"]);
+  });
+
+  it("does not reveal a text with the name of a PDF, or a PDF with another name", async () => {
+    const pdf = need(await vfs.read("smoke-case:f-0011"));
+    await vfs.createFile(WORKSTATION.documentsId, "falso.pdf", new TextEncoder().encode("Segredo 5"));
+    await vfs.createFile(WORKSTATION.documentsId, "copia.jpg", pdf);
+    expect(await names("segredo 5")).toEqual([]);
+    expect(await names("segunda pagina")).toEqual(["relatorio.pdf"]);
   });
 
   it("finds the player's notes", async () => {

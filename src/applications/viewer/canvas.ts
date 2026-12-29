@@ -37,7 +37,11 @@ export async function turnImage(url: string, turns: number): Promise<Blob> {
 }
 
 /** What the player sees, as an address that fits in a record. */
-export function cropImage(image: HTMLImageElement, region: Region, filter: string): string {
+export function cropImage(
+  image: HTMLImageElement | HTMLCanvasElement,
+  region: Region,
+  filter: string,
+): string {
   const { x, y, width, height } = region;
   const scale = Math.min(1, MAX_CROP / Math.max(width, height));
   const context = contextOf(width * scale, height * scale);
