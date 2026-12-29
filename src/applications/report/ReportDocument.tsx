@@ -14,7 +14,8 @@ const results: Record<QuestionResult, { label: string; style: string }> = {
 const difficultyLabels = { relaxed: "Relaxado", normal: "Normal", realistic: "Realista" };
 
 export function ReportDocument({ report }: { report: ClosedReport }) {
-  const { ending, questions, hiddenQuestions, method, failedAttempts, resolution } = report;
+  const { ending, questions, hiddenQuestions, method, failedAttempts, resolution, revelations } =
+    report;
   return (
     <article
       aria-label="Laudo pericial"
@@ -66,6 +67,34 @@ export function ReportDocument({ report }: { report: ClosedReport }) {
         <section aria-label="Resolução" className="border-b border-border py-5">
           <h4 className="font-serif text-xl font-bold">O que aconteceu</h4>
           <p className="mt-2 whitespace-pre-line">{resolution}</p>
+        </section>
+      )}
+
+      {revelations !== undefined && (
+        <section aria-label="Onde estava cada coisa" className="border-b border-border py-5">
+          <h4 className="font-serif text-xl font-bold">Onde estava cada coisa</h4>
+          <ol className="mt-3 space-y-4">
+            {revelations.map(({ text, sources }, index) => (
+              <li key={index} className="break-inside-avoid border-l-3 border-accent pl-4">
+                <p className="whitespace-pre-line">{text}</p>
+                <ul className="mt-1.5 text-text-secondary">
+                  {sources.map(({ name, deviceName, evidenceNumber }) => (
+                    <li key={`${deviceName}:${name}`} className="wrap-anywhere">
+                      <span className="font-semibold">{name}</span>
+                      {deviceName !== "" && `, em ${deviceName}`}.{" "}
+                      {evidenceNumber === undefined ? (
+                        "Você não salvou."
+                      ) : (
+                        <span className="font-semibold text-success">
+                          Sua evidência {evidenceNumber}.
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ol>
         </section>
       )}
 

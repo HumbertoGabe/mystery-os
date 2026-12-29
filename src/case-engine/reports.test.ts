@@ -129,3 +129,60 @@ describe("a report closed before cases had a resolution", () => {
     expect(await db.progress.count()).toBe(0);
   });
 });
+
+describe("what a delivery sets off", () => {
+  const install = async (change: (copy: typeof source) => void) => {
+    const copy = structuredClone(short);
+    copy.manifest.version = "9.0.0";
+    change(copy);
+    const imported = await cases.importPackage(await buildCase(copy, { kdfIterations: 1 }));
+    expect(imported.ok).toBe(true);
+  };
+  const titles = async () => (await cases.active())?.notices.map(({ title }) => title);
+
+  it("lets the case answer to a wrong report, at the number of times it asks for", async () => {
+    await install((copy) => {
+      copy.rules = [
+        {
+          id: "r-0001",
+          when: { type: "reportFailed", times: 2 },
+          then: [{ type: "notify", title: "Outro caminho", body: "" }],
+        },
+      ];
+    });
+    await answer("o-0001");
+    await reports.submit(CASE);
+    expect(await titles()).toEqual([]);
+    await reports.submit(CASE);
+    await reports.submit(CASE);
+    expect(await titles()).toEqual(["Outro caminho"]);
+  });
+
+  it("tells where each revelation was, and which ones the player had saved", async () => {
+    await install((copy) => {
+      copy.revelations = [
+        {
+          text: "Primeira.",
+          items: ["f-0002", { extractedFrom: "f-0007", path: "leia.txt" }],
+        },
+        { text: "Segunda.", items: ["m-0002"] },
+      ];
+    });
+    await answer("o-0002", true);
+    expect(JSON.stringify(await reports.draft(CASE))).not.toContain("Primeira.");
+    expect(await reports.submit(CASE)).toMatchObject({
+      value: {
+        revelations: [
+          {
+            text: "Primeira.",
+            sources: [
+              { name: "leia-me.txt", deviceName: "Notebook de teste", evidenceNumber: 1 },
+              { name: "leia.txt", deviceName: "Notebook de teste" },
+            ],
+          },
+          { text: "Segunda.", sources: [{ name: "Re: Planilha de teste" }] },
+        ],
+      },
+    });
+  });
+});

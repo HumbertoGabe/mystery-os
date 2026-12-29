@@ -475,12 +475,16 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
       if (result.error.code !== "NOT_CONFIRMED") throw new PlayFailure("O caso está encerrado.");
       return changed("Alguma coisa neste laudo não se confirma, ou ainda falta descobrir.");
     }
-    const { ending, questions, resolution } = result.value;
+    const { ending, questions, resolution, revelations = [] } = result.value;
     return changed(
       [
         ending.title,
         ending.text,
         ...(resolution === undefined ? [] : ["O que aconteceu:", resolution]),
+        ...revelations.flatMap(({ text, sources }) => [
+          text,
+          ...sources.map(({ name, deviceName }) => `   ${name} (${deviceName})`),
+        ]),
         ...questions.map(
           ({ result: grade }, index) => `Quesito ${String(index + 1)}: ${resultLabels[grade]}`,
         ),

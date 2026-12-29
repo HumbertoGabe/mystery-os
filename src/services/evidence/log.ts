@@ -74,6 +74,7 @@ export async function deedsOf(db: MysteryDatabase, progress: CaseProgress): Prom
     evidenceSaved: (id) => log.some((line) => line.action === "collected" && line.itemId === id),
     contradicted: (one, other) =>
       progress.contradictions?.some((pair) => pair.includes(one) && pair.includes(other)) ?? false,
+    reportFailed: (times) => (progress.failedAttempts ?? 0) >= times,
   };
 }
 

@@ -149,6 +149,12 @@ export function findBrokenReferences(
     }
     for (const id of question.acceptedEvidence) needTarget(id, question.id);
   }
+  for (const { sources } of report.revelations ?? []) {
+    for (const { itemId, originId } of sources) {
+      needTarget(itemId, "a revelation");
+      need(targetIds, originId, "a revelation");
+    }
+  }
   for (const ending of report.endings) {
     for (const id of ending.selectedBy) need(questionIds, id, ending.id);
   }

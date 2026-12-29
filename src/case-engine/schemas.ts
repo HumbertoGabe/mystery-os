@@ -117,6 +117,8 @@ export type Condition =
   | { type: "evidenceSaved"; targetId: string }
   /** The player said on the board that these two do not fit together, in any order. */
   | { type: "contradiction"; targetIds: [string, string] }
+  /** The report was delivered at least so many times without being confirmed. */
+  | { type: "reportFailed"; times: number }
   | { type: "flag"; name: string; value: boolean }
   | { type: "all"; of: Condition[] }
   | { type: "any"; of: Condition[] };
@@ -128,6 +130,7 @@ export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.strictObject({ type: z.literal("unlocked"), lockId: id }),
     z.strictObject({ type: z.literal("evidenceSaved"), targetId: id }),
     z.strictObject({ type: z.literal("contradiction"), targetIds: z.tuple([id, id]) }),
+    z.strictObject({ type: z.literal("reportFailed"), times: z.int().positive() }),
     z.strictObject({ type: z.literal("flag"), ...flag }),
     z.strictObject({ type: z.literal("all"), of: z.array(conditionSchema).min(1) }),
     z.strictObject({ type: z.literal("any"), of: z.array(conditionSchema).min(1) }),
@@ -187,12 +190,23 @@ export const endingSchema = z.strictObject({
   body: sealedSchema,
 });
 
+/**
+ * One part of the truth and where it was. The device holds `originId`, and `name` is of the item
+ * itself, which the player may never have taken out.
+ */
+export const revelationSchema = z.strictObject({
+  text: z.string().min(1),
+  sources: z.array(z.strictObject({ itemId: id, originId: id, name: z.string() })).min(1),
+});
+
 export const reportSchema = z.strictObject({
   questions: z.array(questionSchema),
   endings: z.array(endingSchema),
   defaultEnding: endingBodySchema,
   /** What really happened, shown once the case is over. Missing in cases from before it existed. */
   resolution: z.string().min(1).exactOptional(),
+  /** Shown after the resolution, in this order. */
+  revelations: z.array(revelationSchema).exactOptional(),
 });
 
 /** Every JSON file inside `content.bin`, by name. */
@@ -223,6 +237,7 @@ export type Question = z.infer<typeof questionSchema>;
 export type Sealed = z.infer<typeof sealedSchema>;
 export type Ending = z.infer<typeof endingSchema>;
 export type EndingBody = z.infer<typeof endingBodySchema>;
+export type Revelation = z.infer<typeof revelationSchema>;
 export type Report = z.infer<typeof reportSchema>;
 
 export type CaseContent = {

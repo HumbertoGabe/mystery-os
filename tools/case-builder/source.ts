@@ -116,4 +116,6 @@ export type CaseSource = {
   defaultEnding: EndingBody;
   /** What really happened, for who finishes or gives up. The verifier demands it. */
   resolution?: string;
+  /** The parts of the truth, in order, each with the items that show it. */
+  revelations?: { text: string; items: SourceItem[] }[];
 };

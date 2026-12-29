@@ -164,7 +164,7 @@ rules: [
 ```
 
 Conditions: `opened`, `analyzed` (with `hash`, `hex`, `signature`, `strings`,
-`metadata` or `decoder`), `unlocked`, `evidenceSaved`, `contradiction`, `flag`,
+`metadata` or `decoder`), `unlocked`, `evidenceSaved`, `contradiction`, `reportFailed`, `flag`,
 `all` and `any`. A device given by a rule has `isInitial: false`, and a question has
 `startsHidden: true`. New devices and questions announce themselves. `deliverToInbox` brings an e-mail to
 the investigator: a client who insists, a colleague with a result, a threat.
@@ -173,6 +173,10 @@ the investigator: a client who insists, a colleague with a result, a threat.
 evidence and linked them on the Quadro as "Não combinam", in any order. Use it for a lie that two items reveal
 together, such as a photo and a message about the same hour. The game never says that a pair is wrong, so do not make
 the case depend on a pair that nothing suggests. In `case-play`, the command is `contradict 1 2`.
+
+**A wrong report.** `{ type: "reportFailed", times: 1 }` holds after so many deliveries that were not confirmed. Use it
+to move the story and point somewhere else: a colleague who doubts it, a client who remembers something. Never write
+that a certain answer is wrong. The verifier refuses a case that can only be solved after failing.
 
 **People.** The player can put everyone of `people` on the Quadro from the start, and `description` becomes
 "O que faz". Write there only what the investigator would know on the first day.
@@ -189,6 +193,15 @@ demands it.
 - Explain the lies and the false trail that the player probably believed.
 - Say where the decisive clues were, so that who gave up understands how the case could be solved.
 - Do not tell the player that they were right or wrong. The report already does.
+
+`revelations` comes after it: the parts of the truth in the order they happened, each with the items that show it. The
+game adds the device and says which ones the player had saved, so three to eight short ones are enough.
+
+```ts
+revelations: [
+  { text: "...", items: ["f-0002", { extractedFrom: "f-0007", path: "nota.txt" }] },
+],
+```
 
 A failed delivery does not say what is wrong, and the player may try again without limit. A question with few
 options can then be solved by elimination, so ask for evidence, a date, a code or several options.

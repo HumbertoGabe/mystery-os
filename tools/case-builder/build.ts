@@ -1,8 +1,15 @@
 import { readPackage, writePackage } from "../../src/case-engine/package.ts";
-import type { CaseContent, Ending, EntryRecord, Question } from "../../src/case-engine/schemas.ts";
+import type {
+  CaseContent,
+  Ending,
+  EntryRecord,
+  Question,
+  Revelation,
+} from "../../src/case-engine/schemas.ts";
 import { IV_BYTES, KEY_BYTES } from "../../src/services/crypto/aes.ts";
 import { toBase64 } from "../../src/services/crypto/bytes.ts";
-import { contentBytes, sealEnding, sealQuestion } from "./seal.ts";
+import { contentBytes, resolveItem, sealEnding, sealQuestion } from "./seal.ts";
+import { nameItem, originOf } from "./items.ts";
 import type { CaseSource, SourceNode, SourceVolume } from "./source.ts";
 
 export type RandomBytes = (length: number) => Uint8Array;
@@ -75,6 +82,16 @@ export async function buildCase(
     endings.push(await sealEnding(ending, source.questions, sealing));
   }
 
+  const revelations: Revelation[] = [];
+  for (const { text, items } of source.revelations ?? []) {
+    const sources = items.map(async (item) => ({
+      itemId: await resolveItem(item),
+      originId: originOf(item),
+      name: nameItem(source, item),
+    }));
+    revelations.push({ text, sources: await Promise.all(sources) });
+  }
+
   const content: CaseContent = {
     briefing: source.briefing,
     people: source.people,
@@ -93,6 +110,7 @@ export async function buildCase(
       endings,
       defaultEnding: source.defaultEnding,
       ...(source.resolution !== undefined && { resolution: source.resolution }),
+      ...(revelations.length > 0 && { revelations }),
     },
   };
   const packed = await writePackage({

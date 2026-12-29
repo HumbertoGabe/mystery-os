@@ -1,11 +1,24 @@
-import { custodyOf, openProgress, record, type TimeSource } from "../services/evidence/log.ts";
+import {
+  custodyOf,
+  deviceOf,
+  findRecord,
+  openProgress,
+  react,
+  record,
+  type TimeSource,
+} from "../services/evidence/log.ts";
 import type { CustodyLine, EvidenceItem } from "../services/evidence/types.ts";
 import { readPreferences } from "../services/settings/preferences.ts";
 import type { Result } from "../services/vfs/types.ts";
 import type { MysteryDatabase } from "../storage/database.ts";
 import { gradeReport, MAX_EVIDENCE, type GivenAnswer } from "./report.ts";
-import type { ClosedReport, StoredAnswer, VisibleQuestion } from "./report-types.ts";
-import type { Question } from "./schemas.ts";
+import type {
+  ClosedReport,
+  RevealedSource,
+  StoredAnswer,
+  VisibleQuestion,
+} from "./report-types.ts";
+import type { Question, Revelation } from "./schemas.ts";
 
 export type ReportDraft = {
   title: string;
@@ -96,6 +109,25 @@ export function createReports(db: MysteryDatabase, clock: TimeSource): Reports {
     };
   }
 
+  /** Inside a transaction. */
+  async function reveal(caseId: string, { text, sources }: Revelation) {
+    const revealed: RevealedSource[] = [];
+    const stored = await db.cases.get(caseId);
+    for (const { itemId, originId, name } of sources) {
+      const deviceId = stored && findRecord(stored, originId)?.deviceId;
+      const device =
+        stored?.content.devices.find(({ id }) => id === deviceId) ??
+        (await deviceOf(db, caseId, originId));
+      const saved = await db.evidence.where("[caseId+source.itemId]").equals([caseId, itemId]).first();
+      revealed.push({
+        name,
+        deviceName: device?.name ?? "",
+        ...(saved && { evidenceNumber: saved.number }),
+      });
+    }
+    return { text, sources: revealed };
+  }
+
   async function attempt<T>(work: () => Promise<T>): Promise<Result<T, ReportError>> {
     try {
       return { ok: true, value: await work() };
@@ -152,10 +184,8 @@ export function createReports(db: MysteryDatabase, clock: TimeSource): Reports {
           await transact("rw", async () => {
             const progress = await openProgress(db, clock, caseId);
             if (typeof progress === "string") throw new ReportFailure(progress);
-            await db.progress.put({
-              ...progress,
-              failedAttempts: (progress.failedAttempts ?? 0) + 1,
-            });
+            progress.failedAttempts = (progress.failedAttempts ?? 0) + 1;
+            await react(db, progress);
           });
           const unconfirmed = revealed.filter(({ id }) => results.get(id) !== "proven").length;
           throw new ReportFailure(
@@ -177,6 +207,10 @@ export function createReports(db: MysteryDatabase, clock: TimeSource): Reports {
           for (const evidence of attached.values()) {
             const { log } = await custodyOf(db, evidence);
             for (const line of log) method.set(line.sequence, line);
+          }
+          const revelations: NonNullable<ClosedReport["revelations"]> = [];
+          for (const one of content.report.revelations ?? []) {
+            revelations.push(await reveal(caseId, one));
           }
           const report: ClosedReport = {
             id: crypto.randomUUID(),
@@ -214,6 +248,7 @@ export function createReports(db: MysteryDatabase, clock: TimeSource): Reports {
             ...(content.report.resolution !== undefined && {
               resolution: content.report.resolution,
             }),
+            ...(revelations.length > 0 && { revelations }),
           };
           await db.reports.add(report);
           await db.progress.put({ ...progress, status: "closed" });

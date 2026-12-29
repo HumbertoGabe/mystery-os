@@ -183,6 +183,7 @@ function reach(
   { devices, rules }: CasePackage["content"],
   items: Map<string, Item>,
   facts: { id: string; sources: ResolvedSource[] }[],
+  { mayFail }: { mayFail: boolean },
 ) {
   const reachedItems = new Set<string>();
   const reachedFacts = new Set<string>();
@@ -199,6 +200,7 @@ function reach(
     // Every tool opens any file, and none opens a message.
     analyzed: (id: string) => has(id) && items.get(id)?.kind === "file",
     unlocked: (lockId: string) => [...reachedItems].some((id) => items.get(id)?.lock?.id === lockId),
+    reportFailed: () => mayFail,
   };
   const progress = () => reachedItems.size + reachedFacts.size + state.firedRuleIds.length;
   let before = -1;
@@ -391,8 +393,11 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
     content,
     items,
     facts,
+    { mayFail: false },
   );
-  const { firedRuleIds } = state;
+  // A wrong report may bring more, which nobody must need.
+  const afterFailing = reach(content, items, facts, { mayFail: true });
+  const { firedRuleIds } = afterFailing.state;
   for (const { id } of facts) {
     if (reachedFacts.has(id)) result.facts.passed += 1;
     else failures.push(`${id} cannot be reached`);
@@ -412,11 +417,11 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
   // What waits for the player at the start is not an answer to anything they did.
   const atStart: RuleState = { firedRuleIds: [], flags: {} };
   const no = () => false;
-  const nothingDone = { opened: no, analyzed: no, unlocked: no, evidenceSaved: no, contradicted: no };
+  const nothingDone = { opened: no, analyzed: no, unlocked: no, evidenceSaved: no, contradicted: no, reportFailed: no };
   fireRules(content.rules, atStart, nothingDone);
   const visibleReactions = content.rules.filter(
     ({ id, then }) =>
-      firedRuleIds.includes(id) &&
+      state.firedRuleIds.includes(id) &&
       !atStart.firedRuleIds.includes(id) && then.some(({ type }) => type !== "setFlag"),
   ).length;
   const neededReactions = Math.max(1, Math.floor(manifest.estimatedMinutes / MINUTES_PER_REACTION));
@@ -433,13 +438,13 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
       if (!items.has(attachmentId)) failures.push(`${id} has an attachment that is not a file`);
       else if (own && !own.includes(placeOf.get(attachmentId) ?? "")) {
         failures.push(`${id} has an attachment on another device`);
-      } else if (!own && !reachedItems.has(attachmentId)) {
+      } else if (!own && !afterFailing.reachedItems.has(attachmentId)) {
         failures.push(`${id} has an attachment on a device that never arrives`);
       }
     }
   };
   for (const { id, deviceId, attachmentIds } of content.mail) {
-    if (deviceId === INBOX && !reachedItems.has(id)) failures.push(`${id} is never delivered`);
+    if (deviceId === INBOX && !afterFailing.reachedItems.has(id)) failures.push(`${id} is never delivered`);
     checkAttachments(id, deviceId, attachmentIds);
   }
   for (const { deviceId, participants, messages } of content.conversations) {
@@ -539,6 +544,13 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
   }
 
   if (!content.report.resolution?.trim()) failures.push("the case has no resolution");
+
+  for (const [index, { items: shown }] of (source.revelations ?? []).entries()) {
+    const ids = await Promise.all(shown.map(resolveItem));
+    if (ids.some((id) => !reachedItems.has(id))) {
+      failures.push(`revelation ${String(index + 1)} points to something that cannot be found`);
+    }
+  }
 
   // 9. Hints.
   const secrets = secretsOf(source, locks);

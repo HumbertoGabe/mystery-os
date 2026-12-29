@@ -12,7 +12,7 @@ Uma etapa por vez, com testes, documentação e envio no fim de cada uma. Sem co
 | J2: mini jogos e apagar anotações | Feita e testada pelo Delicinha |
 | N2: quadro de investigação, e animações no jogo todo | Feita, falta o Delicinha testar |
 | M9: caso completo, escrito em outra conversa | Agora pode usar o quadro e as contradições |
-| N3, N4 e ideias da pesquisa | Falta o Delicinha escolher |
+| P1 a P12: todas as ideias aprovadas | Em andamento, na ordem abaixo |
 
 ## H1. Método para criar histórias
 
@@ -133,6 +133,26 @@ Pedidos do Delicinha em 29/12/2026.
   desfazer, teclado; listas, fichas, fios e janelas com movimento mais suave.
 
 **Pronto quando:** o Delicinha usou o quadro em um caso e disse se ajudou a pensar.
+
+## P1 a P12. Todas as ideias
+
+O Delicinha pediu todas em 29/12/2026. Cada etapa serve a mais de um momento do caso e não quebra os casos antigos.
+Tudo que se salva como evidência (página, ficha, fala, linha de registro) usa a mesma cadeia de custódia.
+
+| Etapa | O que entra | Decisões da pesquisa |
+|---|---|---|
+| P1 (feita) | Laudo errado que gera reação, resumo final com as provas, fio mais grosso com prova | O caso precisa ser resolvível sem errar |
+| P2 | Fichas confirmadas de três em três | O grupo final só confirma inteiro, para não virar chute |
+| P3 | Interrogatório | A prova é mostrada sobre uma frase específica. Errar tem efeito visível e nunca trava o caso |
+| P4 | Pedidos oficiais | O pedido precisa de evidência que o justifique |
+| P5 | Internet do caso | A busca mostra no máximo cinco resultados |
+| P6 | Arquivo policial | Os nomes só aparecem depois de filtrar |
+| P7 | Histórico do navegador, registros do sistema e pen drives conectados | Mesmas tabelas do arquivo policial |
+| P8 | Arquivos apagados, com pedaços faltando | O que se perdeu não está no pacote |
+| P9 | Câmera de segurança | Gravação é um arquivo do aparelho, que também se extrai |
+| P10 | Mapa sem internet, com os lugares das fotos | Desenhado com dados do caso |
+| P11 | Áudio com espectrograma, comparação de documentos e cabeçalho de e-mail | Todo áudio tem transcrição |
+| P12 | Mais finais, conforme o caminho, e leitor de PDF | O PDF exige uma dependência nova: confirmar com o Delicinha |
 
 ## N3. Coisas novas para descobrir
 

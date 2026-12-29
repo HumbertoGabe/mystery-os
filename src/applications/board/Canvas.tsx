@@ -43,6 +43,9 @@ const threads: Record<LinkKind, { color: string; dash?: string; width: number }>
   contradiction: { color: "#f0e3cf", dash: "0.12 0.4", width: 0.32 },
 };
 
+/** A link with evidence hangs from a stronger thread. */
+const PROVEN = 1.9;
+
 /** Says again with a sign what the color of the thread says. */
 const signs: Record<LinkKind, string> = { known: "", suspected: "? ", contradiction: "≠ " };
 
@@ -56,7 +59,7 @@ function Thread({ line, link, isDimmed }: { line: DrawnLink; link: Link; isDimme
         d={`M${String(start.x)} ${String(start.y)}Q${String(control.x)} ${String(control.y)} ${String(end.x)} ${String(end.y)}`}
         fill="none"
         stroke={color}
-        strokeWidth={width}
+        strokeWidth={link.evidenceId === undefined ? width : width * PROVEN}
         strokeLinecap="round"
         strokeDasharray={dash}
         className={dash === undefined ? "thread" : "arrive-slowly"}

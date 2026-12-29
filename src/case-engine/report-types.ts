@@ -28,6 +28,14 @@ export type ReportedEvidence = {
   crops?: Crop[];
 };
 
+/** Where a part of the truth was. */
+export type RevealedSource = {
+  name: string;
+  deviceName: string;
+  /** Missing when the player did not save it as evidence. */
+  evidenceNumber?: number;
+};
+
 /** Complete on its own, since the case may be reset or updated later. */
 export type ClosedReport = {
   id: string;
@@ -55,4 +63,6 @@ export type ClosedReport = {
   ending: { title: string; text: string; isProven: boolean };
   /** Missing when the case has none. */
   resolution?: string;
+  /** Missing when the case has none. */
+  revelations?: { text: string; sources: RevealedSource[] }[];
 };

@@ -56,7 +56,7 @@ O **Quadro** é o mural da investigação. Tudo nele é seu: o jogo não diz se 
   o que você sabe, marque se está sob suspeita e escolha uma foto entre as suas evidências.
 - **+ Evidência** e **+ Anotação** colocam o resto. Em Evidências, **Ver no quadro** faz o mesmo.
 - Para ligar dois cartões, puxe um fio do alfinete de um até o outro, ou use **Ligar a…** na ficha. Depois escolha a
-  relação ou escreva a sua, e diga se você tem certeza ou só desconfia.
+  relação ou escreva a sua, e diga se você tem certeza ou só desconfia. Se escolher **O que comprova**, o fio engrossa.
 - Clique em um cartão para destacar só as ligações dele. **Organizar** arruma tudo, e **Desfazer** volta atrás.
 - Duas evidências se desmentem? Ligue as duas e marque **Não combinam**. Se isso importar, o caso responde.
 - Os botões **+** ficam no **Mural**, não na **Linha do tempo**. Depois de um laudo errado, o quadro continua livre.
@@ -152,7 +152,9 @@ certa sem prova não conta como comprovada, e isso pode mudar o final.
 - **Conferência** mostra o que falta preencher. Ela não diz se está certo.
 - **Entregar laudo** encerra o caso se tudo se confirmar. Aí aparecem o final e **O que aconteceu**, a resolução.
 - Se algo não se confirmar, o jogo avisa sem dizer qual resposta está errada. **Tentar de novo** volta ao caso
-  com tudo no lugar, quantas vezes você quiser.
+  com tudo no lugar, quantas vezes você quiser. Em alguns casos, alguém reage ao laudo errado.
+- **Onde estava cada coisa**, no fim, mostra de qual arquivo saiu cada revelação e o que você tinha salvado. Só
+  aparece nos casos que trazem essa lista.
 - **Desistir e ver a resolução** encerra o caso e conta tudo. Depois disso, só reiniciando.
 - Casos feitos antes da resolução mostram só o final. Neles, um laudo já entregue e não confirmado tem o botão
   **Tentar de novo**.

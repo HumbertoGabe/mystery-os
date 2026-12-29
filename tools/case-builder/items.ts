@@ -1,0 +1,46 @@
+import type { CaseSource, SourceContent, SourceItem, SourceNode } from "./source.ts";
+
+function* filesOf(nodes: SourceNode[]): Generator<Extract<SourceNode, { content: SourceContent }>> {
+  for (const node of nodes) {
+    if ("children" in node) yield* filesOf(node.children);
+    else yield node;
+  }
+}
+
+const isLocked = (content: SourceContent | undefined) =>
+  typeof content === "object" && !(content instanceof Uint8Array) && "lock" in content
+    ? content
+    : undefined;
+
+function contentOf(source: CaseSource, item: SourceItem): SourceContent | undefined {
+  if (typeof item === "string") {
+    const roots = source.devices.flatMap(({ volumes }) => volumes.flatMap(({ children }) => children));
+    return [...filesOf(roots)].find(({ id }) => id === item)?.content;
+  }
+  if ("decryptedFrom" in item) return isLocked(contentOf(source, item.decryptedFrom))?.content;
+  const archive = contentOf(source, item.extractedFrom);
+  return typeof archive === "object" && !(archive instanceof Uint8Array) && "zip" in archive
+    ? archive.zip[item.path]
+    : undefined;
+}
+
+/** The item of a device that holds this one. */
+export const originOf = (item: SourceItem): string =>
+  typeof item === "string"
+    ? item
+    : originOf("path" in item ? item.extractedFrom : item.decryptedFrom);
+
+/** What the player would call the item: a file name, a subject or the start of a message. */
+export function nameItem(source: CaseSource, item: SourceItem): string {
+  if (typeof item !== "string") {
+    if ("path" in item) return item.path.split("/").at(-1) ?? item.path;
+    return isLocked(contentOf(source, item.decryptedFrom))?.name ?? "";
+  }
+  const roots = source.devices.flatMap(({ volumes }) => volumes.flatMap(({ children }) => children));
+  const file = [...filesOf(roots)].find(({ id }) => id === item);
+  if (file) return file.name;
+  const mail = source.mail.find(({ id }) => id === item);
+  if (mail) return mail.subject;
+  const message = source.conversations.flatMap(({ messages }) => messages).find(({ id }) => id === item);
+  return message ? `${message.sender}: ${message.text.slice(0, 60)}` : item;
+}

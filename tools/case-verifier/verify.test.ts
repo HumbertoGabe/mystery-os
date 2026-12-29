@@ -99,6 +99,35 @@ describe("proofs of the forensic tools", () => {
   });
 });
 
+describe("what depends on a wrong report", () => {
+  it("counts as something that can happen", async () => {
+    const declared = change((copy) => {
+      copy.rules.push({
+        id: "r-0090",
+        when: { type: "reportFailed", times: 1 },
+        then: [{ type: "notify", title: "Aviso", body: "" }],
+      });
+    });
+    expect((await verify(declared)).failures).toEqual([]);
+  });
+
+  it("is refused when the case can only be solved by failing first", async () => {
+    const declared = change((copy) => {
+      required(copy.rules[0]).when = { type: "reportFailed", times: 1 };
+    });
+    expect((await verify(declared)).failures).toContain("k-0005 cannot be reached");
+  });
+
+  it("refuses a revelation that points to what the player cannot get", async () => {
+    const declared = change((copy) => {
+      copy.revelations = [{ text: "Algo.", items: [{ extractedFrom: "f-0002", path: "x.txt" }] }];
+    });
+    expect((await verify(declared)).failures).toContain(
+      "revelation 1 points to something that cannot be found",
+    );
+  });
+});
+
 describe("verifyCase", () => {
   it("passes the fixture and summarizes it without content", async () => {
     const result = await verify(source);
@@ -112,7 +141,7 @@ describe("verifyCase", () => {
         "Questions verified: 4/4",
         "Endings verified: 2/2",
         "Hints verified: 5/5",
-        "Reactions verified: 3/3",
+        "Reactions verified: 4/4",
         "Ways of finding things out: 7",
         "Blind playthrough: pending",
         "Warnings: 3",

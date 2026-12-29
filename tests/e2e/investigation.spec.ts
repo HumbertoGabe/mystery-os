@@ -110,6 +110,11 @@ test("solves the fixture, from import to the proven ending", async ({ page }) =>
   await giveUp(page);
   await expect(conclusion(page)).toContainText("Versão comprovada do final certo.");
   await expect(report(page).getByText("Comprovado", { exact: true })).toHaveCount(2);
+  const sources = report(page).getByRole("region", { name: "Onde estava cada coisa" });
+  await expect(sources).toContainText("leia.txt, em Notebook de teste. Você não salvou.");
+  await expect(sources).toContainText("codigo.txt, em Notebook de teste. Sua evidência 2.");
+  // The case answered to the first delivery, which was wrong.
+  await expect(page.getByText("Sobre o seu laudo").first()).toBeAttached();
   await expect(report(page).getByText("Não confirmado", { exact: true })).toHaveCount(2);
 });
 

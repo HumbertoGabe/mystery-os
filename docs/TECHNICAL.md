@@ -265,6 +265,10 @@ This differs from the blueprint, where a delivery always closes the case: the pl
 - With `isFinal` the player gives up: the case closes with whatever the answers are.
 - `report.json` may have `resolution`, which a closed report copies. Nothing else gives it to a screen. It is not
   encrypted on its own: like the third hint, someone who opens the browser's storage can read it.
+- A wrong delivery counts for the condition `reportFailed` and runs the rules. The verifier computes what is reachable
+  twice: without failing, for everything that solves the case, and after failing, for what may happen.
+- `report.revelations` are copied to the closed report with the device and the number of the player's evidence. The
+  package names the item of the device too, since the player may never have extracted the file.
 - `reports.reopen` works only for a case that closed unproven and showed no resolution, which are the ones from
   before it existed.
 

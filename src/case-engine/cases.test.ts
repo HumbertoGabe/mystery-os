@@ -259,6 +259,7 @@ describe("updating", () => {
         mail: [],
         conversations: [],
         endings: [],
+        revelations: [],
         devices: [
           { ...laptop, volumes: laptop.volumes.map((volume) => ({ ...volume, children: [] })) },
           usb,

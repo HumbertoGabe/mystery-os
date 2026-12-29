@@ -17,7 +17,7 @@ const encoded = new TextDecoder().decode(encodeSteps(new TextEncoder().encode("�
 const source: CaseSource = {
   manifest: {
     id: "smoke-case",
-    version: "1.6.0",
+    version: "1.7.0",
     title: "Caso de teste",
     summary: "Dados técnicos para testar a plataforma. Não tem história.",
     estimatedMinutes: 5,
@@ -172,6 +172,20 @@ const source: CaseSource = {
       isRead: false,
       attachmentIds: ["f-0101"],
     },
+    {
+      id: "m-0004",
+      deviceId: "inbox",
+      folder: "Entrada",
+      threadId: "m-0004",
+      from: "Colega de teste <colega@teste.example>",
+      to: ["pericia@teste.example"],
+      cc: [],
+      subject: "Sobre o seu laudo",
+      body: "O laudo voltou. Olhe de novo a imagem que não abre.",
+      sentAt: "2026-03-10T15:00:00Z",
+      isRead: false,
+      attachmentIds: [],
+    },
   ],
   conversations: [
     {
@@ -252,6 +266,11 @@ const source: CaseSource = {
       then: [
         { type: "notify", title: "Contradição de teste", body: "O texto e a foto não combinam." },
       ],
+    },
+    {
+      id: "r-0004",
+      when: { type: "reportFailed", times: 1 },
+      then: [{ type: "deliverToInbox", messageId: "m-0004" }],
     },
   ],
   hints: [
@@ -437,6 +456,11 @@ const source: CaseSource = {
   defaultEnding: { title: "Fim do teste", whenNotProven: "Nenhuma combinação foi reconhecida." },
   resolution:
     "A opção certa é a B.\n\nO código é AB-1234, a foto é de 27/02/2026, às 22:41, e na etiqueta está escrito PD-55.",
+  revelations: [
+    { text: "A senha estava dentro de uma imagem que não era imagem.", items: [note] },
+    { text: "O código estava no arquivo protegido.", items: [secret] },
+    { text: "A foto guardava a hora em que foi tirada.", items: ["f-0006", "m-0101"] },
+  ],
 };
 
 export default source;
