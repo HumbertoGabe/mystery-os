@@ -8,7 +8,8 @@ Uma etapa por vez, com testes, documentação e envio no fim de cada uma. Sem co
 | N1: busca, visualizador, etiquetas, lembrete de backup | Feita |
 | Visual "Sala de perícia" e pasta `casos` | Feitos |
 | **H1: método para criar histórias** | **Próxima** |
-| M9: caso completo, escrito em outra conversa | Depois do H1 |
+| J1: melhorias pedidas depois de jogar | Antes do M9 |
+| M9: caso completo, escrito em outra conversa | Depois do H1 e do J1 |
 | N2 a N4 | Depois de jogar o M9 |
 
 ## H1. Método para criar histórias
@@ -39,6 +40,60 @@ melhores. Nada abaixo está decidido: são as ideias a avaliar.
 - O método está escrito e foi usado em um caso curto de teste, feito em outra conversa.
 - Gastou menos do que o primeiro caso, em comparação com o tamanho.
 - O Delicinha jogou e achou igual ou melhor.
+
+## J1. Melhorias pedidas depois de jogar
+
+Pedidos do Delicinha em 29/12/2026. Não precisam ser feitos todos de uma vez. A ordem abaixo é uma sugestão.
+
+**1. Tentar de novo e ver a resolução**
+- Pedido: se o laudo falhar, poder tentar outra vez e, no final, ver a resolução do caso.
+- Hoje: só o modo Relaxado deixa voltar. Nos outros, a entrega encerra o caso. Um laudo errado mostra um final
+  genérico, sem explicar o que aconteceu.
+- Ideia: "Tentar de novo" em todos os modos, sem dizer qual resposta está errada. A resolução aparece ao acertar
+  ou ao escolher "Desistir e ver a resolução", com confirmação.
+- Cuidado: o arquivo do caso não tem um texto de resolução. É preciso criar esse campo, e o autor precisa
+  escrevê-lo. Por isso vem antes do M9. Casos antigos continuam funcionando e avisam que não têm resolução.
+
+**2. Não misturar casos**
+- Pedido: o jogo mistura arquivos de vários casos.
+- Hoje: os dispositivos já são só do caso aberto. O que se mistura é a pasta Casos, com todas as pastas, a pasta
+  Documentos, onde ficam as anotações de todos, a Lixeira e as janelas que continuam abertas ao trocar de caso.
+- Ideia: cada caso com suas pastas, notas e janelas. Trocar de caso guarda as janelas de um e traz as do outro.
+- Cuidado: não perder nem esconder as anotações que já existem.
+
+**3. Bloco de notas abre a mesma anotação**
+- Hoje: o ícone sempre começa uma anotação vazia.
+- Ideia: o ícone volta para a última anotação do caso. Uma nova só pelo botão "Nova anotação". Uma lista ao lado
+  mostra as outras.
+
+**4. Indicação de novidades**
+- Hoje: há números só nos ícones de E-mail e Mensagens na área de trabalho, e as janelas os cobrem.
+- Ideia: números também na barra de tarefas e no menu iniciar, e marca de novo em conversas, dispositivos e
+  quesitos, até serem abertos.
+
+**5. Clicar na notificação leva ao item**
+- Ideia: abrir direto o e-mail, o dispositivo ou o quesito de que ela fala. Vale também para a lista Novidades da
+  Central de casos.
+- Cuidado: hoje o aviso guarda só o texto. Precisa guardar também o destino. Avisos antigos ficam sem clique.
+
+**6. Dividir a tela**
+- Pedido: usar dois aplicativos lado a lado.
+- Ideia: arrastar a janela até a borda esquerda ou direita ocupa metade da tela, com uma prévia antes de soltar.
+  Também pelo menu da janela.
+- Cuidado: algumas janelas têm largura mínima maior que meia tela em monitores pequenos.
+
+**7. Separar os aparelhos**
+- Pedido: celulares, notebooks e outros separados.
+- Hoje: o Explorador usa o mesmo ícone para todos, e Mensagens junta as conversas de todos os aparelhos.
+- Ideia: grupos por tipo de aparelho, com ícone próprio, no Explorador, no E-mail e em Mensagens.
+
+**8. Animações**
+- Pedido: tudo é muito seco.
+- Ideia: movimentos curtos ao abrir, fechar, minimizar e dividir janelas, na chegada de avisos, dispositivos e
+  evidências, e um momento especial na entrega do laudo.
+- Cuidado: não atrasar os cliques e respeitar a opção do Windows de reduzir animações.
+
+**Pronto quando:** cada item escolhido tem testes, o progresso salvo continua funcionando e o Delicinha testou.
 
 ## N2. Quadro de investigação
 
