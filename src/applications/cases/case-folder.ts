@@ -1,7 +1,9 @@
 import { packageLimits } from "../../case-engine/package.ts";
 import { cases } from "../../case-engine/workspace.ts";
+import { applicationIds } from "../../desktop/application.ts";
 import { notify } from "../../desktop/notifications.tsx";
 import { reportStorageFailure } from "../../desktop/report-error.ts";
+import { useDesktop } from "../../desktop/store.ts";
 import { reportImportError } from "./import-case.ts";
 
 const FOLDER = "/casos/";
@@ -37,7 +39,11 @@ async function install(file: CaseFile): Promise<string | null> {
   const result = await cases.importPackage(data, { onlyIfNewer: true });
   if (result.ok) {
     const installed = (await cases.list()).find(({ id }) => id === result.value);
-    notify("Caso na Central de casos", installed?.title ?? "");
+    notify("Caso na Central de casos", installed?.title ?? "", {
+      onOpen: () => {
+        useDesktop.getState().showIn(applicationIds.cases, { caseId: result.value });
+      },
+    });
     return result.value;
   }
   const { code, detail } = result.error;

@@ -28,13 +28,19 @@ async function settle<T>(result: InvestigationResult<T>): Promise<T | null> {
 const nameOf = ({ evidence }: Collected) => `Evidência ${String(evidence.number)}`;
 const warning = "A cópia foi alterada, então o original foi salvo.";
 
+const showing = ({ evidence }: Collected) => ({
+  onOpen: () => {
+    useDesktop.getState().showIn(applicationIds.evidence, { evidenceId: evidence.id });
+  },
+});
+
 function announce(collected: Collected | null): void {
   if (!collected) return;
   const { evidence, isNew, isModified } = collected;
   notify(
     isNew ? `${nameOf(collected)} salva` : `Já é a ${nameOf(collected).toLowerCase()}`,
     isModified ? warning : evidence.title,
-    { isStamp: isNew },
+    { isStamp: isNew, ...showing(collected) },
   );
 }
 
@@ -47,7 +53,8 @@ export async function saveMessage(caseId: string, itemId: string): Promise<void>
 }
 
 function announceFinding(collected: Collected | null): void {
-  if (collected) notify("Achado salvo", `${nameOf(collected)}: ${collected.evidence.title}`);
+  if (!collected) return;
+  notify("Achado salvo", `${nameOf(collected)}: ${collected.evidence.title}`, showing(collected));
 }
 
 export async function saveFinding(fileId: string, finding: Finding): Promise<void> {
@@ -56,7 +63,8 @@ export async function saveFinding(fileId: string, finding: Finding): Promise<voi
 
 export async function saveCrop(fileId: string, image: string): Promise<void> {
   const collected = await settle(investigation.addCrop(fileId, image));
-  if (collected) notify("Recorte salvo", `${nameOf(collected)}: ${collected.evidence.title}`);
+  if (!collected) return;
+  notify("Recorte salvo", `${nameOf(collected)}: ${collected.evidence.title}`, showing(collected));
 }
 
 /** On something already collected, such as a message. */

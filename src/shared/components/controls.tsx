@@ -37,6 +37,20 @@ export function Button({ tone = "quiet", className = "", ...props }: ButtonProps
   );
 }
 
+/** On something that arrived and the player has not looked at. */
+export const NewMark = ({ children }: { children: string }) => (
+  <span className="new-mark shrink-0 rounded-full bg-stamp px-2 text-xs leading-5 font-bold text-white">
+    {children}
+  </span>
+);
+
+/** On messages that the player has not opened, which may be many. */
+export const NewDot = () => (
+  <span className="new-mark size-2.5 shrink-0 rounded-full bg-stamp ring-2 ring-white/70">
+    <span className="sr-only">Novo para você</span>
+  </span>
+);
+
 export const inputStyle =
   "rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm text-text-primary select-text disabled:opacity-60";
 

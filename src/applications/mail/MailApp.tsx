@@ -6,9 +6,10 @@ import type { ApplicationProps } from "../../desktop/application.ts";
 import { reportStorageFailure } from "../../desktop/report-error.ts";
 import { useDesktop } from "../../desktop/store.ts";
 import { useLive } from "../../desktop/use-live.ts";
-import { Button, inputStyle, Message } from "../../shared/components/controls.tsx";
+import { Button, inputStyle, Message, NewDot } from "../../shared/components/controls.tsx";
 import { EvidenceIcon } from "../../shared/components/icons.tsx";
 import { LetterObject } from "../../shared/components/objects.tsx";
+import { deviceKinds, type DeviceKind } from "../../shared/device-kinds.ts";
 import { formatDateTime } from "../../shared/text.ts";
 import { Attachments } from "../Attachments.tsx";
 import { EvidenceChip, useCollected } from "../collected.tsx";
@@ -114,6 +115,11 @@ function ThreadView(props: {
   );
 }
 
+function DeviceMark({ kind }: { kind: DeviceKind }) {
+  const { icon: Icon } = deviceKinds[kind];
+  return <Icon className="size-4 shrink-0 text-text-secondary" />;
+}
+
 const rowStyle = "row w-full px-3 py-2 text-left text-sm";
 
 export function MailApp({ windowId }: ApplicationProps) {
@@ -158,7 +164,7 @@ export function MailApp({ windowId }: ApplicationProps) {
         aria-label="Caixas de e-mail"
         className="w-48 shrink-0 overflow-auto border-r border-border p-2"
       >
-        {mailboxes.map(({ id, name, messages }) => {
+        {mailboxes.map(({ id, name, deviceKind, messages }) => {
           const newCount = id === INBOX ? messages.filter(({ isNew }) => isNew).length : 0;
           return (
             <div key={id} className="mb-3">
@@ -171,6 +177,7 @@ export function MailApp({ windowId }: ApplicationProps) {
                 }}
                 className={`${rowStyle} flex items-center gap-2 font-medium`}
               >
+                {deviceKind && <DeviceMark kind={deviceKind} />}
                 <span className="min-w-0 flex-1 wrap-anywhere">{name}</span>
                 {newCount > 0 && (
                   <span
@@ -239,8 +246,9 @@ export function MailApp({ windowId }: ApplicationProps) {
                   }}
                   className={rowStyle}
                 >
-                  <span className={`flex gap-2 ${isBold ? "font-semibold" : ""}`}>
+                  <span className={`flex items-center gap-2 ${isBold ? "font-semibold" : ""}`}>
                     <span className="min-w-0 flex-1 truncate">{nameOnly(latest.from)}</span>
+                    {messages.some(({ isNew }) => isNew) && <NewDot />}
                     {messages.some(({ id }) => collected.ofItem(id) !== undefined) && (
                       <EvidenceIcon className="size-4 shrink-0 text-accent" />
                     )}

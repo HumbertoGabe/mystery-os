@@ -7,11 +7,14 @@ import {
   type RefObject,
 } from "react";
 import type { IconProps } from "../shared/components/icons.tsx";
+import { Badge } from "./Badge.tsx";
+import type { AppBadge } from "./badges.ts";
 
 export type MenuItem = {
   label: string;
   icon?: ComponentType<IconProps>;
   isDisabled?: boolean;
+  badge?: AppBadge | undefined;
   onSelect: () => void;
 };
 
@@ -98,12 +101,13 @@ export function Menu({ label, items, onClose, triggerRef, columns = 1 }: MenuPro
         columns === 2 ? "grid grid-flow-col grid-cols-2 gap-x-2" : ""
       }`}
     >
-      {items.map(({ label: itemLabel, icon: Icon, isDisabled = false, onSelect }) => (
+      {items.map(({ label: itemLabel, icon: Icon, isDisabled = false, badge, onSelect }) => (
         <button
           key={itemLabel}
           type="button"
           role="menuitem"
           disabled={isDisabled}
+          aria-description={badge?.description}
           onClick={() => {
             closeAndReturnFocus();
             onSelect();
@@ -113,7 +117,8 @@ export function Menu({ label, items, onClose, triggerRef, columns = 1 }: MenuPro
           }`}
         >
           {Icon && <Icon className="size-9 shrink-0" />}
-          <span className="truncate">{itemLabel}</span>
+          <span className="min-w-0 flex-1 truncate">{itemLabel}</span>
+          {badge && <Badge badge={badge} />}
         </button>
       ))}
     </div>

@@ -1,9 +1,10 @@
+import { useEffect, useRef } from "react";
 import { MAX_EVIDENCE } from "../../case-engine/report.ts";
 import type { QuestionHints } from "../../case-engine/hints.ts";
 import type { StoredAnswer, VisibleQuestion } from "../../case-engine/report-types.ts";
 import type { Answer } from "../../services/crypto/canonical.ts";
 import type { EvidenceItem } from "../../services/evidence/types.ts";
-import { Button, inputStyle } from "../../shared/components/controls.tsx";
+import { Button, inputStyle, NewMark } from "../../shared/components/controls.tsx";
 import { precisionLabels } from "./answers.ts";
 
 type FieldProps = {
@@ -118,20 +119,32 @@ export function QuestionNumber({ number }: { number: number }) {
 export function QuestionForm(props: {
   number: number;
   question: VisibleQuestion;
+  /** Revealed during the case, and not seen before. */
+  isNew: boolean;
+  /** The player asked to be taken to it. */
+  isSought: boolean;
   answer: StoredAnswer;
   evidence: EvidenceItem[];
   hints: QuestionHints | undefined;
   onHint: () => void;
   onChange: (answer: StoredAnswer) => void;
 }) {
-  const { number, question, answer, evidence, hints, onHint, onChange } = props;
+  const { number, question, isNew, isSought, answer, evidence, hints, onHint, onChange } = props;
+  const ref = useRef<HTMLFieldSetElement>(null);
+  useEffect(() => {
+    if (isSought) ref.current?.scrollIntoView({ block: "center" });
+  }, [isSought]);
+
   const attached = answer.evidenceIds.filter((id) => evidence.some((item) => item.id === id));
   return (
-    <fieldset className="relative border-b border-border py-5 pl-13 last:border-0">
+    <fieldset ref={ref} className="relative border-b border-border py-5 pl-13 last:border-0">
       <legend className="sr-only">{question.text}</legend>
       <div aria-hidden="true">
         <QuestionNumber number={number} />
-        <h4 className="mb-3 pt-1.5 text-base font-semibold wrap-anywhere">{question.text}</h4>
+        <h4 className="mb-3 flex items-start gap-3 pt-1.5 text-base font-semibold">
+          <span className="min-w-0 flex-1 wrap-anywhere">{question.text}</span>
+          {isNew && <NewMark>Novo</NewMark>}
+        </h4>
       </div>
       <AnswerField
         question={question}

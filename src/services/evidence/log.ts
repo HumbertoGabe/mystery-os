@@ -95,20 +95,34 @@ export async function react(db: MysteryDatabase, progress: CaseProgress): Promis
       for (const id of device.volumeIds) {
         await db.volumes.update(storedId(caseId, id), { isMounted: true });
       }
-      return { title: "Novo dispositivo", body: device.name };
+      progress.unseenIds = [...(progress.unseenIds ?? []), device.id];
+      return {
+        title: "Novo dispositivo",
+        body: device.name,
+        target: { kind: "device", id: device.id },
+      };
     }
     if (action.type === "revealQuestion") {
       const question = report.questions.find(({ id }) => id === action.questionId);
       const isNew = question?.startsHidden && !progress.revealedQuestionIds.includes(question.id);
       if (!isNew) return undefined;
       progress.revealedQuestionIds.push(question.id);
-      return { title: "Novo quesito no laudo", body: question.text };
+      progress.unseenIds = [...(progress.unseenIds ?? []), question.id];
+      return {
+        title: "Novo quesito no laudo",
+        body: question.text,
+        target: { kind: "question", id: question.id },
+      };
     }
     if (action.type === "deliverToInbox") {
       const message = mail.find(({ id }) => id === action.messageId);
       if (!message || progress.inboxIds.includes(message.id)) return undefined;
       progress.inboxIds.push(message.id);
-      return { title: "Novo e-mail para você", body: `${message.from}: ${message.subject}` };
+      return {
+        title: "Novo e-mail para você",
+        body: `${message.from}: ${message.subject}`,
+        target: { kind: "mail", id: message.id },
+      };
     }
     return undefined;
   };

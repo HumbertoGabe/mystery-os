@@ -205,6 +205,17 @@ seed, so the same source gives the same file on the same computer.
 applies what `fireRules` returns. What the case says is kept in `progress.notices`: Central de casos
 lists it, and `CaseNotices` shows only what arrives while the game is open. A closed case does not react.
 
+## Notices and what is new
+
+- A notice in `progress.notices` may have a `target`: a device, a question or an e-mail. `desktop/open-target.ts`
+  opens it, from the notification and from Novidades. Notices saved before the field existed have no click.
+- `progress.unseenIds` holds the devices and questions that arrived by a reaction and were not looked at. It is
+  optional, so progress and backups from before it need no upgrade. Showing them calls `cases.markSeen`.
+- Messages do not use it: they are new until a `message.opened` action exists for them.
+- `desktop/badges.ts` is the only place that counts. The desktop icons, taskbar and start menu receive the result.
+- `shared/device-kinds.ts` defines the name, order and pictures of each kind of device for every screen.
+- Dispositivos and Mensagens never mention a linked conversation until its device was received.
+
 ## Hints and difficulty
 
 `chooseHint` in `src/case-engine/hints.ts` picks the first fact, in the author's order, that the player lacks

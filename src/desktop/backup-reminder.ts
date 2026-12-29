@@ -1,3 +1,5 @@
+import { applicationIds } from "./application.ts";
+import { useDesktop } from "./store.ts";
 import { cases } from "../case-engine/workspace.ts";
 import { backupReminder } from "../services/settings/backup-reminder.ts";
 import { notify } from "./notifications.tsx";
@@ -18,6 +20,10 @@ export async function remindOfBackup(): Promise<void> {
   if (action === "none") return;
   setPreferences({ lastReminderAt: now.toISOString() });
   if (action === "remind") {
-    notify("Faça um backup", "Já faz dias desde o último. O botão está em Configurações.");
+    notify("Faça um backup", "Já faz dias desde o último. O botão está em Configurações.", {
+      onOpen: () => {
+        useDesktop.getState().open(applicationIds.settings);
+      },
+    });
   }
 }

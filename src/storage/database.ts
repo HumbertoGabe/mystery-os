@@ -52,9 +52,15 @@ export type CaseProgress = {
   hintsGiven: GivenHint[];
   /** Deliveries of the report that were not confirmed. Missing means none. */
   failedAttempts?: number;
+  /** Devices and questions that arrived and the player has not looked at. Missing means none. */
+  unseenIds?: string[];
 };
 
-export type Notice = { title: string; body: string };
+/** What a notice is about, so that a click can open it. */
+export type NoticeTarget = { kind: "device" | "question" | "mail"; id: string };
+
+/** Missing `target`: it is about nothing in particular, or older than the targets. */
+export type Notice = { title: string; body: string; target?: NoticeTarget };
 
 const countersOfVersion3 = {
   revealedQuestionIds: [],

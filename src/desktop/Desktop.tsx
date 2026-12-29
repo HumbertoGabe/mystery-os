@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { totalNews, useBadges } from "./badges.ts";
 import { CaseCard } from "./CaseCard.tsx";
 import { CaseNotices } from "./CaseNotices.tsx";
 import { ContextMenu, openContextMenu } from "./ContextMenu.tsx";
@@ -26,6 +27,7 @@ export function Desktop() {
   const startRef = useRef<HTMLButtonElement>(null);
   const applications = useDesktop((state) => state.applications);
   const { open, unfocus, minimizeAll } = useDesktop.getState();
+  const badges = useBadges();
 
   const closeStart = useCallback(() => {
     setIsStartOpen(false);
@@ -65,7 +67,7 @@ export function Desktop() {
       >
         <div className="absolute inset-0" onPointerDown={unfocus}>
           <Wallpaper />
-          <DesktopIcons />
+          <DesktopIcons badges={badges} />
           <CaseCard />
           <Dimmer />
         </div>
@@ -77,6 +79,8 @@ export function Desktop() {
       <Taskbar
         startRef={startRef}
         isStartOpen={isStartOpen}
+        badges={badges}
+        news={totalNews(badges)}
         onToggleStart={() => {
           setIsStartOpen((current) => !current);
         }}
@@ -99,6 +103,7 @@ export function Desktop() {
                 .map(({ id, title, icon }) => ({
                   label: title,
                   icon,
+                  badge: badges[id]?.isNews ? badges[id] : undefined,
                   onSelect: () => {
                     open(id);
                   },

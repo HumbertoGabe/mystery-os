@@ -2,7 +2,8 @@ import type { ComponentType, MouseEvent } from "react";
 import { vfs } from "../services/vfs/workspace.ts";
 import type { IconProps } from "../shared/components/icons.tsx";
 import { WORKSTATION } from "../storage/database.ts";
-import { useBadges, type AppBadge } from "./badges.ts";
+import { Badge } from "./Badge.tsx";
+import type { AppBadge, Badges } from "./badges.ts";
 import { openContextMenu } from "./ContextMenu.tsx";
 import { openEntry, openMenuItems, propertiesMenuItem, trashEntry, typeOf } from "./entries.tsx";
 import type { MenuItem } from "./Menu.tsx";
@@ -36,16 +37,7 @@ function DesktopIcon({ title, icon: Icon, badge, onOpen, menu }: DesktopIconProp
       className="group pointer-events-auto relative flex min-h-0 flex-col items-center gap-4 self-start text-center text-sm leading-4 font-medium outline-none"
     >
       <Icon className="size-18 transition-transform group-hover:-translate-y-1 motion-reduce:transition-none" />
-      {badge && (
-        <span
-          aria-hidden="true"
-          className={`absolute top-0 right-3 min-w-6 rounded-full px-1.5 text-xs leading-6 font-bold ring-3 ring-room ${
-            badge.isNews ? "bg-stamp text-white" : "bg-bar-active text-bar-active-text"
-          }`}
-        >
-          {Math.min(badge.count, 99)}
-        </span>
-      )}
+      {badge && <Badge badge={badge} className="absolute top-0 right-3 ring-3 ring-room" />}
       <span className="line-clamp-2 max-w-full rounded px-1 wrap-anywhere group-[.is-wide]/shelves:bg-room/85 group-focus:bg-selected group-focus-visible:outline-2 group-focus-visible:outline-accent">
         {title}
       </span>
@@ -54,12 +46,11 @@ function DesktopIcon({ title, icon: Icon, badge, onOpen, menu }: DesktopIconProp
 }
 
 /** Applications first, then what is in the workstation's desktop folder. */
-export function DesktopIcons() {
+export function DesktopIcons({ badges }: { badges: Badges }) {
   const applications = useDesktop((state) => state.applications);
   const height = useDesktop((state) => state.area.height);
   const scale = usePreferences((state) => state.scale) / 100;
   const { open } = useDesktop.getState();
-  const badges = useBadges();
   const files = useLive("desktop", () => vfs.list(WORKSTATION.desktopId));
   const listed = applications.filter(({ isListed }) => isListed);
   const entries = (files?.ok ? files.value : []).filter(({ isHidden }) => !isHidden);

@@ -42,11 +42,19 @@ export type CaseSummary = {
   deviceKinds: Device["kind"][];
 };
 
+export type CaseDevice = Pick<Device, "id" | "name" | "kind" | "timeZone"> & {
+  rootIds: string[];
+  /** Arrived during the case, and not looked at yet. */
+  isNew: boolean;
+};
+
 export type CaseDetails = CaseSummary & {
   briefing: Briefing;
   people: Person[];
   /** Only the devices the player already received. */
-  devices: (Pick<Device, "id" | "name" | "kind"> & { rootIds: string[] })[];
+  devices: CaseDevice[];
+  /** Revealed during the case, and not looked at yet. */
+  newQuestionIds: string[];
   folderId: string;
   investigationMs: number;
   /** What the case told the player, oldest first. */
@@ -66,6 +74,8 @@ export interface Cases {
   active(): Promise<CaseDetails | null>;
   /** Starts or resumes. Only the devices of the open case are mounted. */
   open(caseId: string): Promise<void>;
+  /** Devices and questions that the player looked at. */
+  markSeen(caseId: string, ids: string[]): Promise<void>;
   /** Back to the state right after importing. */
   reset(caseId: string): Promise<void>;
 }
@@ -257,17 +267,26 @@ export function createCases(db: MysteryDatabase): Cases {
     if (!stored) return null;
     const progress = await db.progress.get(caseId);
     const revealed = progress?.revealedDeviceIds ?? [];
-    const devices: CaseDetails["devices"] = [];
-    for (const { id, name, kind, volumeIds } of stored.content.devices) {
+    const unseen = progress?.unseenIds ?? [];
+    const devices: CaseDevice[] = [];
+    for (const { id, name, kind, timeZone, volumeIds } of stored.content.devices) {
       if (!revealed.includes(id)) continue;
       const volumes = await db.volumes.bulkGet(volumeIds.map((one) => storedId(caseId, one)));
-      devices.push({ id, name, kind, rootIds: volumes.flatMap((one) => (one ? [one.rootId] : [])) });
+      devices.push({
+        id,
+        name,
+        kind,
+        timeZone,
+        rootIds: volumes.flatMap((one) => (one ? [one.rootId] : [])),
+        isNew: unseen.includes(id),
+      });
     }
     return {
       ...(await summarize(stored)),
       briefing: stored.content.briefing,
       people: stored.content.people,
       devices,
+      newQuestionIds: (progress?.revealedQuestionIds ?? []).filter((id) => unseen.includes(id)),
       folderId: caseFolderId(caseId),
       investigationMs: progress?.investigationMs ?? 0,
       notices: progress?.notices ?? [],
@@ -360,6 +379,15 @@ export function createCases(db: MysteryDatabase): Cases {
         }
         await db.settings.put({ key: "activeCaseId", value: caseId });
         await mountDevices(db);
+      }),
+
+    markSeen: (caseId, ids) =>
+      run("rw", async () => {
+        const progress = await db.progress.get(caseId);
+        const unseenIds = progress?.unseenIds?.filter((id) => !ids.includes(id));
+        // Every write wakes the screens that follow the progress.
+        if (!progress || unseenIds?.length === progress.unseenIds?.length) return;
+        await db.progress.put({ ...progress, unseenIds: unseenIds ?? [] });
       }),
 
     reset: (caseId) =>

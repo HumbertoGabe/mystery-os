@@ -1,5 +1,7 @@
 import type { RefObject } from "react";
 import { BrandObject } from "../shared/components/objects.tsx";
+import { Badge } from "./Badge.tsx";
+import type { AppBadge, Badges } from "./badges.ts";
 import { Clock } from "./Clock.tsx";
 import { openContextMenu } from "./ContextMenu.tsx";
 import { useHasStamp } from "./notifications.tsx";
@@ -10,9 +12,12 @@ type TaskbarProps = {
   startRef: RefObject<HTMLButtonElement | null>;
   isStartOpen: boolean;
   onToggleStart: () => void;
+  badges: Badges;
+  /** Everything new together. */
+  news: AppBadge | undefined;
 };
 
-export function Taskbar({ startRef, isStartOpen, onToggleStart }: TaskbarProps) {
+export function Taskbar({ startRef, isStartOpen, onToggleStart, badges, news }: TaskbarProps) {
   const windows = useDesktop((state) => state.windows);
   const focusedId = useDesktop((state) => state.focusedId);
   const applications = useDesktop((state) => state.applications);
@@ -30,18 +35,21 @@ export function Taskbar({ startRef, isStartOpen, onToggleStart }: TaskbarProps) 
         type="button"
         aria-label="Menu iniciar"
         title="Menu iniciar"
+        aria-description={news?.description}
         aria-haspopup="menu"
         aria-expanded={isStartOpen}
         onClick={onToggleStart}
-        className={`grid size-11 shrink-0 place-content-center rounded-xl hover:bg-elevated ${
+        className={`relative grid size-11 shrink-0 place-content-center rounded-xl hover:bg-elevated ${
           isStartOpen ? "bg-elevated" : ""
         }`}
       >
         <BrandObject className="size-8" />
+        {news && <Badge badge={news} className="absolute -top-1 -right-1.5 ring-2 ring-bar" />}
       </button>
       <ul className="flex min-w-0 flex-1 gap-2">
         {Object.values(windows).map((window) => {
           const isActive = window.id === focusedId;
+          const badge = badges[window.appId]?.isNews ? badges[window.appId] : undefined;
           const Icon = applications.find(({ id }) => id === window.appId)?.icon;
           return (
             <li key={window.id} className="max-w-52 min-w-0 flex-1">
@@ -49,6 +57,7 @@ export function Taskbar({ startRef, isStartOpen, onToggleStart }: TaskbarProps) 
                 type="button"
                 title={window.title}
                 aria-current={isActive}
+                aria-description={badge?.description}
                 onClick={() => {
                   if (isActive) minimize(window.id);
                   else focus(window.id);
@@ -63,7 +72,8 @@ export function Taskbar({ startRef, isStartOpen, onToggleStart }: TaskbarProps) 
                 } ${hasStamp && window.appId === "evidence" ? "pulse ring-2 ring-accent" : ""}`}
               >
                 {Icon && <Icon className="size-6 shrink-0" />}
-                <span className="truncate">{window.title}</span>
+                <span className="min-w-0 flex-1 truncate text-left">{window.title}</span>
+                {badge && <Badge badge={badge} />}
               </button>
             </li>
           );

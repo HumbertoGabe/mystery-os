@@ -1,7 +1,7 @@
 import type { VirtualFile } from "../services/vfs/types.ts";
 import type { CaseProgress, MysteryDatabase, StoredCase } from "../storage/database.ts";
 import { storedId } from "./ids.ts";
-import { INBOX, type Conversation, type MailMessage } from "./schemas.ts";
+import { INBOX, type Conversation, type Device, type MailMessage } from "./schemas.ts";
 
 type WithFiles<T> = Omit<T, "attachmentIds"> & { attachments: VirtualFile[] };
 
@@ -13,6 +13,8 @@ export type Mailbox = {
   /** A device ID, or `INBOX` for the investigator's own mailbox. */
   id: string;
   name: string;
+  /** Missing in the investigator's own mailbox. */
+  deviceKind?: Device["kind"];
   timeZone: string;
   messages: Mail[];
 };
@@ -22,6 +24,7 @@ export type ChatMessage = WithFiles<Conversation["messages"][number]> & {
 };
 export type Chat = Omit<Conversation, "messages"> & {
   deviceName: string;
+  deviceKind: Device["kind"];
   timeZone: string;
   messages: ChatMessage[];
 };
@@ -79,10 +82,16 @@ export function createCommunications(db: MysteryDatabase): Communications {
             messages: await withFiles(delivered),
           },
         ];
-        for (const { id, name, timeZone } of content.devices) {
+        for (const { id, name, kind, timeZone } of content.devices) {
           const messages = content.mail.filter(({ deviceId }) => deviceId === id);
           if (messages.length === 0 || !revealedDeviceIds.includes(id)) continue;
-          mailboxes.push({ id, name, timeZone, messages: await withFiles(messages) });
+          mailboxes.push({
+            id,
+            name,
+            deviceKind: kind,
+            timeZone,
+            messages: await withFiles(messages),
+          });
         }
         return { caseId, mailboxes };
       }),
@@ -101,8 +110,8 @@ export function createCommunications(db: MysteryDatabase): Communications {
               isNew: !openedIds.includes(message.id),
             });
           }
-          const { name: deviceName, timeZone } = device;
-          chats.push({ ...conversation, deviceName, timeZone, messages: list });
+          const { name: deviceName, kind: deviceKind, timeZone } = device;
+          chats.push({ ...conversation, deviceName, deviceKind, timeZone, messages: list });
         }
         return { caseId, chats };
       }),

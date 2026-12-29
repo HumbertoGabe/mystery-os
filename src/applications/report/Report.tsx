@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { cases, hints, investigation, reports } from "../../case-engine/workspace.ts";
 import type { ApplicationProps } from "../../desktop/application.ts";
@@ -19,6 +19,7 @@ async function load() {
     current: active && draft && { caseId: active.id, draft },
     closedCaseId: active?.status === "closed" ? active.id : null,
     canReopen: active !== null && (await reports.canReopen(active.id)),
+    newQuestionIds: active?.newQuestionIds ?? [],
     hints: active ? await hints.list(active.id) : null,
     evidence: active ? await investigation.list(active.id) : [],
     closed: await reports.closed(),
@@ -33,10 +34,22 @@ async function printWhenReady(): Promise<void> {
 }
 
 export function Report({ windowId }: ApplicationProps) {
-  const chosenId = useDesktop((state) => state.windows[windowId]?.params?.reportId);
+  const params = useDesktop((state) => state.windows[windowId]?.params);
+  const chosenId = params?.reportId;
   const { setDetails } = useDesktop.getState();
   const [printCount, setPrintCount] = useState(0);
+  /** Marked while the window is open, though being on the screen already counts as seen. */
+  const [fresh, setFresh] = useState<string[]>([]);
   const data = useLive("report", load);
+  const caseId = data?.current?.caseId;
+  const news = (data?.newQuestionIds ?? []).join(" ");
+  if (news !== "" && !news.split(" ").every((id) => fresh.includes(id))) {
+    setFresh([...fresh, ...news.split(" ")]);
+  }
+  useEffect(() => {
+    if (caseId === undefined || news === "") return;
+    cases.markSeen(caseId, news.split(" ")).catch(reportStorageFailure);
+  }, [caseId, news]);
   if (!data) return null;
 
   const { current, closedCaseId, canReopen, evidence, closed, hints: hintsNow } = data;
@@ -137,6 +150,8 @@ export function Report({ windowId }: ApplicationProps) {
               draft={current.draft}
               evidence={evidence}
               hints={hintsNow}
+              newQuestionIds={fresh}
+              questionId={params?.question}
               onSubmitted={show}
             />
           )

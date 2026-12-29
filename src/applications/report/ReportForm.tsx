@@ -16,6 +16,9 @@ type ReportFormProps = {
   evidence: EvidenceItem[];
   /** By question. Null when there are none to give. */
   hints: Record<string, QuestionHints> | null;
+  newQuestionIds: string[];
+  /** The one to show first. */
+  questionId: string | undefined;
   onSubmitted: (reportId: string) => void;
 };
 
@@ -29,7 +32,8 @@ function describeFailure({ unconfirmed }: ReportError): string {
     : `${String(unconfirmed)} quesitos não se confirmam.`;
 }
 
-export function ReportForm({ caseId, draft, evidence, hints, onSubmitted }: ReportFormProps) {
+export function ReportForm(props: ReportFormProps) {
+  const { caseId, draft, evidence, hints, newQuestionIds, questionId, onSubmitted } = props;
   const { title, questions, hasResolution } = draft;
   // Typed text lives here: reading it back from the database would move the cursor.
   const [answers, setAnswers] = useState<Record<string, StoredAnswer>>(() =>
@@ -90,6 +94,8 @@ export function ReportForm({ caseId, draft, evidence, hints, onSubmitted }: Repo
               key={question.id}
               number={index + 1}
               question={question}
+              isNew={newQuestionIds.includes(question.id)}
+              isSought={question.id === questionId}
               answer={answerTo(question.id)}
               evidence={evidence}
               hints={hints?.[question.id]}

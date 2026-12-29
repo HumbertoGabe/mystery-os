@@ -66,12 +66,12 @@ Pedidos do Delicinha em 29/12/2026. Não precisam ser feitos todos de uma vez. A
 - Ideia: o ícone volta para a última anotação do caso. Uma nova só pelo botão "Nova anotação". Uma lista ao lado
   mostra as outras.
 
-**4. Indicação de novidades**
+**4. Indicação de novidades (feito)**
 - Hoje: há números só nos ícones de E-mail e Mensagens na área de trabalho, e as janelas os cobrem.
 - Ideia: números também na barra de tarefas e no menu iniciar, e marca de novo em conversas, dispositivos e
   quesitos, até serem abertos.
 
-**5. Clicar na notificação leva ao item**
+**5. Clicar na notificação leva ao item (feito)**
 - Ideia: abrir direto o e-mail, o dispositivo ou o quesito de que ela fala. Vale também para a lista Novidades da
   Central de casos.
 - Cuidado: hoje o aviso guarda só o texto. Precisa guardar também o destino. Avisos antigos ficam sem clique.
@@ -82,7 +82,7 @@ Pedidos do Delicinha em 29/12/2026. Não precisam ser feitos todos de uma vez. A
   Também pelo menu da janela.
 - Cuidado: algumas janelas têm largura mínima maior que meia tela em monitores pequenos.
 
-**7. Aplicativo Dispositivos**
+**7. Aplicativo Dispositivos (feito)**
 - Pedido: celulares, notebooks e outros separados, em um aplicativo que mostra todos os aparelhos a que o jogador
   tem acesso. Quando o caso precisar, ver a mesma conversa pela visão de um personagem e pela de outro.
 - Hoje: o Explorador usa o mesmo ícone para todos, e Mensagens junta as conversas de todos os aparelhos.

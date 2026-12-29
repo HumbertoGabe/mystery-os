@@ -8,6 +8,7 @@ import {
   ClipboardObject,
   ComputerObject,
   ControlPanelObject,
+  DevicesObject,
   EvidenceBagObject,
   FileBoxObject,
   LabelObject,
@@ -20,6 +21,7 @@ import {
 } from "../shared/components/objects.tsx";
 import { CaseCenter } from "./cases/CaseCenter.tsx";
 import { Decoder } from "./decoder/Decoder.tsx";
+import { DevicesApp } from "./devices/DevicesApp.tsx";
 import { Evidence } from "./evidence/Evidence.tsx";
 import { Explorer } from "./explorer/Explorer.tsx";
 import { HashCalculator } from "./hash/HashCalculator.tsx";
@@ -59,6 +61,16 @@ export const applications: Application[] = [
     isListed: true,
   },
   {
+    id: applicationIds.devices,
+    title: "Dispositivos",
+    icon: DevicesObject,
+    component: DevicesApp,
+    defaultSize: { width: 900, height: 560 },
+    minSize: { width: 440, height: 320 },
+    allowsMultiple: false,
+    isListed: true,
+  },
+  {
     id: "search",
     title: "Busca",
     icon: CardIndexObject,
@@ -69,7 +81,7 @@ export const applications: Application[] = [
     isListed: true,
   },
   {
-    id: "mail",
+    id: applicationIds.mail,
     title: "E-mail",
     icon: LetterObject,
     component: MailApp,
@@ -79,7 +91,7 @@ export const applications: Application[] = [
     isListed: true,
   },
   {
-    id: "messages",
+    id: applicationIds.messages,
     title: "Mensagens",
     icon: PhoneObject,
     component: MessagesApp,
@@ -89,7 +101,7 @@ export const applications: Application[] = [
     isListed: true,
   },
   {
-    id: "evidence",
+    id: applicationIds.evidence,
     title: "Evidências",
     icon: EvidenceBagObject,
     component: Evidence,

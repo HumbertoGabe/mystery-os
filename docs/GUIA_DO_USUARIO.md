@@ -1,6 +1,6 @@
 # Guia do Mystery OS
 
-**Atualizado no:** N1, primeiras melhorias depois do M8
+**Atualizado no:** J1, melhorias pedidas depois de jogar
 
 Você é perito digital. A tela é o seu computador de trabalho, e cada caso traz dispositivos de outras
 pessoas para examinar.
@@ -22,7 +22,8 @@ Depois de uma atualização, feche a janela do jogo e abra de novo para receber 
 
 | Quero | Onde |
 |---|---|
-| Ver os arquivos de um dispositivo | Central de casos, ou Explorador de arquivos |
+| Ver tudo o que há em um dispositivo | Dispositivos |
+| Ver os arquivos de um dispositivo | Dispositivos, Central de casos ou Explorador de arquivos |
 | Ver arquivos ocultos | Botão "Mostrar itens ocultos" no Explorador |
 | Achar um nome ou número em tudo | Busca |
 | Olhar um detalhe de uma foto | Visualizador: roda do mouse para aproximar, arrastar para mover |
@@ -47,9 +48,23 @@ fica de fora: isso é com você.
 Você não consegue estragar um dispositivo: nele tudo é só para leitura. Para mexer em um arquivo, faça uma
 cópia para a estação de trabalho.
 
-Na área de trabalho, os números sobre E-mail e Mensagens mostram o que você ainda não abriu.
+### Dispositivos
+
+O aplicativo **Dispositivos** separa celulares, notebooks e pen drives. Abra um para ver só os arquivos, os
+e-mails e as conversas dele.
+
+Às vezes a mesma conversa está em dois dispositivos. Quando você já recebeu os dois, a conversa mostra
+**Ver no outro** e **Lado a lado**. Comparar é com você: o jogo não aponta diferenças.
+
+### O que chega durante o caso
 
 O caso reage ao que você faz. Pode chegar um aviso, um e-mail, um dispositivo ou um quesito novo.
+
+- Clique no aviso para ir direto ao que chegou. Se ele sumir, a lista **Novidades**, na Central de casos, faz
+  o mesmo. Avisos de antes desta versão não têm clique.
+- Um número vermelho mostra o que você ainda não abriu. Ele aparece nos ícones, na barra de tarefas e no menu
+  iniciar.
+- Um ponto vermelho ou a palavra **Novo** marca a conversa, o e-mail, o dispositivo ou o quesito.
 
 ## Ferramentas
 

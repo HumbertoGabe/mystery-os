@@ -1,8 +1,10 @@
 import { create } from "zustand";
 import { caseFolderId } from "../../case-engine/cases.ts";
 import { investigation } from "../../case-engine/workspace.ts";
+import { applicationIds } from "../../desktop/application.ts";
 import { notify } from "../../desktop/notifications.tsx";
 import { reportVfsError } from "../../desktop/report-error.ts";
+import { useDesktop } from "../../desktop/store.ts";
 import { freeName } from "../../services/vfs/names.ts";
 import type { VfsResult, VirtualEntry } from "../../services/vfs/types.ts";
 import { vfs } from "../../services/vfs/workspace.ts";
@@ -56,7 +58,11 @@ export async function copyToWorkstation(entryId: string, caseId?: string): Promi
   const copied = await copyInto(entryId, target);
   if (copied) {
     const place = caseId === undefined ? "em Documentos" : "na pasta do caso";
-    notify("Cópia criada", `${copied.name} está ${place}.`);
+    notify("Cópia criada", `${copied.name} está ${place}.`, {
+      onOpen: () => {
+        useDesktop.getState().open(applicationIds.explorer, { params: { directoryId: target } });
+      },
+    });
   }
 }
 

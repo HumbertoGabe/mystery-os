@@ -1,17 +1,18 @@
 import type { ComponentType } from "react";
+import { cases } from "../../case-engine/workspace.ts";
 import { useLive } from "../../desktop/use-live.ts";
-import { vfs } from "../../services/vfs/workspace.ts";
+import { NewMark } from "../../shared/components/controls.tsx";
 import {
   ComputerIcon,
-  DeviceIcon,
   FolderIcon,
   TrashIcon,
   type IconProps,
 } from "../../shared/components/icons.tsx";
+import { groupByKind } from "../../shared/device-kinds.ts";
 import { WORKSTATION } from "../../storage/database.ts";
 import { TRASH_ID, TRASH_NAME } from "./locations.ts";
 
-type Place = { id: string; name: string; icon: ComponentType<IconProps> };
+type Place = { id: string; name: string; icon: ComponentType<IconProps>; isNew?: boolean };
 
 const workstationPlaces: Place[] = [
   { id: WORKSTATION.rootId, name: "Estação de trabalho", icon: ComputerIcon },
@@ -26,7 +27,7 @@ type SidebarProps = { currentId: string; onGo: (id: string) => void };
 function Places({ places, currentId, onGo }: SidebarProps & { places: Place[] }) {
   return (
     <ul>
-      {places.map(({ id, name, icon: Icon }) => (
+      {places.map(({ id, name, icon: Icon, isNew = false }) => (
         <li key={id}>
           <button
             type="button"
@@ -37,7 +38,8 @@ function Places({ places, currentId, onGo }: SidebarProps & { places: Place[] })
             className="row flex h-9 w-full items-center gap-2 px-2.5 text-left text-sm aria-[current=true]:font-semibold"
           >
             <Icon className="size-4 shrink-0 text-text-secondary" />
-            <span className="truncate">{name}</span>
+            <span className="min-w-0 flex-1 truncate">{name}</span>
+            {isNew && <NewMark>Novo</NewMark>}
           </button>
         </li>
       ))}
@@ -46,19 +48,21 @@ function Places({ places, currentId, onGo }: SidebarProps & { places: Place[] })
 }
 
 export function Sidebar(props: SidebarProps) {
-  const volumes = useLive("volumes", () => vfs.volumes());
-  const devices = (volumes?.ok ? volumes.value : [])
-    .filter(({ id }) => id !== WORKSTATION.volumeId)
-    .map(({ rootId, name }) => ({ id: rootId, name, icon: DeviceIcon }));
+  const devices = useLive("sidebar", async () => (await cases.active())?.devices) ?? [];
   return (
     <nav aria-label="Locais" className="w-48 shrink-0 overflow-auto border-r border-border p-2">
       <Places places={workstationPlaces} {...props} />
-      {devices.length > 0 && (
-        <>
-          <h3 className="mt-4 mb-1 px-2 text-xs text-text-secondary">Dispositivos</h3>
-          <Places places={devices} {...props} />
-        </>
-      )}
+      {groupByKind(devices, ({ kind }) => kind).map(({ kind, group, icon, items }) => (
+        <section key={kind} aria-label={group}>
+          <h3 className="mt-4 mb-1 px-2 text-xs text-text-secondary">{group}</h3>
+          <Places
+            places={items.flatMap(({ name, rootIds, isNew }) =>
+              rootIds.map((id) => ({ id, name, icon, isNew })),
+            )}
+            {...props}
+          />
+        </section>
+      ))}
     </nav>
   );
 }

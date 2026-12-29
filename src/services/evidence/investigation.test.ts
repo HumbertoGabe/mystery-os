@@ -383,6 +383,44 @@ describe("reactions", () => {
   });
 });
 
+describe("what is new", () => {
+  const news = async () => {
+    const active = await cases.active();
+    return {
+      devices: active?.devices.filter(({ isNew }) => isNew).map(({ id }) => id),
+      questions: active?.newQuestionIds,
+    };
+  };
+
+  it("says where each notice leads, and marks what arrived until it is seen", async () => {
+    expect(await news()).toEqual({ devices: [], questions: [] });
+    await openSecret();
+    expect((await cases.active())?.notices.map(({ target }) => target)).toEqual([
+      undefined,
+      { kind: "device", id: "dev-0002" },
+      { kind: "question", id: "q-0004" },
+      { kind: "mail", id: "m-0003" },
+    ]);
+    expect(await news()).toEqual({ devices: ["dev-0002"], questions: ["q-0004"] });
+
+    await cases.markSeen(CASE, ["dev-0002"]);
+    expect(await news()).toEqual({ devices: [], questions: ["q-0004"] });
+    await cases.markSeen(CASE, ["q-0004", "unknown"]);
+    expect(await news()).toEqual({ devices: [], questions: [] });
+  });
+
+  it("has nothing new in progress saved before the marks existed", async () => {
+    await openSecret();
+    await db.progress.toCollection().modify((progress) => {
+      delete progress.unseenIds;
+    });
+    expect(await news()).toEqual({ devices: [], questions: [] });
+    await cases.markSeen(CASE, ["dev-0002"]);
+    await investigation.opened(item("f-0101"));
+    expect(await news()).toEqual({ devices: ["dev-0003"], questions: [] });
+  });
+});
+
 describe("crops and notes", () => {
   it("keeps a crop once, and carries it into the report", async () => {
     const image = "data:image/jpeg;base64,AAAA";

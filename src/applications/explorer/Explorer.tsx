@@ -38,6 +38,7 @@ import {
   restoreEntry,
   useClipboard,
 } from "./actions.ts";
+import { markDeviceSeen } from "../devices/seen.ts";
 import { extractArchive, saveEvidence } from "../investigation-actions.ts";
 import { EntryList } from "./EntryList.tsx";
 import { isTrash, loadLocation, TRASH_ID } from "./locations.ts";
@@ -92,6 +93,11 @@ export function Explorer({ windowId }: ApplicationProps) {
   const results = useLive(`search:${volume?.id ?? ""}:${searchText}`, () =>
     isSearching ? searchVolume(volume.id, searchText) : Promise.resolve(null),
   );
+
+  const deviceRootId = volume?.caseId === undefined ? undefined : volume.rootId;
+  useEffect(() => {
+    if (deviceRootId !== undefined) markDeviceSeen(deviceRootId);
+  }, [deviceRootId]);
 
   const name = isReady ? location.name : undefined;
   useEffect(() => {

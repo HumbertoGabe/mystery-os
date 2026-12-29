@@ -174,6 +174,21 @@ export const LaptopObject = object(
   </>,
 );
 
+export const DevicesObject = object(
+  <>
+    <rect x="6" y="18" width="54" height="42" rx="5" fill="#4C5F69" />
+    <rect x="11" y="23" width="44" height="32" rx="2" fill="#A9CBC6" />
+    <path d="M17 31h20M17 38h14M17 45h18" fill="none" stroke="#6C9C95" strokeWidth="3.5" strokeLinecap="round" />
+    <path d="M1 60h62l-3 13q-1 3-4 3H8q-3 0-4-3z" fill="#879FAB" />
+    <rect x="25" y="62" width="14" height="4" rx="2" fill="#5C727E" />
+    <rect x="48" y="28" width="32" height="54" rx="6" fill="#38474F" />
+    <rect x="52" y="34" width="24" height="39" rx="2.5" fill="#EDB765" />
+    <circle cx="64" cy="49" r="6" fill="#F5ECD6" />
+    <path d="M55 66q2-9 9-9t9 9z" fill="#F5ECD6" />
+    <circle cx="64" cy="77.500" r="1.8" fill="#8FA0A6" />
+  </>,
+);
+
 export const LetterObject = object(
   <>
     <rect x="6" y="28" width="72" height="52" rx="4" fill="#EADFC4" />

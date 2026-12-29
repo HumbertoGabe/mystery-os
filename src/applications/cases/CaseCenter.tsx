@@ -2,28 +2,20 @@ import { useRef, useState, type ComponentType } from "react";
 import type { CaseDetails, CaseSummary } from "../../case-engine/cases.ts";
 import { cases, investigation } from "../../case-engine/workspace.ts";
 import { applicationIds, type ApplicationProps } from "../../desktop/application.ts";
+import { openTarget } from "../../desktop/open-target.ts";
+import { reportStorageFailure } from "../../desktop/report-error.ts";
 import { useDesktop } from "../../desktop/store.ts";
 import { useLive } from "../../desktop/use-live.ts";
 import { ConfirmDialog } from "../../shared/components/ConfirmDialog.tsx";
-import { Button, Message } from "../../shared/components/controls.tsx";
-import { DeviceIcon, PhoneIcon, UsbIcon, type IconProps } from "../../shared/components/icons.tsx";
-import {
-  BriefcaseObject,
-  FolderObject,
-  LaptopObject,
-  PenDriveObject,
-  PhoneObject,
-} from "../../shared/components/objects.tsx";
+import { Button, Message, NewMark } from "../../shared/components/controls.tsx";
+import type { IconProps } from "../../shared/components/icons.tsx";
+import { BriefcaseObject, FolderObject } from "../../shared/components/objects.tsx";
+import { deviceKinds, groupByKind } from "../../shared/device-kinds.ts";
 import { MarkdownView } from "../../shared/markdown/MarkdownView.tsx";
 import { importData, importFile, type ImportOutcome } from "./import-case.ts";
 
 const statusLabels = { new: "Novo", active: "Em andamento", closed: "Encerrado" };
 const difficultyLabels = { 1: "Fácil", 2: "Média", 3: "Difícil" };
-const devicesByKind = {
-  laptop: { label: "Notebook", icon: DeviceIcon, object: LaptopObject },
-  phone: { label: "Celular", icon: PhoneIcon, object: PhoneObject },
-  usb: { label: "Pen drive", icon: UsbIcon, object: PenDriveObject },
-};
 
 async function openCase(caseId: string): Promise<void> {
   // Counts the last seconds for the case that was open until now.
@@ -90,9 +82,10 @@ function PlaceButton(props: {
   name: string;
   detail: string;
   label: string;
+  isNew?: boolean;
   onClick: () => void;
 }) {
-  const { icon: Icon, name, detail, label, onClick } = props;
+  const { icon: Icon, name, detail, label, isNew = false, onClick } = props;
   return (
     <button
       type="button"
@@ -105,6 +98,7 @@ function PlaceButton(props: {
         <span className="block font-semibold">{name}</span>
         <span className="text-text-secondary">{detail}</span>
       </span>
+      {isNew && <NewMark>Novo</NewMark>}
     </button>
   );
 }
@@ -149,12 +143,32 @@ function Details({ details, onReset }: { details: CaseDetails; onReset: () => vo
             >
               <h4 className={sectionTitle}>Novidades</h4>
               <ul className="flex flex-col gap-2">
-                {notices.toReversed().map(({ title: heading, body }, index) => (
-                  <li key={notices.length - index} className="border-l-4 border-stamp/70 pl-3">
-                    <p className="font-semibold">{heading}</p>
-                    <p className="text-text-secondary">{body}</p>
-                  </li>
-                ))}
+                {notices.toReversed().map(({ title: heading, body, target }, index) => {
+                  const text = (
+                    <>
+                      <span className="block font-semibold">{heading}</span>
+                      <span className="block text-text-secondary">{body}</span>
+                    </>
+                  );
+                  return (
+                    <li key={notices.length - index} className="border-l-4 border-stamp/70">
+                      {isActive && target ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            openTarget(target).catch(reportStorageFailure);
+                          }}
+                          className="flex w-full items-center gap-3 rounded-r-lg py-1 pr-2 pl-3 text-left hover:bg-elevated"
+                        >
+                          <span className="min-w-0 flex-1">{text}</span>
+                          <span className="font-semibold text-accent">Abrir</span>
+                        </button>
+                      ) : (
+                        <div className="py-1 pl-3">{text}</div>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           )}
@@ -165,20 +179,23 @@ function Details({ details, onReset }: { details: CaseDetails; onReset: () => vo
             <section className="border-t border-border px-6 py-4">
               <h4 className={sectionTitle}>Dispositivos e arquivos</h4>
               <ul className="flex flex-wrap gap-2.5">
-                {devices.flatMap(({ name, kind, rootIds }) =>
-                  rootIds.map((rootId) => (
-                    <li key={rootId}>
-                      <PlaceButton
-                        icon={devicesByKind[kind].object}
-                        name={name}
-                        detail={devicesByKind[kind].label}
-                        label={`${name} (${devicesByKind[kind].label})`}
-                        onClick={() => {
-                          showFolder(rootId);
-                        }}
-                      />
-                    </li>
-                  )),
+                {groupByKind(devices, ({ kind }) => kind).flatMap(({ label, object, items }) =>
+                  items.flatMap(({ name, rootIds, isNew }) =>
+                    rootIds.map((rootId) => (
+                      <li key={rootId}>
+                        <PlaceButton
+                          icon={object}
+                          name={name}
+                          detail={label}
+                          label={`${name} (${label})`}
+                          isNew={isNew}
+                          onClick={() => {
+                            showFolder(rootId);
+                          }}
+                        />
+                      </li>
+                    )),
+                  ),
                 )}
                 <li>
                   <PlaceButton
@@ -241,7 +258,7 @@ function CaseList(props: {
 }) {
   return (
     <ul className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-auto p-3 pr-1">
-      {props.items.map(({ id, title, status, isActive, difficulty, deviceKinds }) => (
+      {props.items.map(({ id, title, status, isActive, difficulty, deviceKinds: kinds }) => (
         <li key={id} className={isActive ? "pl-4" : "pr-4"}>
           <button
             type="button"
@@ -263,10 +280,10 @@ function CaseList(props: {
                 {title}
               </span>
               <Difficulty level={difficulty} />
-              {deviceKinds.length > 0 && (
+              {kinds.length > 0 && (
                 <span className="flex gap-2">
-                  {deviceKinds.map((kind, index) => {
-                    const { icon: Icon, label } = devicesByKind[kind];
+                  {kinds.map((kind, index) => {
+                    const { icon: Icon, label } = deviceKinds[kind];
                     return (
                       <span key={index} title={label}>
                         <Icon className="size-5" />
@@ -313,8 +330,8 @@ export function CaseCenter({ windowId }: ApplicationProps) {
         <div className="flex-1">
           <Message art={BriefcaseObject}>
             <p className="max-w-sm">
-              Nenhum caso instalado. Coloque um arquivo .mystery na pasta “casos” do jogo e volte para
-              cá, ou escolha um arquivo.
+              Nenhum caso instalado. Coloque um arquivo .mystery na pasta “casos” do jogo e volte
+              para cá, ou escolha um arquivo.
             </p>
             <ImportButton tone="primary" onOutcome={handleOutcome} />
           </Message>

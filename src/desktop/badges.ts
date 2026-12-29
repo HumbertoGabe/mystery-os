@@ -1,5 +1,6 @@
 import { INBOX } from "../case-engine/schemas.ts";
 import { cases, communications, investigation } from "../case-engine/workspace.ts";
+import { applicationIds } from "./application.ts";
 import { useLive } from "./use-live.ts";
 
 export type AppBadge = { count: number; description: string; isNews: boolean };
@@ -7,7 +8,9 @@ export type AppBadge = { count: number; description: string; isNews: boolean };
 const describe = (count: number, one: string, many: string) =>
   `${String(count)} ${count === 1 ? one : many}`;
 
-async function load(): Promise<Partial<Record<string, AppBadge>>> {
+export type Badges = Partial<Record<string, AppBadge>>;
+
+async function load(): Promise<Badges> {
   const active = await cases.active();
   if (!active) return {};
   const mail = await communications.mail();
@@ -16,18 +19,30 @@ async function load(): Promise<Partial<Record<string, AppBadge>>> {
   const letters = inbox.filter(({ isNew }) => isNew).length;
   const talks = (chats?.chats ?? []).filter(({ messages }) => messages.some(({ isNew }) => isNew));
   const { length: items } = await investigation.list(active.id);
+  const devices = active.devices.filter(({ isNew }) => isNew).length;
+  const { length: questions } = active.newQuestionIds;
   const badges: Record<string, AppBadge> = {
-    mail: {
+    [applicationIds.devices]: {
+      count: devices,
+      isNews: true,
+      description: describe(devices, "dispositivo novo", "dispositivos novos"),
+    },
+    [applicationIds.report]: {
+      count: questions,
+      isNews: true,
+      description: describe(questions, "quesito novo", "quesitos novos"),
+    },
+    [applicationIds.mail]: {
       count: letters,
       isNews: true,
       description: describe(letters, "e-mail novo", "e-mails novos"),
     },
-    messages: {
+    [applicationIds.messages]: {
       count: talks.length,
       isNews: true,
       description: describe(talks.length, "conversa com novidade", "conversas com novidades"),
     },
-    evidence: {
+    [applicationIds.evidence]: {
       count: items,
       isNews: false,
       description: describe(items, "evidência", "evidências"),
@@ -37,4 +52,14 @@ async function load(): Promise<Partial<Record<string, AppBadge>>> {
 }
 
 /** By application. Counts only what the player already received. */
-export const useBadges = () => useLive("badges", load) ?? {};
+export const useBadges = (): Badges => useLive("badges", load) ?? {};
+
+/** Everything new together, for the start menu, which is always in sight. */
+export function totalNews(badges: Badges): AppBadge | undefined {
+  const count = Object.values(badges).reduce(
+    (sum, badge) => sum + (badge?.isNews ? badge.count : 0),
+    0,
+  );
+  if (count === 0) return undefined;
+  return { count, isNews: true, description: describe(count, "novidade", "novidades") };
+}
