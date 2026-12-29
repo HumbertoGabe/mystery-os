@@ -82,10 +82,17 @@ Pedidos do Delicinha em 29/12/2026. Não precisam ser feitos todos de uma vez. A
   Também pelo menu da janela.
 - Cuidado: algumas janelas têm largura mínima maior que meia tela em monitores pequenos.
 
-**7. Separar os aparelhos**
-- Pedido: celulares, notebooks e outros separados.
+**7. Aplicativo Dispositivos**
+- Pedido: celulares, notebooks e outros separados, em um aplicativo que mostra todos os aparelhos a que o jogador
+  tem acesso. Quando o caso precisar, ver a mesma conversa pela visão de um personagem e pela de outro.
 - Hoje: o Explorador usa o mesmo ícone para todos, e Mensagens junta as conversas de todos os aparelhos.
-- Ideia: grupos por tipo de aparelho, com ícone próprio, no Explorador, no E-mail e em Mensagens.
+- Ideia: aparelhos agrupados por tipo, com marca de novo. Abrir um mostra só o que é dele: arquivos, e-mails e
+  conversas. Explorador, E-mail e Mensagens continuam existindo e usam os mesmos grupos.
+- Duas visões: se os dois aparelhos têm a mesma conversa, um botão troca de visão ou põe as duas lado a lado. Uma
+  mensagem que só existe em um deles vira pista, como algo apagado ou nunca entregue.
+- Cuidado: o arquivo do caso já aceita a conversa em cada aparelho, mas não diz que as duas são a mesma. É preciso
+  criar essa ligação opcional antes do M9. O botão só aparece quando o jogador já recebeu os dois aparelhos, e o
+  jogo não aponta as diferenças: achar é trabalho do jogador.
 
 **8. Animações**
 - Pedido: tudo é muito seco.
