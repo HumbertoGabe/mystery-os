@@ -190,6 +190,46 @@ test("maximizes to the taskbar and restores the exact bounds", async ({ page }) 
   expect(await boxOf(window)).toEqual(before);
 });
 
+test("two windows share the screen, by dragging or by the button", async ({ page }) => {
+  await desktopIcon(page, TEXT_APP).dblclick();
+  await desktopIcon(page, WINDOW_APP).dblclick();
+  const text = appWindow(page, TEXT_APP);
+  const files = appWindow(page, WINDOW_TITLE);
+  const before = await boxOf(text);
+  const area = await usableArea(page);
+
+  const bar = await boxOf(titleBar(text, TEXT_APP));
+  await page.mouse.move(bar.x + 20, bar.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(1, 300, { steps: 5 });
+  await expect(page.getByTestId("snap-preview")).toBeVisible();
+  await page.mouse.up();
+  await expect(page.getByTestId("snap-preview")).toHaveCount(0);
+  expect(await boxOf(text)).toEqual({ x: 0, y: 0, width: area.width / 2, height: area.height });
+
+  await files.getByRole("button", { name: "Dividir a tela" }).click();
+  await page.getByRole("menuitem", { name: "Metade direita" }).click();
+  expect(await boxOf(files)).toEqual({
+    x: area.width / 2,
+    y: 0,
+    width: area.width / 2,
+    height: area.height,
+  });
+
+  // The line between them moves both.
+  await drag(page, { x: area.width / 2 - 1, y: 300 }, { x: area.width / 2 - 41, y: 300 });
+  expect((await boxOf(text)).width).toBe(area.width / 2 - 40);
+  expect((await boxOf(files)).x).toBe(area.width / 2 - 40);
+  await page.reload();
+  expect((await boxOf(files)).x).toBe(area.width / 2 - 40);
+
+  // Dragging it away brings back the size it had.
+  await dragWindow(page, TEXT_APP, { x: 500, y: 200 });
+  const loose = await boxOf(text);
+  expect(loose.width).toBe(before.width);
+  expect(loose.height).toBe(before.height);
+});
+
 test("clicking the active taskbar item minimizes it", async ({ page }) => {
   await desktopIcon(page, TEXT_APP).dblclick();
   await desktopIcon(page, WINDOW_APP).dblclick();

@@ -6,14 +6,20 @@ import {
   focusWindow,
   minimizeAll,
   minimizeWindow,
+  moveSplit,
   moveWindow,
   openWindow,
+  releaseWindow,
   resizeBounds,
+  restoreWindow,
   setWindowBounds,
   setWindowDetails,
+  snapTarget,
+  snapWindow,
   TITLE_BAR_HEIGHT,
   toggleMaximize,
   unfocusWindows,
+  type MinSizeOf,
   type WindowManagerState,
   type WindowRules,
 } from "./window-manager.ts";
@@ -29,10 +35,7 @@ const single: WindowRules = {
 const multiple: WindowRules = { ...single, id: "multiple", title: "Vários", allowsMultiple: true };
 
 function withWindows(...ids: string[]): WindowManagerState {
-  return ids.reduce(
-    (state, id) => openWindow(state, multiple, area, id),
-    emptyWindowManager,
-  );
+  return ids.reduce((state, id) => openWindow(state, multiple, area, id), emptyWindowManager);
 }
 
 function windowOf(state: WindowManagerState, id: string) {
@@ -188,6 +191,87 @@ describe("maximize and restore", () => {
     const state = toggleMaximize(withWindows("a"), "a", area);
     expect(moveWindow(state, "a", { x: 50, y: 50 }, area)).toBe(state);
     expect(setWindowBounds(state, "a", { x: 1, y: 1, width: 400, height: 300 })).toBe(state);
+  });
+});
+
+describe("split screen", () => {
+  const minSizeOf: MinSizeOf = () => single.minSize;
+  const wide = (appId: string) =>
+    appId === "single" ? { width: 760, height: 200 } : single.minSize;
+  const half = { y: 0, width: 640, height: 672 };
+  const snap = (state: WindowManagerState, id: string, side: "left" | "right", min = minSizeOf) =>
+    snapWindow(state, id, side, area, min);
+
+  it("puts two windows side by side, and restores each one where it was", () => {
+    const before = withWindows("a", "b");
+    const both = snap(snap(before, "a", "left"), "b", "right");
+    expect(windowOf(both, "a").bounds).toEqual({ x: 0, ...half });
+    expect(windowOf(both, "b").bounds).toEqual({ x: 640, ...half });
+    const changed = snap(both, "a", "right");
+    const back = restoreWindow(restoreWindow(changed, "a", area), "b", area);
+    expect(back.windows).toEqual(before.windows);
+  });
+
+  it("goes to full screen and back to where it was before", () => {
+    const before = withWindows("a");
+    const full = toggleMaximize(snap(before, "a", "left"), "a", area);
+    expect(windowOf(full, "a").bounds).toEqual({ x: 0, y: 0, ...area });
+    expect(toggleMaximize(full, "a", area).windows).toEqual(before.windows);
+  });
+
+  it("gives more room to a window that needs more than half", () => {
+    const state = openWindow(withWindows("a"), single, area, "s");
+    const both = snap(snap(state, "a", "right", wide), "s", "left", wide);
+    expect(windowOf(both, "s").bounds).toMatchObject({ x: 0, width: 760 });
+    expect(windowOf(both, "a").bounds).toMatchObject({ x: 760, width: 520 });
+  });
+
+  it("overlaps instead of leaving the screen when both do not fit", () => {
+    const small = { width: 1000, height: 600 };
+    const state = openWindow(withWindows("a"), single, small, "s");
+    const min = (appId: string) => ({ width: appId === "single" ? 700 : 500, height: 200 });
+    const both = snapWindow(snapWindow(state, "s", "left", small, min), "a", "right", small, min);
+    expect(windowOf(both, "s").bounds).toMatchObject({ x: 0, width: 700 });
+    expect(windowOf(both, "a").bounds).toMatchObject({ x: 500, width: 500 });
+  });
+
+  it("moves the line between the two, as far as both fit", () => {
+    const both = snap(snap(withWindows("a", "b"), "a", "left"), "b", "right");
+    const moved = moveSplit(both, 800, area, minSizeOf);
+    expect(windowOf(moved, "a").bounds).toMatchObject({ x: 0, width: 800 });
+    expect(windowOf(moved, "b").bounds).toMatchObject({ x: 800, width: 480 });
+    const far = moveSplit(both, 5000, area, minSizeOf);
+    expect(windowOf(far, "b").bounds).toMatchObject({ x: 980, width: 300 });
+    // The next pair starts from the middle again.
+    const apart = restoreWindow(restoreWindow(far, "a", area), "b", area);
+    expect(windowOf(snap(apart, "a", "left"), "a").bounds.width).toBe(640);
+  });
+
+  it("keeps the proportion when the browser changes size, and does not move by itself", () => {
+    const both = snap(snap(withWindows("a", "b"), "a", "left"), "b", "right");
+    const small = fitToArea(both, { width: 1000, height: 500 }, minSizeOf);
+    expect(windowOf(small, "b").bounds).toEqual({ x: 500, y: 0, width: 500, height: 500 });
+    expect(moveWindow(both, "a", { x: 50, y: 50 }, area)).toBe(both);
+  });
+
+  it("comes loose under the pointer when dragged", () => {
+    const before = moveWindow(withWindows("a"), "a", { x: 100, y: 100 }, area);
+    const snapped = snap(before, "a", "right");
+    const loose = windowOf(releaseWindow(snapped, "a", { x: 960, y: 20 }), "a");
+    expect(loose).toMatchObject({
+      mode: "normal",
+      bounds: { x: 660, y: 0, width: 600, height: 400 },
+    });
+    expect(loose.restoreBounds).toBeUndefined();
+  });
+
+  it.each([
+    [{ x: 2, y: 300 }, "left"],
+    [{ x: 1279, y: 0 }, "right"],
+    [{ x: 600, y: 0 }, "maximized"],
+    [{ x: 600, y: 300 }, null],
+  ])("knows what the edge at %j means", (point, expected) => {
+    expect(snapTarget(point, area)).toBe(expected);
   });
 });
 

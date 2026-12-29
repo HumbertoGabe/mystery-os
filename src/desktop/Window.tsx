@@ -1,21 +1,30 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import {
   CloseIcon,
   HelpIcon,
   MaximizeIcon,
   MinimizeIcon,
   RestoreIcon,
+  SplitIcon,
 } from "../shared/components/icons.tsx";
 import { AppBoundary } from "./AppBoundary.tsx";
 import type { Application } from "./application.ts";
-import { openContextMenu } from "./ContextMenu.tsx";
+import { openContextMenu, openMenuUnder } from "./ContextMenu.tsx";
 import type { MenuItem } from "./Menu.tsx";
 import { setPreferences, usePreferences } from "./preferences.ts";
+import { previewSnap } from "./SnapPreview.tsx";
 import { useDesktop } from "./store.ts";
 import { ToolCard } from "./ToolCard.tsx";
 import { usePointerDrag } from "./use-pointer-drag.ts";
-import { windowMenu } from "./window-menu.ts";
-import { resizeBounds, TITLE_BAR_HEIGHT, type Edge, type WindowState } from "./window-manager.ts";
+import { splitMenu, windowMenu } from "./window-menu.ts";
+import {
+  resizeBounds,
+  snapTarget,
+  TITLE_BAR_HEIGHT,
+  type Edge,
+  type Point,
+  type WindowState,
+} from "./window-manager.ts";
 
 // Handles sit mostly outside the frame: its rounded corners would clip them.
 const edgeClasses: Record<Edge, string> = {
@@ -28,17 +37,34 @@ const edgeClasses: Record<Edge, string> = {
   sw: "-bottom-1.5 -left-1.5 size-4 cursor-nesw-resize",
   se: "-right-1.5 -bottom-1.5 size-4 cursor-nwse-resize",
 };
-const edges = Object.keys(edgeClasses) as Edge[];
+/** Side by side, only the line between the two windows moves. */
+const edgesIn: Record<WindowState["mode"], Edge[]> = {
+  normal: Object.keys(edgeClasses) as Edge[],
+  maximized: [],
+  left: ["e"],
+  right: ["w"],
+};
+/** The hand moves a little in a click. A window only leaves its place when dragged for real. */
+const LOOSE_AFTER = 8;
 
 function ResizeHandle({ edge, window, application }: WindowProps & { edge: Edge }) {
-  const drag = usePointerDrag(() => (delta) => {
-    const { area, setBounds } = useDesktop.getState();
-    setBounds(window.id, resizeBounds(window.bounds, edge, delta, application.minSize, area));
-  });
+  const { bounds, mode } = window;
+  const drag = usePointerDrag(() => ({
+    onMove: (delta) => {
+      const { area, setBounds, moveSplit } = useDesktop.getState();
+      if (mode === "left") moveSplit(bounds.width + delta.x);
+      else if (mode === "right") moveSplit(bounds.x + delta.x);
+      else setBounds(window.id, resizeBounds(bounds, edge, delta, application.minSize, area));
+    },
+  }));
   return <div {...drag} className={`absolute touch-none ${edgeClasses[edge]}`} />;
 }
 
-function TitleButton(props: { label: string; onClick: () => void; children: ReactNode }) {
+function TitleButton(props: {
+  label: string;
+  onClick: (event: MouseEvent<HTMLButtonElement>) => void;
+  children: ReactNode;
+}) {
   return (
     <button
       type="button"
@@ -66,9 +92,10 @@ export function Window({ window, application }: WindowProps) {
   const { id, title, bounds, mode, isMinimized } = window;
   const isFocused = useDesktop((state) => state.focusedId === id);
   const layer = useDesktop((state) => state.stack.indexOf(id));
-  const { focus, minimize, toggleMaximize, close, move } = useDesktop.getState();
+  const { focus, minimize, toggleMaximize, close, move, snap, release } = useDesktop.getState();
   const ref = useRef<HTMLElement>(null);
   const isMaximized = mode === "maximized";
+  const isSide = mode === "left" || mode === "right";
   const { icon: Icon, component: Content, help, isTechnical = false } = application;
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const isFirstTime = usePreferences(({ seenCards }) => !seenCards.includes(application.id));
@@ -90,8 +117,25 @@ export function Window({ window, application }: WindowProps) {
 
   const titleDrag = usePointerDrag((event) => {
     if ((event.target as Element).closest("button")) return null;
-    return (delta) => {
-      move(id, { x: bounds.x + delta.x, y: bounds.y + delta.y });
+    const pressed = { x: event.clientX, y: event.clientY };
+    let start: Point | null = mode === "normal" ? bounds : null;
+    let target: ReturnType<typeof snapTarget> = null;
+    return {
+      onMove: (delta, pointer) => {
+        if (!start) {
+          if (Math.hypot(delta.x, delta.y) < LOOSE_AFTER) return;
+          start = release(id, pressed) ?? bounds;
+        }
+        move(id, { x: start.x + delta.x, y: start.y + delta.y });
+        target = snapTarget(pointer, useDesktop.getState().area);
+        previewSnap(target);
+      },
+      onDrop: () => {
+        if (target) snap(id, target);
+      },
+      onEnd: () => {
+        previewSnap(null);
+      },
     };
   });
 
@@ -122,7 +166,7 @@ export function Window({ window, application }: WindowProps) {
     >
       <div
         className={`flex size-full flex-col overflow-clip bg-surface shadow-black/50 ${
-          isMaximized ? "" : "rounded-2xl border-2"
+          isMaximized ? "" : isSide ? "border-2" : "rounded-2xl border-2"
         } ${isFocused ? "in-use border-frame shadow-2xl" : "border-border shadow-lg"} ${isTechnical ? "tech" : ""}`}
       >
         <header
@@ -158,6 +202,14 @@ export function Window({ window, application }: WindowProps) {
             <MinimizeIcon />
           </TitleButton>
           <TitleButton
+            label="Dividir a tela"
+            onClick={(event) => {
+              openMenuUnder(event.currentTarget, splitMenu(window));
+            }}
+          >
+            <SplitIcon />
+          </TitleButton>
+          <TitleButton
             label={isMaximized ? "Restaurar" : "Maximizar"}
             onClick={() => {
               toggleMaximize(id);
@@ -188,10 +240,9 @@ export function Window({ window, application }: WindowProps) {
           </AppBoundary>
         </div>
       </div>
-      {!isMaximized &&
-        edges.map((edge) => (
-          <ResizeHandle key={edge} edge={edge} window={window} application={application} />
-        ))}
+      {edgesIn[mode].map((edge) => (
+        <ResizeHandle key={edge} edge={edge} window={window} application={application} />
+      ))}
     </section>
   );
 }

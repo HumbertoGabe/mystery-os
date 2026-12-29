@@ -30,6 +30,13 @@ export function openContextMenu(event: MouseEvent, items: MenuItem[]): void {
   useContextMenu.setState({ menu });
 }
 
+/** Under a button, whether the mouse or the keyboard pressed it. */
+export function openMenuUnder(button: Element, items: MenuItem[]): void {
+  const { left, bottom } = button.getBoundingClientRect();
+  const menu = { id: crypto.randomUUID(), x: left, y: bottom + 4, items };
+  useContextMenu.setState({ menu });
+}
+
 export function ContextMenu() {
   const menu = useContextMenu((state) => state.menu);
   const area = useDesktop((state) => state.area);

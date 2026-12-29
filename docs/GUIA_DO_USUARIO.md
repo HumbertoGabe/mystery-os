@@ -71,6 +71,17 @@ e voltam quando você voltar para ele.
 - As pastas dos outros casos ficam ocultas em **Casos**. O botão "Mostrar itens ocultos" mostra todas.
 - O laudo mostra primeiro os do caso aberto, e depois os de **Outros casos**.
 
+### Dois aplicativos na tela
+
+Arraste uma janela pelo título até a borda esquerda ou direita. Uma moldura mostra onde ela vai ficar, e soltar
+ocupa aquela metade. Faça o mesmo com outra janela do outro lado. O botão **Dividir a tela**, no alto da janela, faz
+igual.
+
+- Arraste a linha entre as duas para dar mais espaço a uma delas.
+- Arrastar até a borda de cima ocupa a tela toda.
+- Para voltar, arraste a janela para longe da borda.
+- Em telas pequenas, algumas janelas precisam de mais do que a metade, e uma pode cobrir parte da outra.
+
 ### O que chega durante o caso
 
 O caso reage ao que você faz. Pode chegar um aviso, um e-mail, um dispositivo ou um quesito novo.

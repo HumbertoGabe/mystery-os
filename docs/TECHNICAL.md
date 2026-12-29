@@ -55,8 +55,12 @@ The launcher runs `npm ci` if Vite is not installed, then `npm run play -- --ope
 several windows. The desktop icon, start menu and taskbar come from that entry.
 
 **Coordinates** are relative to the usable area, which is the viewport without the taskbar.
-`bounds` always holds what is on screen. `restoreBounds` exists only while a window is maximized
-and is not changed by a browser resize; it is adjusted on restore, only if it no longer fits.
+`bounds` always holds what is on screen. `restoreBounds` exists only while a window is maximized or on
+one side of the screen, and is not changed by a browser resize; it is adjusted on restore, only if it no longer fits.
+
+**Split screen.** Windows in the modes `left` and `right` get their bounds from `split`, one position for the
+whole desktop. `arrange` is the only function that sets them. The windows in sight limit how far the line goes, by
+their minimum width. When both do not fit, the right one overlaps the left one instead of leaving the screen.
 
 **Session.** Open windows and unsaved text are saved in `localStorage`, under
 `mystery-os.desktop`, at most every 200 ms and when the page closes. Damaged data starts an empty
@@ -80,8 +84,8 @@ instance from `workspace.ts`, through `useLive`, which repeats a query when its 
 - The root, Área de trabalho, Documentos, Casos and case folders cannot be renamed, moved or deleted.
 - Restoring uses a numbered name if the old one was taken.
 
-**Notes** save 600 ms after typing stops and when the window closes. A new note becomes a file in
-Documentos on its first save. If its file was deleted, the text goes to a new file.
+**Notes** save 600 ms after typing stops and when the window closes. A new note becomes a file on its
+first save. See Notes below. If its file was deleted, the text goes to a new file.
 
 ## Cases
 

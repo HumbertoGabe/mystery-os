@@ -29,6 +29,7 @@ export const BrandIcon = icon(
   </>,
 );
 export const MinimizeIcon = icon(<path d="M6 17h12" />);
+export const SplitIcon = icon(<path d="M4.500 5.500h15v13h-15zM12 5.500v13" />);
 export const MaximizeIcon = icon(<path d="M5 9V5h4M19 15v4h-4M15 5h4v4M9 19H5v-4" />);
 export const RestoreIcon = icon(<path d="M9 5v4H5M15 19v-4h4M19 9h-4V5M5 15h4v4" />);
 export const CloseIcon = icon(<path d="m7 7 10 10M17 7 7 17" />);

@@ -14,7 +14,7 @@ const windowState = z.object({
   title: z.string(),
   bounds,
   restoreBounds: bounds.exactOptional(),
-  mode: z.enum(["normal", "maximized"]),
+  mode: z.enum(["normal", "maximized", "left", "right"]),
   isMinimized: z.boolean(),
   params: z.record(z.string(), z.string()).exactOptional(),
 });
@@ -24,6 +24,8 @@ const windowsSchema = z.object({
   stack: z.array(z.string()),
   focusedId: z.string().nullable(),
   drafts: z.record(z.string(), z.string()),
+  // Missing in sessions from before windows could share the screen.
+  split: z.number().min(0).max(1).default(emptyWindowManager.split),
 });
 const sessionSchema = windowsSchema.extend({
   parked: z.record(z.string(), windowsSchema).default({}),
@@ -38,8 +40,8 @@ export type DesktopSession = OpenWindows & {
 };
 
 export function serializeSession(session: DesktopSession): string {
-  const { windows, stack, focusedId, drafts, parked } = session;
-  return JSON.stringify({ windows, stack, focusedId, drafts, parked });
+  const { windows, stack, focusedId, drafts, split, parked } = session;
+  return JSON.stringify({ windows, stack, focusedId, drafts, split, parked });
 }
 
 function only(session: OpenWindows, isKept: (appId: string) => boolean): OpenWindows {
@@ -50,6 +52,7 @@ function only(session: OpenWindows, isKept: (appId: string) => boolean): OpenWin
   const { focusedId } = session;
   return {
     windows,
+    split: session.split,
     stack: session.stack.filter(has),
     focusedId: focusedId !== null && has(focusedId) ? focusedId : null,
     drafts: Object.fromEntries(Object.entries(session.drafts).filter(([id]) => has(id))),
@@ -78,6 +81,7 @@ export function changeCase(
     windows: { ...returning?.windows, ...fixed.windows },
     stack: [...(returning?.stack ?? []), ...fixed.stack],
     focusedId: fixed.focusedId,
+    split: returning?.split ?? emptyWindowManager.split,
     drafts: { ...returning?.drafts, ...fixed.drafts },
     parked,
   };
@@ -126,6 +130,7 @@ function repair(data: OpenWindows, knownAppIds: ReadonlySet<string>): OpenWindow
   const { focusedId } = data;
   return {
     windows,
+    split: data.split,
     stack: [...ids.filter((id) => !ordered.includes(id)), ...ordered],
     focusedId: focusedId !== null && windows[focusedId]?.isMinimized === false ? focusedId : null,
     drafts: Object.fromEntries(Object.entries(data.drafts).filter(([id]) => ids.includes(id))),

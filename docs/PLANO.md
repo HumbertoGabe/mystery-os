@@ -76,7 +76,7 @@ Pedidos do Delicinha em 29/12/2026. Não precisam ser feitos todos de uma vez. A
   Central de casos.
 - Cuidado: hoje o aviso guarda só o texto. Precisa guardar também o destino. Avisos antigos ficam sem clique.
 
-**6. Dividir a tela**
+**6. Dividir a tela (feito)**
 - Pedido: usar dois aplicativos lado a lado.
 - Ideia: arrastar a janela até a borda esquerda ou direita ocupa metade da tela, com uma prévia antes de soltar.
   Também pelo menu da janela.

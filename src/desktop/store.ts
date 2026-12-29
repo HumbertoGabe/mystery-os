@@ -27,6 +27,12 @@ type DesktopActions = {
   minimize: (id: string) => void;
   minimizeAll: () => void;
   toggleMaximize: (id: string) => void;
+  /** On one side of the screen, to share it with another window. */
+  snap: (id: string, target: manager.Side | "maximized") => void;
+  restore: (id: string) => void;
+  /** Lets go of an edge, under the pointer. Returns where the window is now. */
+  release: (id: string, pointer: manager.Point) => manager.Bounds | undefined;
+  moveSplit: (x: number) => void;
   close: (id: string) => void;
   move: (id: string, position: manager.Point) => void;
   setBounds: (id: string, bounds: manager.Bounds) => void;
@@ -46,11 +52,16 @@ function withoutKey(record: Record<string, string>, key: string): Record<string,
   return Object.fromEntries(Object.entries(record).filter(([other]) => other !== key));
 }
 
+const minSizeOf =
+  ({ applications }: DesktopState): manager.MinSizeOf =>
+  (appId) =>
+    applications.find(({ id }) => id === appId)?.minSize ?? { width: 0, height: 0 };
+
 function measureArea(): manager.Size {
   return { width: window.innerWidth, height: Math.max(0, window.innerHeight - TASKBAR_HEIGHT) };
 }
 
-export const useDesktop = create<DesktopState & DesktopActions>()((set) => ({
+export const useDesktop = create<DesktopState & DesktopActions>()((set, get) => ({
   ...manager.emptyWindowManager,
   drafts: {},
   parked: {},
@@ -89,6 +100,25 @@ export const useDesktop = create<DesktopState & DesktopActions>()((set) => ({
   toggleMaximize: (id) => {
     set((state) => manager.toggleMaximize(state, id, state.area));
   },
+  snap: (id, target) => {
+    set((state) => {
+      if (target !== "maximized") {
+        return manager.snapWindow(state, id, target, state.area, minSizeOf(state));
+      }
+      const isDone = state.windows[id]?.mode === "maximized";
+      return isDone ? state : manager.toggleMaximize(state, id, state.area);
+    });
+  },
+  restore: (id) => {
+    set((state) => manager.restoreWindow(state, id, state.area));
+  },
+  release: (id, pointer) => {
+    set((state) => manager.releaseWindow(state, id, pointer));
+    return get().windows[id]?.bounds;
+  },
+  moveSplit: (x) => {
+    set((state) => manager.moveSplit(state, x, state.area, minSizeOf(state)));
+  },
   close: (id) => {
     set((state) => ({
       ...manager.closeWindow(state, id),
@@ -126,12 +156,7 @@ export function isAnyWindowVisible(state: manager.WindowManagerState): boolean {
 function fitWindows(): void {
   useDesktop.setState((state) => {
     const area = measureArea();
-    const minSizeOf = (appId: string) =>
-      state.applications.find((application) => application.id === appId)?.minSize ?? {
-        width: 0,
-        height: 0,
-      };
-    return { ...manager.fitToArea(state, area, minSizeOf), area };
+    return { ...manager.fitToArea(state, area, minSizeOf(state)), area };
   });
 }
 

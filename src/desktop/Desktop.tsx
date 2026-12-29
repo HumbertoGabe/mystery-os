@@ -7,6 +7,7 @@ import { DesktopIcons } from "./DesktopIcons.tsx";
 import { Menu } from "./Menu.tsx";
 import { Notifications } from "./notifications.tsx";
 import { listenToShortcuts } from "./shortcuts.ts";
+import { SnapPreview } from "./SnapPreview.tsx";
 import { isAnyWindowVisible, TASKBAR_HEIGHT, useDesktop } from "./store.ts";
 import { Taskbar } from "./Taskbar.tsx";
 import { Dimmer, Wallpaper } from "./Wallpaper.tsx";
@@ -72,8 +73,9 @@ export function Desktop() {
           <Dimmer />
         </div>
         {/* Keeps window layers below the taskbar, menus and notifications. */}
-        <div className="absolute isolate">
+        <div className="pointer-events-none absolute inset-0 isolate *:pointer-events-auto">
           <Windows />
+          <SnapPreview />
         </div>
       </main>
       <Taskbar

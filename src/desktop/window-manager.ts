@@ -11,13 +11,17 @@ export type Point = { x: number; y: number };
 export type Bounds = Point & Size;
 export type Edge = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
 
+export type Side = "left" | "right";
+/** By application. */
+export type MinSizeOf = (appId: string) => Size;
+
 export type WindowState = {
   id: string;
   appId: string;
   title: string;
   bounds: Bounds;
   restoreBounds?: Bounds;
-  mode: "normal" | "maximized";
+  mode: "normal" | "maximized" | Side;
   isMinimized: boolean;
   params?: Record<string, string>;
 };
@@ -26,6 +30,8 @@ export type WindowManagerState = {
   windows: Record<string, WindowState>;
   stack: string[];
   focusedId: string | null;
+  /** Where the screen is divided between windows side by side, from 0 to 1. */
+  split: number;
 };
 
 export type WindowRules = {
@@ -38,7 +44,14 @@ export type WindowRules = {
   reusesWindow?: boolean;
 };
 
-export const emptyWindowManager: WindowManagerState = { windows: {}, stack: [], focusedId: null };
+const HALF = 0.5;
+
+export const emptyWindowManager: WindowManagerState = {
+  windows: {},
+  stack: [],
+  focusedId: null,
+  split: HALF,
+};
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(value, max));
@@ -125,6 +138,7 @@ export function openWindow(
     ...(params && { params }),
   };
   return {
+    ...state,
     windows: { ...state.windows, [id]: window },
     stack: [...state.stack, id],
     focusedId: id,
@@ -177,17 +191,126 @@ export function toggleMaximize(
   area: Size,
 ): WindowManagerState {
   return update(state, id, (window) => {
-    if (window.mode === "normal") {
-      return {
-        ...window,
-        mode: "maximized",
-        bounds: fullArea(area),
-        restoreBounds: window.bounds,
-      };
-    }
-    const { restoreBounds, ...rest } = window;
-    return { ...rest, mode: "normal", bounds: keepReachable(restoreBounds ?? window.bounds, area) };
+    if (window.mode === "maximized") return restored(window, area);
+    return {
+      ...window,
+      mode: "maximized",
+      bounds: fullArea(area),
+      restoreBounds: window.restoreBounds ?? window.bounds,
+    };
   });
+}
+
+function restored({ restoreBounds, ...rest }: WindowState, area: Size): WindowState {
+  return { ...rest, mode: "normal", bounds: keepReachable(restoreBounds ?? rest.bounds, area) };
+}
+
+/** Back to its own size and place, from the full screen or from one side of it. */
+export function restoreWindow(
+  state: WindowManagerState,
+  id: string,
+  area: Size,
+): WindowManagerState {
+  return update(state, id, (window) =>
+    window.mode === "normal" ? window : restored(window, area),
+  );
+}
+
+const isSnapped = ({ mode }: WindowState) => mode === "left" || mode === "right";
+
+/** The one in sight on that side. */
+function visibleOn(state: WindowManagerState, side: Side): WindowState | undefined {
+  const id = state.stack.findLast(
+    (one) => state.windows[one]?.mode === side && !state.windows[one].isMinimized,
+  );
+  return id === undefined ? undefined : state.windows[id];
+}
+
+/** Divides the area again. The windows in sight decide how far the line can go. */
+function arrange(
+  state: WindowManagerState,
+  line: number,
+  area: Size,
+  minSizeOf: MinSizeOf,
+): WindowManagerState {
+  const minOn = (side: Side) => {
+    const window = visibleOn(state, side);
+    return window ? minSizeOf(window.appId).width : 0;
+  };
+  // When both do not fit, the right one covers a part of the left one.
+  const x = Math.round(
+    clamp(line, minOn("left"), Math.max(minOn("left"), area.width - minOn("right"))),
+  );
+  const place = (window: WindowState): WindowState => {
+    if (!isSnapped(window)) return window;
+    const min = minSizeOf(window.appId).width;
+    const width = Math.max(min, window.mode === "left" ? x : area.width - x);
+    const left = window.mode === "left" ? 0 : Math.max(0, area.width - width);
+    return { ...window, bounds: { x: left, y: 0, width, height: area.height } };
+  };
+  return {
+    ...state,
+    split: area.width === 0 ? HALF : x / area.width,
+    windows: Object.fromEntries(
+      Object.entries(state.windows).map(([id, window]) => [id, place(window)]),
+    ),
+  };
+}
+
+export function snapWindow(
+  state: WindowManagerState,
+  id: string,
+  side: Side,
+  area: Size,
+  minSizeOf: MinSizeOf,
+): WindowManagerState {
+  const partner = visibleOn(state, side === "left" ? "right" : "left");
+  const hasPartner = partner !== undefined && partner.id !== id;
+  const placed = update(state, id, (window) => ({
+    ...window,
+    mode: side,
+    restoreBounds: window.restoreBounds ?? window.bounds,
+  }));
+  const raised = focusWindow(placed, id);
+  return arrange(raised, (hasPartner ? state.split : HALF) * area.width, area, minSizeOf);
+}
+
+/** Moves the line between the windows side by side. */
+export function moveSplit(
+  state: WindowManagerState,
+  x: number,
+  area: Size,
+  minSizeOf: MinSizeOf,
+): WindowManagerState {
+  return arrange(state, x, area, minSizeOf);
+}
+
+/** Dragging it away from an edge: its own size again, still under the pointer. */
+export function releaseWindow(
+  state: WindowManagerState,
+  id: string,
+  pointer: Point,
+): WindowManagerState {
+  return update(state, id, (window) => {
+    const { restoreBounds, ...rest } = window;
+    if (window.mode === "normal" || !restoreBounds) return window;
+    const { x, y, width } = window.bounds;
+    const place = (pointer.x - x) / width;
+    return {
+      ...rest,
+      mode: "normal",
+      bounds: { ...restoreBounds, x: pointer.x - restoreBounds.width * place, y },
+    };
+  });
+}
+
+const EDGE = 4;
+
+/** What releasing a dragged window at this point does. Null away from the edges. */
+export function snapTarget({ x, y }: Point, area: Size): Side | "maximized" | null {
+  if (x < EDGE) return "left";
+  if (x >= area.width - EDGE) return "right";
+  return y < EDGE ? "maximized" : null;
 }
 
 export function moveWindow(
@@ -197,7 +320,7 @@ export function moveWindow(
   area: Size,
 ): WindowManagerState {
   return update(state, id, (window) =>
-    window.mode === "maximized"
+    window.mode !== "normal"
       ? window
       : { ...window, bounds: keepReachable({ ...window.bounds, ...position }, area) },
   );
@@ -208,9 +331,7 @@ export function setWindowBounds(
   id: string,
   bounds: Bounds,
 ): WindowManagerState {
-  return update(state, id, (window) =>
-    window.mode === "maximized" ? window : { ...window, bounds },
-  );
+  return update(state, id, (window) => (window.mode === "normal" ? { ...window, bounds } : window));
 }
 
 /** Bounds after dragging one edge or corner by `delta`, measured from where the drag began. */
@@ -244,12 +365,13 @@ export function resizeBounds(
 export function fitToArea(
   state: WindowManagerState,
   area: Size,
-  minSizeOf: (appId: string) => Size,
+  minSizeOf: MinSizeOf,
 ): WindowManagerState {
-  return state.stack.reduce(
+  const fitted = state.stack.reduce(
     (current, id) =>
       update(current, id, (window) => {
         if (window.mode === "maximized") return { ...window, bounds: fullArea(area) };
+        if (isSnapped(window)) return window;
         const min = minSizeOf(window.appId);
         const size = {
           width: Math.max(min.width, Math.min(window.bounds.width, area.width)),
@@ -259,4 +381,5 @@ export function fitToArea(
       }),
     state,
   );
+  return arrange(fitted, state.split * area.width, area, minSizeOf);
 }
