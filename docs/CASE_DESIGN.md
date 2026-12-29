@@ -449,6 +449,40 @@ tables: [
 - `{ type: "revealTable", tableId: "tb-0003" }` gives a table of the archive that has `startsHidden`. It is what an
   official request usually brings.
 
+## Devices that look used
+
+`profile` of a device is optional. Write it for every device of the case or for none: one that has more than the
+others stands out.
+
+```ts
+profile: {
+  owner: "...",
+  model: "...", // Invented brand
+  system: "...", // Invented system
+  wallpaper: "f-0006", // A picture that is on this device, or colors: ["#35506b", "#c98a6b"]
+  capacityGb: 64,
+  storage: [{ label: "Fotos", gb: 21 }], // Up to six, without the applications
+  apps: [{ name: "...", about: "...", gb: 0.3, lastUsedAt: "2026-02-28T13:00:00Z" }],
+},
+```
+
+- Brands, systems and applications are always invented.
+- The applications, the wallpaper and what fills the storage tell who the owner is. Choose them from the person.
+- `lastUsedAt` is in UTC and must agree with the rest of the case.
+- The profile cannot be saved as evidence. Nothing that the case needs may be only there.
+
+Phones open as a phone. The gallery shows its visible pictures, and the notes its `.txt` and `.md` files. Calls and
+contacts come from `tools/case-builder/phone.ts` and go in `tables`:
+
+```ts
+callLog({ id: "tb-0004", deviceId: "dev-0003" }, [
+  { id: "rw-0301", at: "2026-02-28T12:40:00Z", who: "...", type: "Feita", lasted: "2 min 10 s" },
+]),
+contactList({ id: "tb-0005", deviceId: "dev-0003" }, [{ id: "rw-0401", name: "...", phone: "..." }]),
+```
+
+A call from somebody who is in the contacts shows the name, and from anybody else only the number.
+
 ## The resolution
 
 `resolution` in `source.ts` is the text that the player reads after proving everything or giving up. The verifier

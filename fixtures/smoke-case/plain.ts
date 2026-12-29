@@ -3,6 +3,7 @@ import type { CaseSource } from "../../tools/case-builder/source.ts";
 /** Without what a case may not have, for tests that remove the items it refers to. */
 export function plain(source: CaseSource): CaseSource {
   const copy = structuredClone(source);
+  for (const device of copy.devices) delete device.profile;
   delete copy.sheets;
   delete copy.interviews;
   delete copy.requests;

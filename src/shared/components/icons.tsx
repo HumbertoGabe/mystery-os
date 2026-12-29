@@ -140,3 +140,14 @@ export const OpenLockIcon = icon(
 );
 export const PhoneIcon = icon(<path d="M7.5 3.5h9v17h-9zM11 17.8h2" />);
 export const UsbIcon = icon(<path d="M9 3.5h6V9H9zM7.5 9h9v11.5h-9zM12 13v3.5" />);
+
+export const HandsetIcon = icon(
+  <path d="M7 4H4.500C4.500 13 11 19.500 20 19.500V17l-4-2-2 2c-3-1.500-5.500-4-7-7l2-2z" />,
+);
+export const PersonIcon = icon(
+  <>
+    <circle cx="12" cy="8.500" r="3.700" />
+    <path d="M4.500 20c.7-4 3.600-6 7.500-6s6.800 2 7.500 6" />
+  </>,
+);
+export const HistoryIcon = icon(<path d="M4 12a8 8 0 1 0 2.500-5.800L4 8.500M4 4v4.500h4.500M12 8v4.500l3 2" />);

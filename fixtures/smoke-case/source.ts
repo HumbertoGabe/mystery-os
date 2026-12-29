@@ -4,6 +4,7 @@ import { withMetadata } from "../../tools/case-builder/exif.ts";
 import { resolveItem } from "../../tools/case-builder/seal.ts";
 import { INCLUDE, OMIT, type CaseSource, type SourceItem } from "../../tools/case-builder/source.ts";
 import { recording } from "../../tools/case-builder/recording.ts";
+import { callLog, contactList } from "../../tools/case-builder/phone.ts";
 import { mix, paintSound, tones, toWav } from "../../tools/case-builder/sound.ts";
 import { photo } from "./photo.ts";
 
@@ -33,7 +34,7 @@ const encoded = new TextDecoder().decode(encodeSteps(new TextEncoder().encode("�
 const source: CaseSource = {
   manifest: {
     id: "smoke-case",
-    version: "1.17.0",
+    version: "1.18.0",
     title: "Caso de teste",
     summary: "Dados técnicos para testar a plataforma. Não tem história.",
     estimatedMinutes: 5,
@@ -55,6 +56,21 @@ const source: CaseSource = {
       kind: "laptop",
       timeZone: "America/Manaus",
       isInitial: true,
+      profile: {
+        owner: "Pessoa Dois",
+        model: "Caderno T1",
+        system: "Janela 5",
+        wallpaper: "f-0006",
+        capacityGb: 256,
+        storage: [
+          { label: "Fotos", gb: 48 },
+          { label: "Documentos", gb: 6.5 },
+        ],
+        apps: [
+          { name: "Planilhas", about: "Editor de tabelas.", gb: 1.2, lastUsedAt: "2026-03-01T19:00:00Z" },
+          { name: "Paciência", about: "Jogo de cartas.", gb: 0.1 },
+        ],
+      },
       volumes: [
         {
           id: "vol-0001",
@@ -158,12 +174,25 @@ const source: CaseSource = {
       kind: "phone",
       timeZone: "America/Sao_Paulo",
       isInitial: false,
+      profile: {
+        owner: "Pessoa Um",
+        model: "Fone T2",
+        system: "Bolso 9",
+        colors: ["#35506b", "#c98a6b"],
+        capacityGb: 64,
+        storage: [{ label: "Fotos", gb: 21 }],
+        apps: [
+          { name: "Receitas", about: "Guarda receitas de bolo.", gb: 0.3, lastUsedAt: "2026-02-28T13:00:00Z" },
+        ],
+      },
       volumes: [
         {
           id: "vol-0003",
           name: "Celular de teste",
           time: TIME,
-          children: [{ id: "f-0200", name: "lembrete.txt", content: "Lembrete de teste. Ver paginas.example/reservada\n" }],
+          children: [{ id: "f-0200", name: "lembrete.txt", content: "Lembrete de teste. Ver paginas.example/reservada\n" },
+            { id: "f-0201", name: "quadro.svg", content: frame(1) },
+          ],
         },
       ],
     },
@@ -591,6 +620,14 @@ const source: CaseSource = {
         },
       ],
     },
+    callLog({ id: "tb-0004", deviceId: "dev-0003" }, [
+      { id: "rw-0301", at: "2026-02-28T12:40:00Z", who: "Pessoa Dois", type: "Feita", lasted: "2 min 10 s" },
+      { id: "rw-0302", at: "2026-03-01T01:05:00Z", who: "(11) 5550-0199", type: "Perdida" },
+    ]),
+    contactList({ id: "tb-0005", deviceId: "dev-0003" }, [
+      { id: "rw-0401", name: "Pessoa Dois", phone: "(92) 5550-0102", note: "Do teste" },
+      { id: "rw-0402", name: "Padaria", phone: "(11) 5550-0133" },
+    ]),
   ],
   pages: [
     {

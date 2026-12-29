@@ -44,6 +44,7 @@ export const applicationIds = {
   archive: "archive",
   map: "map",
   compare: "compare",
+  traces: "traces",
   settings: "settings",
   viewer: "viewer",
   notepad: "notepad",

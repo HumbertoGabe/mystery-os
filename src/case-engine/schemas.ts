@@ -30,6 +30,36 @@ export const briefingSchema = z.strictObject({ body: z.string(), startsAt: time,
 
 export const personSchema = z.strictObject({ id, name: z.string(), description: z.string() });
 
+const gigabytes = z.number().min(0);
+
+/** How the owner left it. Nothing here is a clue on its own. */
+export const deviceProfileSchema = z.strictObject({
+  owner: z.string().min(1),
+  /** Invented brands only. */
+  model: z.string().min(1),
+  system: z.string().min(1),
+  /** A picture that is on the device. */
+  wallpaper: id.exactOptional(),
+  /** Behind the icons when there is no picture, from the top to the bottom. */
+  colors: z
+    .tuple([z.string().regex(/^#[0-9a-f]{6}$/i), z.string().regex(/^#[0-9a-f]{6}$/i)])
+    .exactOptional(),
+  capacityGb: gigabytes.positive(),
+  /** Everything that is not an application, such as photos. */
+  storage: z.array(z.strictObject({ label: z.string().min(1), gb: gigabytes })).max(6),
+  /** What the owner installed. */
+  apps: z
+    .array(
+      z.strictObject({
+        name: z.string().min(1),
+        about: z.string().min(1),
+        gb: gigabytes,
+        lastUsedAt: time.exactOptional(),
+      }),
+    )
+    .max(24),
+});
+
 export const deviceSchema = z.strictObject({
   id,
   name: z.string().min(1),
@@ -37,6 +67,7 @@ export const deviceSchema = z.strictObject({
   timeZone,
   volumeIds: z.array(id).min(1),
   isInitial: z.boolean(),
+  profile: deviceProfileSchema.exactOptional(),
 });
 
 const volumeRecordSchema = z.strictObject({ id, name: z.string().min(1), rootId: id });
@@ -83,7 +114,10 @@ export const mailMessageSchema = z.strictObject({
   sentAt: time,
   isRead: z.boolean(),
   /** Every line of the technical header, from the top. */
-  headers: z.array(z.tuple([z.string().min(1), z.string()])).max(40).exactOptional(),
+  headers: z
+    .array(z.tuple([z.string().min(1), z.string()]))
+    .max(40)
+    .exactOptional(),
   attachmentIds: z.array(id),
 });
 
@@ -180,7 +214,10 @@ export const questionSchema = z.strictObject({
   id,
   text: z.string().min(1),
   type: z.enum(["single", "multiple", "date", "code"]),
-  options: z.array(z.strictObject({ id, label: z.string() })).min(2).exactOptional(),
+  options: z
+    .array(z.strictObject({ id, label: z.string() }))
+    .min(2)
+    .exactOptional(),
   precision: z.enum(["day", "hour", "minute"]).exactOptional(),
   timeZone: timeZone.exactOptional(),
   startsHidden: z.boolean(),
@@ -197,7 +234,10 @@ export const needsSchema = z.strictObject({
   /** What the player did on the way. */
   path: conditionSchema.exactOptional(),
   /** What the player decided in the report. */
-  choices: z.array(z.strictObject({ decisionId: id, optionId: id })).min(1).exactOptional(),
+  choices: z
+    .array(z.strictObject({ decisionId: id, optionId: id }))
+    .min(1)
+    .exactOptional(),
   /** Accepted evidence attached to right answers, in the whole report. */
   evidence: z.int().positive().exactOptional(),
 });
@@ -207,7 +247,9 @@ export const endingBodySchema = z.strictObject({
   whenProven: z.string().exactOptional(),
   whenNotProven: z.string(),
   /** Added after the text, in this order. */
-  passages: z.array(z.strictObject({ needs: needsSchema, text: z.string().min(1) })).exactOptional(),
+  passages: z
+    .array(z.strictObject({ needs: needsSchema, text: z.string().min(1) }))
+    .exactOptional(),
 });
 
 export const endingSchema = z.strictObject({
@@ -348,7 +390,10 @@ export const pageSchema = z.strictObject({
   isIndexed: z.boolean(),
   image: z
     .strictObject({
-      data: z.string().max(MAX_IMAGE).regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/),
+      data: z
+        .string()
+        .max(MAX_IMAGE)
+        .regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/),
       alt: z.string().min(1),
     })
     .exactOptional(),
@@ -358,6 +403,11 @@ export const pageSchema = z.strictObject({
 export const tableSchema = z.strictObject({
   id,
   deviceId: id.exactOptional(),
+  /**
+   * Which application of the device shows it, one line for each row. Calls start with the time and
+   * who it was, contacts with the name.
+   */
+  app: z.enum(["calls", "contacts"]).exactOptional(),
   title: z.string().min(1),
   description: z.string(),
   /** Only for the archive. What is on a device arrives with it. */
@@ -372,7 +422,10 @@ export const tableSchema = z.strictObject({
     )
     .min(1)
     .max(10),
-  rows: z.array(z.strictObject({ id, cells: z.array(z.string()) })).min(1).max(2000),
+  rows: z
+    .array(z.strictObject({ id, cells: z.array(z.string()) }))
+    .min(1)
+    .max(2000),
 });
 
 /** A file that the device no longer lists. What was lost is not in the package. */
@@ -417,7 +470,9 @@ export const mapSchema = z.strictObject({
       }),
     )
     .max(300),
-  places: z.array(z.strictObject({ id, name: z.string().min(1), x: z.number(), y: z.number() })).max(200),
+  places: z
+    .array(z.strictObject({ id, name: z.string().min(1), x: z.number(), y: z.number() }))
+    .max(200),
 });
 
 /** Files that a package may not have, since cases from before them do not. */
@@ -449,6 +504,7 @@ export type Manifest = z.infer<typeof manifestSchema>;
 export type Briefing = z.infer<typeof briefingSchema>;
 export type Person = z.infer<typeof personSchema>;
 export type Device = z.infer<typeof deviceSchema>;
+export type DeviceProfile = z.infer<typeof deviceProfileSchema>;
 export type VolumeRecord = z.infer<typeof volumeRecordSchema>;
 export type EntryRecord = z.infer<typeof entryRecordSchema>;
 export type MailMessage = z.infer<typeof mailMessageSchema>;

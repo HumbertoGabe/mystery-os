@@ -85,7 +85,7 @@ export const applications: Application[] = [
     title: "Dispositivos",
     icon: DevicesObject,
     component: DevicesApp,
-    defaultSize: { width: 900, height: 560 },
+    defaultSize: { width: 940, height: 620 },
     minSize: { width: 440, height: 320 },
     allowsMultiple: false,
     isListed: true,
@@ -199,7 +199,7 @@ export const applications: Application[] = [
     },
   },
   {
-    id: "traces",
+    id: applicationIds.traces,
     title: "Vestígios",
     icon: TracesObject,
     component: TracesApp,

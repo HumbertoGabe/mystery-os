@@ -81,9 +81,14 @@ export function findBrokenReferences(
     if (!deviceIds.has(deviceId)) problems.push(`${id} refers to missing ${deviceId}`);
   }
   const tableIds = new Set(tables.flatMap(({ id, deviceId }) => (deviceId ? [] : [id])));
-  for (const { id, deviceId, startsHidden, columns, rows } of tables) {
+  for (const { id, deviceId, startsHidden, columns, rows, app } of tables) {
     if (deviceId !== undefined && !deviceIds.has(deviceId)) {
       problems.push(`${id} refers to missing ${deviceId}`);
+    }
+    if (app !== undefined) {
+      const [first, second] = columns;
+      const isRight = app === "calls" ? first?.type === "time" && second : first?.type === "text";
+      if (deviceId === undefined || !isRight) problems.push(`${id} is not for ${app}`);
     }
     if (deviceId !== undefined && startsHidden) problems.push(`${id} arrives with its device`);
     for (const row of rows) {
@@ -118,6 +123,13 @@ export function findBrokenReferences(
   const volumeById = new Map(volumes.map((volume) => [volume.id, volume]));
   for (const device of devices) {
     for (const volumeId of device.volumeIds) need(volumeById, volumeId, device.id);
+    const { wallpaper } = device.profile ?? {};
+    if (wallpaper !== undefined) {
+      const picture = entryById.get(wallpaper);
+      if (picture?.kind !== "file" || !device.volumeIds.includes(picture.volumeId)) {
+        problems.push(`${device.id} has a wallpaper that is not on it`);
+      }
+    }
   }
   for (const volume of volumes) {
     if (!mounted.includes(volume.id)) problems.push(`volume ${volume.id} has no device`);

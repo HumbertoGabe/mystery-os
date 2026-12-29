@@ -46,6 +46,8 @@ function Avatar({ name, isOwner }: { name: string; isOwner: boolean }) {
 }
 
 type ChatViewProps = {
+  /** The screen of a phone already says whose it is and who is on the other side. */
+  isInPhone?: boolean;
   caseId: string;
   chat: Chat;
   messageId?: string | undefined;
@@ -53,7 +55,8 @@ type ChatViewProps = {
   actions?: ReactNode;
 };
 
-function ChatView({ caseId, chat, messageId, actions }: ChatViewProps) {
+export function ChatView(props: ChatViewProps) {
+  const { caseId, chat, messageId, actions, isInPhone = false } = props;
   const { title, participants, deviceName, deviceKind, timeZone, messages } = chat;
   const { icon: DeviceIcon } = deviceKinds[deviceKind];
   // Opening the conversation counts as reading it, so the mark is kept from before.
@@ -70,21 +73,23 @@ function ChatView({ caseId, chat, messageId, actions }: ChatViewProps) {
   }, [messageId]);
 
   return (
-    <section aria-label={`Conversa: ${title}`} className="flex min-w-0 flex-1 flex-col">
-      <header className="flex flex-wrap items-center gap-3 border-b border-border bg-elevated/60 px-4 py-3">
-        <Avatar name={title} isOwner={false} />
-        <div className="min-w-48 flex-1">
-          <h3 className="font-serif text-lg leading-6 font-bold wrap-anywhere">{title}</h3>
-          <p className="text-xs text-text-secondary wrap-anywhere">
-            <span className="font-semibold text-accent">
-              <DeviceIcon className="mr-1 inline size-3.5 align-[-0.15em]" />
-              Extraída de: {deviceName}
-            </span>{" "}
-            · {participants.join(", ")} · {timeZone}
-          </p>
-        </div>
-        {actions}
-      </header>
+    <section aria-label={`Conversa: ${title}`} className="flex min-h-0 min-w-0 flex-1 flex-col">
+      {!isInPhone && (
+        <header className="flex flex-wrap items-center gap-3 border-b border-border bg-elevated/60 px-4 py-3">
+          <Avatar name={title} isOwner={false} />
+          <div className="min-w-48 flex-1">
+            <h3 className="font-serif text-lg leading-6 font-bold wrap-anywhere">{title}</h3>
+            <p className="text-xs text-text-secondary wrap-anywhere">
+              <span className="font-semibold text-accent">
+                <DeviceIcon className="mr-1 inline size-3.5 align-[-0.15em]" />
+                Extraída de: {deviceName}
+              </span>{" "}
+              · {participants.join(", ")} · {timeZone}
+            </p>
+          </div>
+          {actions}
+        </header>
+      )}
       <ol className="arrive flex min-h-0 flex-1 flex-col gap-2 overflow-auto p-4">
         {messages.map(({ id, sender, sentAt, text, attachments }, index) => {
           const { day, time } = split(sentAt, timeZone);
@@ -107,7 +112,7 @@ function ChatView({ caseId, chat, messageId, actions }: ChatViewProps) {
               <div
                 className={`group flex max-w-[85%] items-end gap-2 ${isOwner ? "flex-row-reverse self-end" : "self-start"}`}
               >
-                <Avatar name={sender} isOwner={isOwner} />
+                {!isInPhone && <Avatar name={sender} isOwner={isOwner} />}
                 <div
                   className={`bubble min-w-0 rounded-2xl px-3.5 py-2 text-sm ${isOwner ? "bg-[#6b563d]" : "bg-[#41665f]"} ${id === messageId ? "ring-3 ring-accent" : ""}`}
                 >

@@ -25,7 +25,7 @@ import { statementsOf } from "./places.ts";
 import { visibleRequests } from "./requests.ts";
 import { visibleTables } from "./tables.ts";
 import { visibleSheets } from "./sheets.ts";
-import type { Briefing, CasePackage, Device, Person } from "./schemas.ts";
+import type { Briefing, CasePackage, Device, DeviceProfile, Person } from "./schemas.ts";
 
 export type CaseErrorCode =
   | PackageErrorCode
@@ -48,6 +48,10 @@ export type CaseSummary = {
 };
 
 export type CaseDevice = Pick<Device, "id" | "name" | "kind" | "timeZone"> & {
+  /** Missing in cases from before it existed. */
+  profile?: DeviceProfile;
+  /** The picture of the profile, as a file of the file system. */
+  wallpaper?: { fileId: string; name: string };
   rootIds: string[];
   /** Arrived during the case, and not looked at yet. */
   isNew: boolean;
@@ -337,14 +341,20 @@ export function createCases(db: MysteryDatabase): Cases {
     const revealed = progress?.revealedDeviceIds ?? [];
     const unseen = progress?.unseenIds ?? [];
     const devices: CaseDevice[] = [];
-    for (const { id, name, kind, timeZone, volumeIds } of stored.content.devices) {
+    for (const { id, name, kind, timeZone, volumeIds, profile } of stored.content.devices) {
       if (!revealed.includes(id)) continue;
       const volumes = await db.volumes.bulkGet(volumeIds.map((one) => storedId(caseId, one)));
+      const picture =
+        profile?.wallpaper === undefined
+          ? undefined
+          : await db.entries.get(storedId(caseId, profile.wallpaper));
       devices.push({
         id,
         name,
         kind,
         timeZone,
+        ...(profile && { profile }),
+        ...(picture && { wallpaper: { fileId: picture.id, name: picture.name } }),
         rootIds: volumes.flatMap((one) => (one ? [one.rootId] : [])),
         isNew: unseen.includes(id),
       });

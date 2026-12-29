@@ -336,6 +336,17 @@ This differs from the blueprint, where a delivery always closes the case: the pl
 - The recovered file has the ID of the deleted one as its origin, with the method `recover`. The custody log says so.
 - That it was recovered is read from the action log.
 
+## Devices
+
+- `profile` of a device is optional. Without it the page shows only the kind and the time zone, as in older cases.
+- `describe` in `cases.ts` resolves the wallpaper to a file of the file system. `references.ts` refuses one that is
+  not on the same device.
+- Calls and contacts are tables with `app`. They keep the evidence and custody of any other table, and also
+  show in Vestígios.
+- `PhonePage.tsx` always shows the same applications, empty or not, so that a missing icon says nothing. The gallery
+  and the notes are the visible pictures and text files of the phone, from any folder.
+- `ChatView` is shared with Mensagens. `isInPhone` only hides its header and the avatars.
+
 ## Tables
 
 - One format serves the police archive and the records of devices. `deviceId` is the only difference, and `tables.ts`

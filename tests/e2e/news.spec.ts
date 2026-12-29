@@ -140,3 +140,37 @@ test("the same conversation can be read from both devices", async ({ page }) => 
   await messages.getByRole("button", { name: "Voltar para a lista" }).click();
   await expect(list).toBeVisible();
 });
+
+
+test("a phone opens as its owner left it", async ({ page }) => {
+  await openSecret(page);
+  await notice(page, "Novo dispositivo").getByRole("button", { name: "Abrir" }).click();
+  const devices = appWindow(page, "Dispositivos");
+  await devices.getByRole("button", { name: "etiqueta.txt" }).click();
+  await appWindow(page, "etiqueta.txt").getByRole("button", { name: "Fechar" }).click();
+  await devices.getByRole("button", { name: "Dispositivos", exact: true }).click();
+  await devices.getByRole("button", { name: /Celular de teste/ }).click();
+  await expect(devices.getByRole("region", { name: "Sobre o aparelho" })).toContainText("Pessoa Um");
+
+  const phone = devices.getByRole("region", { name: "Tela de Celular de teste" });
+  const back = phone.getByRole("button", { name: "Voltar à tela inicial" });
+  await phone.getByRole("button", { name: "Ligações" }).click();
+  await expect(phone.getByRole("listitem").first()).toContainText("(11) 5550-0199");
+  await phone.getByRole("button", { name: "Salvar (11) 5550-0199 como evidência" }).click();
+  await expect(notice(page, "Evidência 1 salva")).toBeVisible();
+  await back.click();
+  await phone.getByRole("button", { name: "Contatos" }).click();
+  await expect(phone.getByText("(92) 5550-0102")).toBeVisible();
+  await back.click();
+  await phone.getByRole("button", { name: "Mensagens" }).click();
+  await phone.getByRole("button", { name: /Pessoa Dois/ }).click();
+  await expect(phone.getByText("Esta mensagem só existe no celular.")).toBeVisible();
+  await phone.getByRole("button", { name: "Voltar às conversas" }).click();
+  await back.click();
+  await phone.getByRole("button", { name: "Receitas" }).click();
+  await expect(phone.getByText("Guarda receitas de bolo.")).toBeVisible();
+  await back.click();
+  await phone.getByRole("button", { name: "Galeria" }).click();
+  await phone.getByRole("button", { name: "quadro.svg" }).click();
+  await expect(appWindow(page, "quadro.svg")).toBeVisible();
+});

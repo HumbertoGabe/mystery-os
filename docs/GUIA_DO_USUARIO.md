@@ -175,6 +175,13 @@ Clique no trecho para abrir a foto inteira.
 O aplicativo **Dispositivos** separa celulares, notebooks e pen drives. Abra um para ver só os arquivos, os
 e-mails e as conversas dele.
 
+Quando o caso traz essas informações, **Sobre o aparelho** mostra de quem ele é, o modelo, o espaço usado e os
+aplicativos que o dono instalou.
+
+O celular abre com a própria tela. Clique nos ícones para ver ligações, mensagens, contatos, fotos e notas, e use
+a seta para voltar. E-mails, arquivos e registros abrem na janela do seu computador. Para guardar uma ligação ou
+um contato, use o botão de evidência ao lado dele.
+
 Às vezes a mesma conversa está em dois dispositivos. Quando você já recebeu os dois, a conversa mostra
 **Ver no outro** e **Lado a lado**. Comparar é com você: o jogo não aponta diferenças.
 

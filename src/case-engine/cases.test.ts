@@ -248,7 +248,7 @@ describe("updating", () => {
     await cases.importPackage(packed);
     await cases.open("smoke-case");
     await vfs.copy(await idAt(device, "/Documentos"), caseFolderId("smoke-case"));
-    const [laptop, usb] = source.devices;
+    const [laptop, usb] = plain(source).devices;
     if (!laptop || !usb) throw new Error();
     const without = await buildCase(
       {
