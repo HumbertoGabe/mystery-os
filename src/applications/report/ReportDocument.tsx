@@ -14,7 +14,7 @@ const results: Record<QuestionResult, { label: string; style: string }> = {
 const difficultyLabels = { relaxed: "Relaxado", normal: "Normal", realistic: "Realista" };
 
 export function ReportDocument({ report }: { report: ClosedReport }) {
-  const { ending, questions, hiddenQuestions, method } = report;
+  const { ending, questions, hiddenQuestions, method, failedAttempts, resolution } = report;
   return (
     <article
       aria-label="Laudo pericial"
@@ -44,6 +44,12 @@ export function ReportDocument({ report }: { report: ClosedReport }) {
               {report.difficulty && ` (modo ${difficultyLabels[report.difficulty]})`}
             </>
           )}
+          {failedAttempts !== undefined && failedAttempts > 0 && (
+            <>
+              <br />
+              Entregas não confirmadas antes desta: {failedAttempts}
+            </>
+          )}
         </p>
       </header>
 
@@ -55,6 +61,13 @@ export function ReportDocument({ report }: { report: ClosedReport }) {
         <h4 className="font-serif text-xl font-bold">{ending.title}</h4>
         <p className="mt-2 whitespace-pre-line">{ending.text}</p>
       </section>
+
+      {resolution !== undefined && (
+        <section aria-label="Resolução" className="border-b border-border py-5">
+          <h4 className="font-serif text-xl font-bold">O que aconteceu</h4>
+          <p className="mt-2 whitespace-pre-line">{resolution}</p>
+        </section>
+      )}
 
       <section aria-label="Quesitos" className="border-b border-border py-4">
         <h4 className="font-serif text-lg font-bold">Quesitos</h4>

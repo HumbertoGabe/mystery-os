@@ -65,7 +65,7 @@ type Item = {
   lock?: DeclaredLock;
 };
 
-const NEUTRAL_ID = /^(f|d|dev|vol|p|m|c|r|q|o|e|k|lock)-\d{3,5}(-root)?$/;
+const NEUTRAL_ID = /^(f|d|dev|vol|p|m|c|r|q|o|e|k|s|lock)-\d{3,5}(-root)?$/;
 /** Shorter texts, such as "7", would be found everywhere. */
 const SHORTEST_SECRET = 3;
 /** A case that is only reading, or where nothing happens, was boring to play. */
@@ -317,6 +317,7 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
     ...content.mail,
     ...content.conversations,
     ...content.conversations.flatMap(({ messages }) => messages),
+    ...content.conversations.flatMap(({ sharedId }) => (sharedId === undefined ? [] : [{ id: sharedId }])),
     ...content.rules,
     ...content.report.questions,
     ...content.report.questions.flatMap(({ options = [] }) => options),
@@ -529,6 +530,8 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
     failures.push(...[...problems].map((problem) => `${ending.id} ${problem}`));
     if (problems.size === 0) result.endings.passed += 1;
   }
+
+  if (!content.report.resolution?.trim()) failures.push("the case has no resolution");
 
   // 9. Hints.
   const secrets = secretsOf(source, locks);

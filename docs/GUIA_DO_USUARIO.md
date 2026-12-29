@@ -73,7 +73,12 @@ No **Laudo pericial**, responda aos quesitos e anexe as evidências que provam c
 certa sem prova não conta como comprovada, e isso pode mudar o final.
 
 - **Conferência** mostra o que falta preencher. Ela não diz se está certo.
-- **Entregar laudo** encerra o caso. Depois disso as respostas não mudam.
+- **Entregar laudo** encerra o caso se tudo se confirmar. Aí aparecem o final e **O que aconteceu**, a resolução.
+- Se algo não se confirmar, o jogo avisa sem dizer qual resposta está errada. **Tentar de novo** volta ao caso
+  com tudo no lugar, quantas vezes você quiser.
+- **Desistir e ver a resolução** encerra o caso e conta tudo. Depois disso, só reiniciando.
+- Casos feitos antes da resolução mostram só o final. Neles, um laudo já entregue e não confirmado tem o botão
+  **Tentar de novo**.
 - O laudo entregue fica guardado, mesmo se você reiniciar o caso. Dá para imprimir.
 
 ## Dicas
@@ -87,11 +92,11 @@ Um caso feito antes das dicas não mostra o botão.
 
 | Dificuldade | O que muda |
 |---|---|
-| Relaxado | Tem dicas. Se algo no laudo não se confirma, você pode voltar ao caso |
-| Normal | Tem dicas. O laudo encerra o caso |
-| Realista | Sem dicas. O laudo encerra o caso |
+| Relaxado | Tem dicas. Se o laudo falhar, diz quantos quesitos não se confirmam |
+| Normal | Tem dicas |
+| Realista | Sem dicas |
 
-O laudo mostra quantas dicas foram usadas e o modo.
+O laudo mostra o modo, quantas dicas foram usadas e quantas entregas falharam.
 
 Também dá para mudar:
 

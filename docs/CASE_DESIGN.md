@@ -96,6 +96,24 @@ in `TECHNICAL.md`.
 An item inside a ZIP or a protected file is named by its derived ID. Get it with `resolveItem` of
 `tools/case-builder/seal.ts`.
 
+## The resolution
+
+`resolution` in `source.ts` is the text that the player reads after proving everything or giving up. The verifier
+demands it.
+
+- Tell what really happened, in order, as a story: who, why, and what each one hid.
+- Explain the lies and the false trail that the player probably believed.
+- Say where the decisive clues were, so that who gave up understands how the case could be solved.
+- Do not tell the player that they were right or wrong. The report already does.
+
+A failed delivery does not say what is wrong, and the player may try again without limit. A question with few
+options can then be solved by elimination, so ask for evidence, a date, a code or several options.
+
+## The same conversation on two devices
+
+`sharedId` links the conversations that two devices hold. The player can then compare them. Use it only when the
+difference matters: a message that one side deleted, or that never arrived. Do not mention the difference anywhere.
+
 ## Hints
 
 Every fact that a question requires has three texts: where to look, which tool to use, and the answer.
@@ -122,6 +140,7 @@ hints: [
 
 ## What the verifier demands
 
+- A resolution.
 - Three hints for each required fact.
 
 - At least three different ways of finding things out.

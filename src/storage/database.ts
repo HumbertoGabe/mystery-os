@@ -50,6 +50,8 @@ export type CaseProgress = {
   inboxIds: string[];
   /** Oldest first. */
   hintsGiven: GivenHint[];
+  /** Deliveries of the report that were not confirmed. Missing means none. */
+  failedAttempts?: number;
 };
 
 export type Notice = { title: string; body: string };

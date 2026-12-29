@@ -105,6 +105,14 @@ export function findBrokenReferences(
     }
   }
 
+  for (const sharedId of new Set(conversations.flatMap((one) => one.sharedId ?? []))) {
+    const sides = conversations.filter((one) => one.sharedId === sharedId);
+    if (sides.length < 2) problems.push(`${sharedId} has a single conversation`);
+    if (new Set(sides.map(({ deviceId }) => deviceId)).size !== sides.length) {
+      problems.push(`${sharedId} repeats a device`);
+    }
+  }
+
   const checkCondition = (condition: Condition, from: string) => {
     if ("targetId" in condition) needTarget(condition.targetId, from);
     if ("of" in condition) {

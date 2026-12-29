@@ -114,4 +114,6 @@ export type CaseSource = {
   questions: SourceQuestion[];
   endings: SourceEnding[];
   defaultEnding: EndingBody;
+  /** What really happened, for who finishes or gives up. The verifier demands it. */
+  resolution?: string;
 };

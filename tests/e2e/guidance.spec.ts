@@ -44,6 +44,17 @@ async function submit(page: Page) {
   await page.getByRole("alertdialog").getByRole("button", { name: "Entregar" }).click();
 }
 
+/** The first delivery only closes the case when everything is proven. */
+async function giveUp(page: Page) {
+  await submit(page);
+  const failed = page.getByRole("alertdialog", { name: "Laudo não confirmado" });
+  await failed.getByRole("button", { name: "Desistir e ver a resolução" }).click();
+  await page
+    .getByRole("alertdialog", { name: "Desistir do caso" })
+    .getByRole("button", { name: "Desistir e ver a resolução" })
+    .click();
+}
+
 const download = async (page: Page, button: string): Promise<Download> => {
   const [file] = await Promise.all([
     page.waitForEvent("download"),
@@ -73,7 +84,7 @@ test("hints go from vague to the answer, and stop at what the player already fou
   await expect(first.getByText(/Não há dica nova/)).toBeVisible();
   await expect(first.getByText("Abra leia-me.txt.")).toBeVisible();
 
-  await submit(page);
+  await giveUp(page);
   await expect(report(page).getByText(/Dicas usadas: 2 \(modo Normal\)/)).toBeVisible();
 });
 
@@ -96,7 +107,7 @@ test("a hidden question appears once its condition is met", async ({ page }) => 
   await expect(question(page, /etiqueta do pen drive/)).toBeVisible();
 });
 
-test("the difficulty changes hints and the end of the case", async ({ page }) => {
+test("the difficulty changes hints and what a failed report says", async ({ page }) => {
   await startCase(page);
   await setDifficulty(page, /Realista/);
   await openApp(page, "Laudo pericial");
@@ -107,11 +118,11 @@ test("the difficulty changes hints and the end of the case", async ({ page }) =>
   await expect(report(page).getByRole("button", { name: /dica/ }).first()).toBeVisible();
   await submit(page);
   const notConfirmed = page.getByRole("alertdialog", { name: "Laudo não confirmado" });
-  await notConfirmed.getByRole("button", { name: "Voltar ao caso" }).click();
-  await expect(question(page, /Qual opção/)).toBeVisible();
+  await expect(notConfirmed).toContainText("3 quesitos não se confirmam.");
+  await notConfirmed.getByRole("button", { name: "Tentar de novo" }).click();
+  await setDifficulty(page, /Normal/);
   await submit(page);
-  await notConfirmed.getByRole("button", { name: "Encerrar" }).click();
-  await expect(report(page).getByRole("region", { name: "Conclusão" })).toBeVisible();
+  await expect(notConfirmed).toContainText("Alguma coisa neste laudo não se confirma");
 });
 
 test("a backup brings everything back in a clean browser", async ({ page, browser }) => {

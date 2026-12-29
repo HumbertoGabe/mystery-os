@@ -43,7 +43,7 @@ describe("fixture", () => {
   it("contains what the source declares", async () => {
     const { manifest, content, blobs } = await open();
     expect(manifest).toMatchObject({ id: "smoke-case", title: source.manifest.title });
-    expect(content.devices.map(({ id }) => id)).toEqual(["dev-0001", "dev-0002"]);
+    expect(content.devices.map(({ id }) => id)).toEqual(["dev-0001", "dev-0002", "dev-0003"]);
     const entry = fileEntry({ manifest, content, blobs }, "f-0002");
     const bytes = entry.kind === "file" ? blobs.get(entry.blobId) : undefined;
     expect(new TextDecoder().decode(bytes)).toBe("Arquivo de texto de teste.\n");
@@ -169,6 +169,26 @@ describe("invalid packages", () => {
           then: [{ type: "setFlag", name: "a", value: true }],
         }),
       "r-1 refers to missing x",
+    ],
+    [
+      "a shared conversation with one side",
+      (value) => {
+        value.content.conversations.pop();
+      },
+      "s-0001 has a single conversation",
+    ],
+    [
+      "a shared conversation twice on a device",
+      (value) =>
+        value.content.conversations.push({
+          id: "c-9",
+          deviceId: "dev-0001",
+          sharedId: "s-0001",
+          title: "",
+          participants: [],
+          messages: [],
+        }),
+      "s-0001 repeats a device",
     ],
     [
       "an unknown time zone",

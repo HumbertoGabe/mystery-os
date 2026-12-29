@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import source from "../../fixtures/smoke-case/source.ts";
+import { buildCase } from "../../tools/case-builder/build.ts";
 
 const fixture = "fixtures/smoke-case/smoke-case.mystery";
 const appWindow = (page: Page, title: string) =>
@@ -39,6 +41,17 @@ async function attach(page: Page, text: string | RegExp, evidence: string) {
 async function submit(page: Page) {
   await report(page).getByRole("button", { name: "Entregar laudo" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Entregar" }).click();
+}
+
+/** The first delivery only closes the case when everything is proven. */
+async function giveUp(page: Page) {
+  await submit(page);
+  const failed = page.getByRole("alertdialog", { name: "Laudo não confirmado" });
+  await failed.getByRole("button", { name: "Desistir e ver a resolução" }).click();
+  await page
+    .getByRole("alertdialog", { name: "Desistir do caso" })
+    .getByRole("button", { name: "Desistir e ver a resolução" })
+    .click();
 }
 
 const conclusion = (page: Page) => report(page).getByRole("region", { name: "Conclusão" });
@@ -92,7 +105,7 @@ test("solves the fixture, from import to the proven ending", async ({ page }) =>
     "Estava no Cofre.",
   );
 
-  await submit(page);
+  await giveUp(page);
   await expect(conclusion(page)).toContainText("Versão comprovada do final certo.");
   await expect(report(page).getByText("Comprovado", { exact: true })).toHaveCount(2);
   await expect(report(page).getByText("Não confirmado", { exact: true })).toHaveCount(2);
@@ -103,16 +116,65 @@ test("the right answers without evidence reach the not proven version", async ({
   await openApp(page, "Laudo pericial");
   await question(page, /Qual opção/).getByRole("radio", { name: "Opção B" }).check();
   await question(page, /Qual é o código/).getByLabel("Resposta").fill("1234");
-  await submit(page);
+  await giveUp(page);
   await expect(conclusion(page)).toContainText("Versão sem prova do final certo.");
   await expect(report(page).getByText("Correto, sem prova suficiente")).toHaveCount(2);
+});
+
+test("a report that fails can be tried again, and giving up tells what happened", async ({ page }) => {
+  await startCase(page);
+  await openApp(page, "Laudo pericial");
+  await question(page, /Qual opção/).getByRole("radio", { name: "Opção A" }).check();
+  await submit(page);
+  const failed = page.getByRole("alertdialog", { name: "Laudo não confirmado" });
+  await expect(failed).not.toContainText(/Quesito|Final/);
+  await failed.getByRole("button", { name: "Tentar de novo" }).click();
+  await question(page, /Qual opção/).getByRole("radio", { name: "Opção B" }).check();
+  await submit(page);
+  await failed.getByRole("button", { name: "Desistir e ver a resolução" }).click();
+  const sure = page.getByRole("alertdialog", { name: "Desistir do caso" });
+  await sure.getByRole("button", { name: "Continuar no caso" }).click();
+  await expect(question(page, /Qual opção/).getByRole("radio", { name: "Opção B" })).toBeChecked();
+
+  await giveUp(page);
+  await expect(report(page).getByRole("region", { name: "Resolução" })).toContainText(
+    "O código é AB-1234",
+  );
+  await expect(report(page).getByText("Entregas não confirmadas antes desta: 3")).toBeVisible();
+  await expect(report(page).getByRole("button", { name: "Tentar de novo" })).toHaveCount(0);
+});
+
+test("a case without a resolution says so, and can be reopened after it closed", async ({ page }) => {
+  const old = structuredClone(source);
+  delete old.resolution;
+  const buffer = Buffer.from(await buildCase(old, { kdfIterations: 1 }));
+  await page.goto("/");
+  await openApp(page, "Central de casos");
+  await page
+    .getByLabel("Arquivo do caso")
+    .setInputFiles({ name: "antigo.mystery", mimeType: "", buffer });
+  await page.getByRole("button", { name: "Iniciar caso" }).click();
+  await openApp(page, "Laudo pericial");
+  await question(page, /Qual opção/).getByRole("radio", { name: "Opção A" }).check();
+  await submit(page);
+  await page.getByRole("button", { name: "Desistir e ver o final" }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("não tem uma resolução escrita");
+  await page.getByRole("button", { name: "Desistir e ver o final" }).click();
+  await expect(conclusion(page)).toContainText("Final errado");
+  await expect(report(page).getByRole("region", { name: "Resolução" })).toHaveCount(0);
+
+  await report(page).getByRole("button", { name: "Tentar de novo" }).click();
+  await expect(question(page, /Qual opção/).getByRole("radio", { name: "Opção A" })).toBeChecked();
+  await expect(report(page).getByRole("navigation", { name: "Laudos" })).toContainText(
+    "Caso de teste",
+  );
 });
 
 test("a wrong accusation has its own ending, and the report survives a reset", async ({ page }) => {
   await startCase(page);
   await openApp(page, "Laudo pericial");
   await question(page, /Qual opção/).getByRole("radio", { name: "Opção A" }).check();
-  await submit(page);
+  await giveUp(page);
   await expect(conclusion(page)).toContainText("Final errado");
 
   await openApp(page, "Central de casos");
@@ -160,7 +222,7 @@ test("prints only the report", async ({ page }) => {
   });
   await startCase(page);
   await openApp(page, "Laudo pericial");
-  await submit(page);
+  await giveUp(page);
   await report(page).getByRole("button", { name: "Imprimir" }).click();
   await page.emulateMedia({ media: "print" });
   await expect(page.getByRole("navigation", { name: "Barra de tarefas" })).toBeHidden();

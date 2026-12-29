@@ -44,7 +44,8 @@ const HELP = `Commands:
   attach <question> <evidence>  evidence numbers (1 or 1,3), up to five, replacing the previous
   hint <question>               next hint; the third about something is the answer
   check                         what is missing in the report
-  submit                        deliver the report and close the case
+  submit                        deliver the report; the case closes only if all of it is confirmed
+  giveup                        close the case anyway, and read what happened
 Paths start with the volume, such as "/Volume/Folder/file.txt". Quote paths with spaces.`;
 
 const resultLabels = {
@@ -85,9 +86,7 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
   const caseId = imported.value;
   await cases.open(caseId);
 
-  function need<T>(
-    result: Result<T, { code: keyof typeof investigationErrorMessages }>,
-  ): T {
+  function need<T>(result: Result<T, { code: keyof typeof investigationErrorMessages }>): T {
     if (result.ok) return result.value;
     const { title, body } = investigationErrorMessages[result.error.code];
     throw new PlayFailure(`${title}: ${body}`);
@@ -159,7 +158,8 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
       const ids = value.split(",").map((part) => question.options?.[Number(part) - 1]?.id);
       const known = ids.filter((id) => id !== undefined);
       const [first] = known;
-      const isValid = known.length === ids.length && (question.type === "multiple" || ids.length === 1);
+      const isValid =
+        known.length === ids.length && (question.type === "multiple" || ids.length === 1);
       if (!isValid || first === undefined) throw new PlayFailure("Use the option numbers.");
       return question.type === "multiple" ? known : first;
     }
@@ -249,7 +249,9 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
 
     search: async ([text]) => {
       const { files, mails: found, chats } = await search.find(text ?? usage());
-      const position = new Map((await mails()).map(({ message }, index) => [message.id, index + 1]));
+      const position = new Map(
+        (await mails()).map(({ message }, index) => [message.id, index + 1]),
+      );
       const all = (await communications.chats())?.chats ?? [];
       const lines = [
         ...files.map(({ path, excerpt }) => (excerpt === undefined ? path : `${path}: ${excerpt}`)),
@@ -326,7 +328,15 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
         const list = (await communications.chats())?.chats ?? [];
         return reply(
           list
-            .map(({ title, deviceName }, index) => `${String(index + 1)}. ${title} (${deviceName})`)
+            .map(({ title, deviceName, sharedId }, index) => {
+              const others = list.flatMap((one, position) =>
+                sharedId !== undefined && one.sharedId === sharedId && position !== index
+                  ? [String(position + 1)]
+                  : [],
+              );
+              const link = others.length > 0 ? `, a mesma conversa que ${others.join(" e ")}` : "";
+              return `${String(index + 1)}. ${title} (${deviceName}${link})`;
+            })
             .join("\n") || "Nenhuma conversa.",
         );
       }
@@ -429,21 +439,28 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
       return reply(issues.join("\n") || "Todos os quesitos têm resposta e evidência.");
     },
 
-    submit: async () => {
-      const result = await reports.submit(caseId);
-      if (!result.ok) throw new PlayFailure("O caso está encerrado.");
-      const { ending, questions } = result.value;
-      return changed(
-        [
-          ending.title,
-          ending.text,
-          ...questions.map(
-            ({ result: grade }, index) => `Quesito ${String(index + 1)}: ${resultLabels[grade]}`,
-          ),
-        ].join("\n"),
-      );
-    },
+    submit: () => deliver(false),
+    giveup: () => deliver(true),
   };
+
+  async function deliver(isFinal: boolean): Promise<Reply> {
+    const result = await reports.submit(caseId, { isFinal });
+    if (!result.ok) {
+      if (result.error.code !== "NOT_CONFIRMED") throw new PlayFailure("O caso está encerrado.");
+      return changed("Alguma coisa neste laudo não se confirma, ou ainda falta descobrir.");
+    }
+    const { ending, questions, resolution } = result.value;
+    return changed(
+      [
+        ending.title,
+        ending.text,
+        ...(resolution === undefined ? [] : ["O que aconteceu:", resolution]),
+        ...questions.map(
+          ({ result: grade }, index) => `Quesito ${String(index + 1)}: ${resultLabels[grade]}`,
+        ),
+      ].join("\n"),
+    );
+  }
 
   return {
     run: async ([name = "", ...args]) => {

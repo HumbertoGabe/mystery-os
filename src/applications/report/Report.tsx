@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { cases, hints, investigation, reports } from "../../case-engine/workspace.ts";
 import type { ApplicationProps } from "../../desktop/application.ts";
+import { reportStorageFailure } from "../../desktop/report-error.ts";
 import { useDesktop } from "../../desktop/store.ts";
 import { useLive } from "../../desktop/use-live.ts";
 import { Button } from "../../shared/components/controls.tsx";
@@ -17,6 +18,7 @@ async function load() {
   return {
     current: active && draft && { caseId: active.id, draft },
     closedCaseId: active?.status === "closed" ? active.id : null,
+    canReopen: active !== null && (await reports.canReopen(active.id)),
     hints: active ? await hints.list(active.id) : null,
     evidence: active ? await investigation.list(active.id) : [],
     closed: await reports.closed(),
@@ -37,7 +39,7 @@ export function Report({ windowId }: ApplicationProps) {
   const data = useLive("report", load);
   if (!data) return null;
 
-  const { current, closedCaseId, evidence, closed, hints: hintsNow } = data;
+  const { current, closedCaseId, canReopen, evidence, closed, hints: hintsNow } = data;
   const show = (reportId: string) => {
     setDetails(windowId, { params: { reportId } });
   };
@@ -48,6 +50,7 @@ export function Report({ windowId }: ApplicationProps) {
   if (!current && !chosen) {
     return <NoCase>Abra um caso para responder aos quesitos.</NoCase>;
   }
+  const lastOfCase = closed.find(({ caseId }) => caseId === closedCaseId);
   const tabStyle = "row w-full px-3 py-2 text-left text-sm";
   return (
     <div className="flex h-full">
@@ -91,6 +94,21 @@ export function Report({ windowId }: ApplicationProps) {
             </div>
             <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-3 text-sm">
               <BackupButton />
+              {canReopen && closedCaseId !== null && chosen === lastOfCase && (
+                <Button
+                  tone="primary"
+                  onClick={() => {
+                    reports
+                      .reopen(closedCaseId)
+                      .then(() => {
+                        show("");
+                      })
+                      .catch(reportStorageFailure);
+                  }}
+                >
+                  Tentar de novo
+                </Button>
+              )}
               <Button
                 onClick={() => {
                   setPrintCount(printCount + 1);

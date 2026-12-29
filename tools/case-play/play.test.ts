@@ -85,7 +85,11 @@ describe("solving", () => {
     expect(await play(player, ["check"])).toBe(
       "Quesito 3: sem resposta.\nQuesito 4: sem resposta.",
     );
-    const output = await play(player, ["submit"]);
+    const failed = await play(player, ["submit"]);
+    expect(failed).toContain("não se confirma");
+    expect(failed).not.toMatch(/Quesito|Final|O que aconteceu/);
+    const output = await play(player, ["giveup"]);
+    expect(output).toContain("O que aconteceu:\nA opção certa é a B.");
     expect(output).toContain("Versão comprovada do final certo.");
     expect(output).toContain("Quesito 1: Comprovado");
     expect(output).toContain("Quesito 3: Não confirmado");
@@ -98,6 +102,12 @@ describe("solving", () => {
     expect(await play(player, ["ls"])).toContain("Pen drive");
     expect(await play(player, ["mail", "1"])).toContain("Anexo: /Pen drive de teste/etiqueta.txt");
     expect(await play(player, ["questions"])).toContain("4. O que está escrito");
+    expect(await play(player, ["cat", "/Pen drive de teste/etiqueta.txt"])).toContain(
+      "[Novo dispositivo] Celular de teste",
+    );
+    expect(await play(player, ["chats"])).toContain(
+      "2. Pessoa Dois (Celular de teste, a mesma conversa que 1)",
+    );
   });
 
   it("says only that a wrong password did not work, and does not save the attempt", async () => {
@@ -120,7 +130,7 @@ describe("solving", () => {
     expect(changes).toEqual(solution);
     const again = await createPlayer(fixture);
     await play(again, ...changes);
-    expect(await play(again, ["submit"])).toContain("Versão comprovada");
+    expect(await play(again, ["giveup"])).toContain("Versão comprovada");
   });
 
   it("refuses answers and evidence that do not exist", async () => {

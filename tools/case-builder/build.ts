@@ -88,7 +88,12 @@ export async function buildCase(
     conversations: source.conversations,
     rules: source.rules,
     hints: source.hints,
-    report: { questions, endings, defaultEnding: source.defaultEnding },
+    report: {
+      questions,
+      endings,
+      defaultEnding: source.defaultEnding,
+      ...(source.resolution !== undefined && { resolution: source.resolution }),
+    },
   };
   const packed = await writePackage({
     manifest: {

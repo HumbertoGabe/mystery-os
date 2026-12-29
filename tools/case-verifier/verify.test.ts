@@ -112,7 +112,7 @@ describe("verifyCase", () => {
         "Questions verified: 4/4",
         "Endings verified: 2/2",
         "Hints verified: 5/5",
-        "Reactions verified: 1/1",
+        "Reactions verified: 2/2",
         "Ways of finding things out: 7",
         "Blind playthrough: pending",
         "Warnings: 3",
@@ -200,7 +200,7 @@ describe("verifyCase", () => {
       (copy) => {
         copy.manifest.estimatedMinutes = 15;
       },
-      "too little happens: 1 reactions, needs 3",
+      "too little happens: 2 reactions, needs 3",
     ],
     [
       "a rule that waits for a missing lock",
@@ -267,7 +267,7 @@ describe("verifyCase", () => {
     [
       "a case where everything happens at the start",
       (copy) => {
-        required(copy.rules[0]).when = { type: "flag", name: "x", value: false };
+        for (const rule of copy.rules) rule.when = { type: "flag", name: "x", value: false };
       },
       "too little happens: 0 reactions, needs 1",
     ],
@@ -296,6 +296,20 @@ describe("verifyCase", () => {
         }
       },
       "more than half of the facts are found by plain reading",
+    ],
+    [
+      "a case that does not tell what happened",
+      (copy) => {
+        delete copy.resolution;
+      },
+      "the case has no resolution",
+    ],
+    [
+      "a shared ID that says something",
+      (copy) => {
+        for (const conversation of copy.conversations) conversation.sharedId = "mentira";
+      },
+      "mentira is not a neutral id",
     ],
     [
       "a fact without hints",

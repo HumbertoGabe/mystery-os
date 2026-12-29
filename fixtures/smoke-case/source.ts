@@ -17,7 +17,7 @@ const encoded = new TextDecoder().decode(encodeSteps(new TextEncoder().encode("�
 const source: CaseSource = {
   manifest: {
     id: "smoke-case",
-    version: "1.4.0",
+    version: "1.5.0",
     title: "Caso de teste",
     summary: "Dados técnicos para testar a plataforma. Não tem história.",
     estimatedMinutes: 5,
@@ -110,6 +110,21 @@ const source: CaseSource = {
         },
       ],
     },
+    {
+      id: "dev-0003",
+      name: "Celular de teste",
+      kind: "phone",
+      timeZone: "America/Sao_Paulo",
+      isInitial: false,
+      volumes: [
+        {
+          id: "vol-0003",
+          name: "Celular de teste",
+          time: TIME,
+          children: [{ id: "f-0200", name: "lembrete.txt", content: "Lembrete de teste.\n" }],
+        },
+      ],
+    },
   ],
   mail: [
     {
@@ -159,6 +174,7 @@ const source: CaseSource = {
     {
       id: "c-0001",
       deviceId: "dev-0001",
+      sharedId: "s-0001",
       title: "Pessoa Um",
       // The first one is the owner of the device.
       participants: ["Pessoa Dois", "Pessoa Um"],
@@ -179,6 +195,37 @@ const source: CaseSource = {
         },
       ],
     },
+    {
+      // The same conversation, as the other person's phone holds it.
+      id: "c-0002",
+      deviceId: "dev-0003",
+      sharedId: "s-0001",
+      title: "Pessoa Dois",
+      participants: ["Pessoa Um", "Pessoa Dois"],
+      messages: [
+        {
+          id: "m-0201",
+          sender: "Pessoa Um",
+          sentAt: "2026-02-28T02:50:00Z",
+          text: "Olha a foto que eu tirei.",
+          attachmentIds: [],
+        },
+        {
+          id: "m-0202",
+          sender: "Pessoa Dois",
+          sentAt: "2026-02-28T12:15:00Z",
+          text: "Encontro às 15h no portão azul.",
+          attachmentIds: [],
+        },
+        {
+          id: "m-0203",
+          sender: "Pessoa Um",
+          sentAt: "2026-02-28T12:20:00Z",
+          text: "Esta mensagem só existe no celular.",
+          attachmentIds: [],
+        },
+      ],
+    },
   ],
   rules: [
     {
@@ -190,6 +237,11 @@ const source: CaseSource = {
         { type: "revealQuestion", questionId: "q-0004" },
         { type: "deliverToInbox", messageId: "m-0003" },
       ],
+    },
+    {
+      id: "r-0002",
+      when: { type: "opened", targetId: "f-0101" },
+      then: [{ type: "addDevice", deviceId: "dev-0003" }],
     },
   ],
   hints: [
@@ -373,6 +425,8 @@ const source: CaseSource = {
     },
   ],
   defaultEnding: { title: "Fim do teste", whenNotProven: "Nenhuma combinação foi reconhecida." },
+  resolution:
+    "A opção certa é a B.\n\nO código é AB-1234, a foto é de 27/02/2026, às 22:41, e na etiqueta está escrito PD-55.",
 };
 
 export default source;

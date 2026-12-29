@@ -87,7 +87,14 @@ test("a photo turns, gets light, and a crop of it reaches the report", async ({ 
   await question.getByText(/Evidências anexadas/).click();
   await question.getByRole("checkbox", { name: "1. foto.jpg" }).check();
   await report.getByRole("button", { name: "Entregar laudo" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Entregar" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await dialog.getByRole("button", { name: "Entregar" }).click();
+  // Once after the failed delivery, and once more to confirm.
+  await dialog.getByRole("button", { name: "Desistir e ver a resolução" }).click();
+  await dialog
+    .filter({ hasText: "Desistir e encerrar o caso?" })
+    .getByRole("button", { name: "Desistir e ver a resolução" })
+    .click();
   const printed = report.getByRole("img", { name: "O canto da foto" });
   await expect(printed).toBeVisible();
   expect(await printed.evaluate((node) => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);

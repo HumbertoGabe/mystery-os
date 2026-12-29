@@ -94,8 +94,9 @@ describe("mail", () => {
 
   it("hides devices that did not arrive", async () => {
     const [mail] = source.mail;
-    const [chat] = source.conversations;
+    const [chat] = structuredClone(source.conversations);
     if (!mail || !chat) throw new Error("fixture changed");
+    delete chat.sharedId;
     await install({
       ...source,
       mail: [...source.mail, { ...mail, id: "m-0009", deviceId: "dev-0002" }],

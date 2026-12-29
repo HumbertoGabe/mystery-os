@@ -161,10 +161,10 @@ imported by address, such as `file:///C:/.../misterio/tools/case-builder/exif.ts
 `case-play` handle case content.
 
 **IDs** must be a known prefix and a number: `f`, `dev`, `vol`, `p`, `m`, `c`, `r`, `q`, `o`, `e`,
-`k` (fact) or `lock`, such as `f-0142`.
+`k` (fact), `s` (shared conversation) or `lock`, such as `f-0142`.
 
 **What the verifier checks today:** IDs, clues against the packaged bytes, reachable facts, locks,
-questions, endings in every combination and version, passwords or answers in the manifest, rules, and
+questions, endings in every combination and version, that a resolution exists, passwords or answers in the manifest, rules, and
 the variety and reactions that `docs/CASE_DESIGN.md` asks for. It plays the rules with the game's own
 `fireRules`, so devices, questions and messages that arrive later are covered. It also asks for every hint of
 each question, with the game's own `chooseHint`.
@@ -178,6 +178,8 @@ each question, with the game's own `chooseHint`.
 show:
 
 - Attachments are files of the same device.
+- Two conversations with the same `sharedId` are one conversation, each as its own device holds it. There must be at
+  least two, each on another device. The messages may differ, and the game never points that out.
 - In a conversation, the first participant is the owner of the device, shown on the right.
 - `isRead` is what the owner of the mailbox had read, so it may be a clue.
 - A message to the investigator has `deviceId: "inbox"` and reaches the player only through a
@@ -211,8 +213,19 @@ and can already find. It follows `needsFacts` into other questions. A fact count
 keeps what was given.
 
 `hints.list` returns null in the realistic mode and for cases without hints, and the report form then shows
-none. In the relaxed mode, `reports.submit` answers `NOT_CONFIRMED` and changes nothing until it is called
-with `isFinal`. A closed report keeps the number of hints and the mode.
+none. A closed report keeps the number of hints and the mode.
+
+## Trying again and the resolution
+
+This differs from the blueprint, where a delivery always closes the case: the player asked for it.
+
+- `reports.submit` closes the case only when every question is proven. Otherwise it answers `NOT_CONFIRMED`, counts
+  `progress.failedAttempts` and leaves the case open. Only the relaxed mode adds how many questions are missing.
+- With `isFinal` the player gives up: the case closes with whatever the answers are.
+- `report.json` may have `resolution`, which a closed report copies. Nothing else gives it to a screen. It is not
+  encrypted on its own: like the third hint, someone who opens the browser's storage can read it.
+- `reports.reopen` works only for a case that closed unproven and showed no resolution, which are the ones from
+  before it existed.
 
 ## Look
 

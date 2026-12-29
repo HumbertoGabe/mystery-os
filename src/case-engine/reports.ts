@@ -11,23 +11,31 @@ export type ReportDraft = {
   title: string;
   questions: VisibleQuestion[];
   answers: StoredAnswer[];
+  /** Cases from before it existed only have an ending to show. */
+  hasResolution: boolean;
 };
 
-/** `NOT_CONFIRMED` only in the relaxed mode: nothing changed, and the player decides. */
+/** After `NOT_CONFIRMED` the case is still open: the player tries again or gives up. */
 export type ReportErrorCode = "CASE_NOT_OPEN" | "CASE_CLOSED" | "NOT_CONFIRMED";
+export type ReportError = {
+  code: ReportErrorCode;
+  /** How many visible questions are not proven. Only the relaxed mode tells. */
+  unconfirmed?: number;
+};
 
 export interface Reports {
   /** Null when the case is not being investigated. */
   draft(caseId: string): Promise<ReportDraft | null>;
   saveAnswer(answer: StoredAnswer): Promise<void>;
   /**
-   * Grades and closes the case. In the relaxed mode, a report that is not fully confirmed only
-   * closes it with `isFinal`.
+   * Grades the report. It closes the case, and gives the resolution, when everything is proven or
+   * with `isFinal`, which is how the player gives up.
    */
-  submit(
-    caseId: string,
-    options?: { isFinal?: boolean },
-  ): Promise<Result<ClosedReport, { code: ReportErrorCode }>>;
+  submit(caseId: string, options?: { isFinal?: boolean }): Promise<Result<ClosedReport, ReportError>>;
+  /** Whether `reopen` would work. */
+  canReopen(caseId: string): Promise<boolean>;
+  /** Only a case that closed unproven and never showed a resolution. */
+  reopen(caseId: string): Promise<boolean>;
   /** Newest first. */
   closed(): Promise<ClosedReport[]>;
 }
@@ -45,11 +53,11 @@ function visible({ id, text, type, options, precision, timeZone }: Question): Vi
 }
 
 class ReportFailure extends Error {
-  readonly code: ReportErrorCode;
+  readonly detail: ReportError;
 
-  constructor(code: ReportErrorCode) {
+  constructor(code: ReportErrorCode, unconfirmed?: number) {
     super(code);
-    this.code = code;
+    this.detail = { code, ...(unconfirmed !== undefined && { unconfirmed }) };
   }
 }
 
@@ -76,11 +84,23 @@ export function createReports(db: MysteryDatabase, clock: TimeSource): Reports {
     };
   }
 
-  async function attempt<T>(work: () => Promise<T>): Promise<Result<T, { code: ReportErrorCode }>> {
+  /** Inside a transaction. */
+  async function isReopenable(caseId: string): Promise<boolean> {
+    if ((await db.progress.get(caseId))?.status !== "closed") return false;
+    const all = await db.reports.where("caseId").equals(caseId).sortBy("submittedAt");
+    const last = all.at(-1);
+    return (
+      last !== undefined &&
+      last.resolution === undefined &&
+      (last.hiddenQuestions > 0 || last.questions.some(({ result }) => result !== "proven"))
+    );
+  }
+
+  async function attempt<T>(work: () => Promise<T>): Promise<Result<T, ReportError>> {
     try {
       return { ok: true, value: await work() };
     } catch (error) {
-      if (error instanceof ReportFailure) return { ok: false, error: { code: error.code } };
+      if (error instanceof ReportFailure) return { ok: false, error: error.detail };
       throw error;
     }
   }
@@ -90,7 +110,12 @@ export function createReports(db: MysteryDatabase, clock: TimeSource): Reports {
       const loaded = await attempt(() => transact("r", () => load(caseId)));
       if (!loaded.ok) return null;
       const { stored, revealed, answers } = loaded.value;
-      return { title: stored.manifest.title, questions: revealed.map(visible), answers };
+      return {
+        title: stored.manifest.title,
+        questions: revealed.map(visible),
+        answers,
+        hasResolution: stored.content.report.resolution !== undefined,
+      };
     },
 
     saveAnswer: (answer) =>
@@ -123,8 +148,20 @@ export function createReports(db: MysteryDatabase, clock: TimeSource): Reports {
         const { results, ending } = await gradeReport(content.report, given, manifest.kdfIterations);
         const { difficulty } = await readPreferences(db);
         const isConfirmed = [...results.values()].every((result) => result === "proven");
-        if (difficulty === "relaxed" && !isConfirmed && !isFinal) {
-          throw new ReportFailure("NOT_CONFIRMED");
+        if (!isConfirmed && !isFinal) {
+          await transact("rw", async () => {
+            const progress = await openProgress(db, clock, caseId);
+            if (typeof progress === "string") throw new ReportFailure(progress);
+            await db.progress.put({
+              ...progress,
+              failedAttempts: (progress.failedAttempts ?? 0) + 1,
+            });
+          });
+          const unconfirmed = revealed.filter(({ id }) => results.get(id) !== "proven").length;
+          throw new ReportFailure(
+            "NOT_CONFIRMED",
+            difficulty === "relaxed" ? unconfirmed : undefined,
+          );
         }
 
         return transact("rw", async () => {
@@ -171,13 +208,26 @@ export function createReports(db: MysteryDatabase, clock: TimeSource): Reports {
             hiddenQuestions,
             hintsUsed: progress.hintsGiven.length,
             difficulty,
+            failedAttempts: progress.failedAttempts ?? 0,
             method: [...method.values()].sort((a, b) => a.sequence - b.sequence),
             ending,
+            ...(content.report.resolution !== undefined && {
+              resolution: content.report.resolution,
+            }),
           };
           await db.reports.add(report);
           await db.progress.put({ ...progress, status: "closed" });
           return report;
         });
+      }),
+
+    canReopen: (caseId) => transact("r", () => isReopenable(caseId)),
+
+    reopen: (caseId) =>
+      transact("rw", async () => {
+        if (!(await isReopenable(caseId))) return false;
+        await db.progress.update(caseId, { status: "active" });
+        return true;
       }),
 
     closed: async () => (await db.reports.toArray()).sort((a, b) =>

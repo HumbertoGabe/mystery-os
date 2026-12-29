@@ -84,6 +84,8 @@ export const mailMessageSchema = z.strictObject({
 export const conversationSchema = z.strictObject({
   id,
   deviceId: id,
+  /** Repeated by the same conversation on another device, whose messages may differ. */
+  sharedId: id.exactOptional(),
   title: z.string(),
   participants: z.array(z.string()),
   messages: z.array(
@@ -186,6 +188,8 @@ export const reportSchema = z.strictObject({
   questions: z.array(questionSchema),
   endings: z.array(endingSchema),
   defaultEnding: endingBodySchema,
+  /** What really happened, shown once the case is over. Missing in cases from before it existed. */
+  resolution: z.string().min(1).exactOptional(),
 });
 
 /** Every JSON file inside `content.bin`, by name. */

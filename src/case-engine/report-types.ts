@@ -49,6 +49,10 @@ export type ClosedReport = {
   /** Missing in reports from before the hints. */
   hintsUsed?: number;
   difficulty?: Difficulty;
+  /** Deliveries before this one that were not confirmed. Missing in older reports. */
+  failedAttempts?: number;
   method: CustodyLine[];
   ending: { title: string; text: string; isProven: boolean };
+  /** Missing when the case has none. */
+  resolution?: string;
 };

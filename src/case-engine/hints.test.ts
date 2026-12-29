@@ -105,19 +105,8 @@ describe("hints of a case", () => {
     await changePreferences(db, { difficulty: "realistic" });
     expect(await hints.list(CASE)).toBeNull();
     expect(await hints.take(CASE, "q-0001")).toBeNull();
-    expect(await reports.submit(CASE)).toMatchObject({
+    expect(await reports.submit(CASE, { isFinal: true })).toMatchObject({
       value: { hintsUsed: 1, difficulty: "realistic" },
     });
-  });
-});
-
-describe("the relaxed mode", () => {
-  it("lets the player go back to the case before closing it", async () => {
-    await changePreferences(db, { difficulty: "relaxed" });
-    expect(await reports.submit(CASE)).toEqual({ ok: false, error: { code: "NOT_CONFIRMED" } });
-    expect(await reports.draft(CASE)).not.toBeNull();
-    expect(await db.actions.count()).toBe(0);
-    expect(await reports.submit(CASE, { isFinal: true })).toMatchObject({ ok: true });
-    expect(await reports.draft(CASE)).toBeNull();
   });
 });

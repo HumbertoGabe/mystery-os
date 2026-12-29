@@ -110,7 +110,7 @@ describe("grading", () => {
 });
 
 it("keeps answers, passwords and endings out of the readable content", () => {
-  const text = JSON.stringify({ ...report, defaultEnding: null });
+  const text = JSON.stringify({ ...report, defaultEnding: null, resolution: null });
   for (const secretText of ["1234", "Versão", "Final", "2026-02-27", "guia"]) {
     expect(text).not.toContain(secretText);
   }

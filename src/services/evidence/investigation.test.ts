@@ -279,7 +279,7 @@ describe("reporting", () => {
     await answer("q-0001", "o-0002", [first]);
     await answer("q-0002", "1234", [second]);
     pendingMs = 5000;
-    const report = ok(await reports.submit(CASE));
+    const report = ok(await reports.submit(CASE, { isFinal: true }));
     expect(report).toMatchObject({
       title: "Caso de teste",
       hiddenQuestions: 0,
@@ -316,7 +316,7 @@ describe("reporting", () => {
     });
     expect((await reports.draft(CASE))?.questions).toHaveLength(2);
     await answer("q-0001", "o-0001");
-    const report = ok(await reports.submit(CASE));
+    const report = ok(await reports.submit(CASE, { isFinal: true }));
     expect(report).toMatchObject({ hiddenQuestions: 2, ending: { title: "Fim do teste" } });
     expect(report.questions).toHaveLength(2);
   });
@@ -395,7 +395,7 @@ describe("crops and notes", () => {
       explanation: "",
       evidenceIds: [evidence.id],
     });
-    const report = ok(await reports.submit(CASE));
+    const report = ok(await reports.submit(CASE, { isFinal: true }));
     const reported = report.questions.flatMap((question) => question.evidence);
     expect(reported).toMatchObject([{ crops: [{ label: "A placa", image }] }]);
     expect(await investigation.addCrop(item("f-0006"), "other")).toMatchObject({ ok: false });

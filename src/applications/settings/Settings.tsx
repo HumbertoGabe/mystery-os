@@ -95,7 +95,7 @@ const difficulties: Option<Preferences["difficulty"]>[] = [
   {
     value: "relaxed",
     label: "Relaxado",
-    detail: "Com dicas. Dá para voltar ao caso depois do laudo",
+    detail: "Com dicas. Se o laudo falhar, diz quantos quesitos faltam",
   },
   { value: "normal", label: "Normal", detail: "Com dicas, contadas no laudo" },
   { value: "realistic", label: "Realista", detail: "Sem dicas" },

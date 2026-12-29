@@ -8,7 +8,7 @@ Uma etapa por vez, com testes, documentação e envio no fim de cada uma. Sem co
 | N1: busca, visualizador, etiquetas, lembrete de backup | Feita |
 | Visual "Sala de perícia" e pasta `casos` | Feitos |
 | **H1: método para criar histórias** | **Próxima** |
-| J1: melhorias pedidas depois de jogar | Antes do M9 |
+| J1: melhorias pedidas depois de jogar | Em andamento |
 | M9: caso completo, escrito em outra conversa | Depois do H1 e do J1 |
 | N2 a N4 | Depois de jogar o M9 |
 
@@ -45,7 +45,7 @@ melhores. Nada abaixo está decidido: são as ideias a avaliar.
 
 Pedidos do Delicinha em 29/12/2026. Não precisam ser feitos todos de uma vez. A ordem abaixo é uma sugestão.
 
-**1. Tentar de novo e ver a resolução**
+**1. Tentar de novo e ver a resolução (feito)**
 - Pedido: se o laudo falhar, poder tentar outra vez e, no final, ver a resolução do caso.
 - Hoje: só o modo Relaxado deixa voltar. Nos outros, a entrega encerra o caso. Um laudo errado mostra um final
   genérico, sem explicar o que aconteceu.

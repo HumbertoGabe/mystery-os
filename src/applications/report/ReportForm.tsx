@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { QuestionHints } from "../../case-engine/hints.ts";
 import type { StoredAnswer } from "../../case-engine/report-types.ts";
-import type { ReportDraft } from "../../case-engine/reports.ts";
+import type { ReportDraft, ReportError } from "../../case-engine/reports.ts";
 import { hints as hintService, reports } from "../../case-engine/workspace.ts";
 import { reportStorageFailure } from "../../desktop/report-error.ts";
 import type { EvidenceItem } from "../../services/evidence/types.ts";
@@ -19,8 +19,18 @@ type ReportFormProps = {
   onSubmitted: (reportId: string) => void;
 };
 
+function describeFailure({ unconfirmed }: ReportError): string {
+  if (unconfirmed === undefined) {
+    return "Alguma coisa neste laudo não se confirma, ou ainda falta descobrir.";
+  }
+  if (unconfirmed === 0) return "O que você respondeu se confirma, mas ainda falta descobrir algo.";
+  return unconfirmed === 1
+    ? "1 quesito não se confirma."
+    : `${String(unconfirmed)} quesitos não se confirmam.`;
+}
+
 export function ReportForm({ caseId, draft, evidence, hints, onSubmitted }: ReportFormProps) {
-  const { title, questions } = draft;
+  const { title, questions, hasResolution } = draft;
   // Typed text lives here: reading it back from the database would move the cursor.
   const [answers, setAnswers] = useState<Record<string, StoredAnswer>>(() =>
     Object.fromEntries(draft.answers.map((answer) => [answer.questionId, answer])),
@@ -28,8 +38,11 @@ export function ReportForm({ caseId, draft, evidence, hints, onSubmitted }: Repo
   const [showsCheck, setShowsCheck] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
-  const [isUnconfirmed, setIsUnconfirmed] = useState(false);
+  const [failure, setFailure] = useState<ReportError | null>(null);
+  const [isGivingUp, setIsGivingUp] = useState(false);
   const [answerHintFor, setAnswerHintFor] = useState<string | null>(null);
+
+  const giveUp = hasResolution ? "Desistir e ver a resolução" : "Desistir e ver o final";
 
   const takeHint = (questionId: string) => {
     hintService.take(caseId, questionId).catch(reportStorageFailure);
@@ -50,7 +63,7 @@ export function ReportForm({ caseId, draft, evidence, hints, onSubmitted }: Repo
     try {
       const result = await reports.submit(caseId, { isFinal });
       if (result.ok) onSubmitted(result.value.id);
-      else if (result.error.code === "NOT_CONFIRMED") setIsUnconfirmed(true);
+      else if (result.error.code === "NOT_CONFIRMED") setFailure(result.error);
     } catch (error) {
       reportStorageFailure(error);
     } finally {
@@ -68,7 +81,8 @@ export function ReportForm({ caseId, draft, evidence, hints, onSubmitted }: Repo
               <h3 className="mt-1 text-base wrap-anywhere">{title}</h3>
             </div>
             <p className="text-text-secondary">
-              Tudo é salvo enquanto você escreve. O caso só se encerra quando você entregar o laudo.
+              Tudo é salvo enquanto você escreve. Se o laudo entregue não se confirmar, dá para
+              tentar de novo.
             </p>
           </header>
           {questions.map((question, index) => (
@@ -140,27 +154,47 @@ export function ReportForm({ caseId, draft, evidence, hints, onSubmitted }: Repo
           }}
         />
       )}
-      {isUnconfirmed && (
+      {failure && (
         <ConfirmDialog
           label="Laudo não confirmado"
-          text="Alguma coisa neste laudo não se confirma."
-          detail="Você pode voltar ao caso e continuar, ou encerrar assim mesmo e ver o final."
-          cancel="Voltar ao caso"
-          action="Encerrar"
+          text={describeFailure(failure)}
+          detail="Suas respostas continuam aqui. Volte às pistas e entregue de novo quando quiser."
+          cancel="Tentar de novo"
+          action={giveUp}
+          onConfirm={() => {
+            setIsGivingUp(true);
+          }}
+          onClose={() => {
+            setFailure(null);
+          }}
+        />
+      )}
+      {isGivingUp && (
+        <ConfirmDialog
+          label="Desistir do caso"
+          text="Desistir e encerrar o caso?"
+          detail={
+            hasResolution
+              ? "Você vai ler o que aconteceu de verdade. Depois disso, só reiniciando o caso."
+              : "Este caso não tem uma resolução escrita, só o final das suas respostas."
+          }
+          cancel="Continuar no caso"
+          action={giveUp}
           onConfirm={() => void submit(true)}
           onClose={() => {
-            setIsUnconfirmed(false);
+            setIsGivingUp(false);
           }}
         />
       )}
       {isConfirming && (
         <ConfirmDialog
           label="Confirmar entrega"
-          text="Entregar o laudo e encerrar o caso?"
+          text="Entregar o laudo?"
           detail={
-            issues.length === 0
-              ? "Depois disso, as respostas não podem mudar."
-              : `A Conferência tem ${issues.length === 1 ? "1 pendência" : `${String(issues.length)} pendências`}. Depois da entrega, as respostas não podem mudar.`
+            (issues.length === 0
+              ? ""
+              : `A Conferência tem ${issues.length === 1 ? "1 pendência" : `${String(issues.length)} pendências`}. `) +
+            "Se tudo se confirmar, o caso se encerra. Se não, você pode tentar de novo."
           }
           action="Entregar"
           onConfirm={() => void submit()}
