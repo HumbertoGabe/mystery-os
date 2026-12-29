@@ -94,6 +94,23 @@ verdade.
 - Algumas páginas não aparecem na busca. Só abrem com o endereço, que está em algum lugar do caso.
 - **Visitadas** mostra o que você já abriu. **Salvar como evidência** guarda a página.
 
+### Arquivo policial
+
+Aparece nos casos com registros oficiais, como veículos ou ocorrências.
+
+- Escolha um registro à esquerda, preencha o que você sabe e clique em **Consultar**.
+- Um campo precisa de pelo menos três letras, ou do texto completo se for menor que isso.
+- Com mais de dez resultados, o arquivo só diz quantos são. Preencha mais um campo.
+
+### Vestígios
+
+Mostra o que os aparelhos anotaram sozinhos, como páginas visitadas e pen drives conectados. Só aparece quando algum
+aparelho que você recebeu tem esses registros.
+
+- Clique no título de uma coluna para ordenar. O campo **Filtrar** procura em todas as colunas.
+- Cada aparelho mostra os horários no fuso dele, que está escrito no alto.
+- Um endereço de página abre no Navegador com um clique.
+
 ### Fichas
 
 Aparece nos casos em que você precisa descobrir quem é quem. Cada ficha tem uma pergunta e, às vezes, um trecho de foto.

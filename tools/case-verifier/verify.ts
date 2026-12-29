@@ -2,7 +2,8 @@ import { gradeReport, MAX_EVIDENCE, type GivenAnswer } from "../../src/case-engi
 import { readPackage } from "../../src/case-engine/package.ts";
 import { chooseHint, type GivenHint } from "../../src/case-engine/hints.ts";
 import { fireRules, holds, type RuleState } from "../../src/case-engine/rules.ts";
-import { statementsOf } from "../../src/case-engine/places.ts";
+import { findRows } from "../../src/case-engine/tables.ts";
+import { showCell, statementsOf, zoneOfTable } from "../../src/case-engine/places.ts";
 import { groupSize } from "../../src/case-engine/sheets.ts";
 import { normalizeAddress, searchPages } from "../../src/case-engine/web.ts";
 import { INBOX, type CasePackage, type Condition } from "../../src/case-engine/schemas.ts";
@@ -68,15 +69,15 @@ type Item = {
   name: string;
   /** What must arrive first: a volume, a device or, for the inbox, the message itself. */
   place: string;
-  kind: "file" | "mail" | "message" | "statement" | "page";
-  /** Said only when the right proof is shown. */
-  isConfession?: boolean;
+  kind: "file" | "mail" | "message" | "statement" | "page" | "record";
+  /** How the player gets it, when the kind does not say it all. */
+  way?: "confrontation" | "archive search" | "device record";
   parentId?: string;
   /** Set when the item comes out of a protected file. */
   lock?: DeclaredLock;
 };
 
-const NEUTRAL_ID = /^(f|d|dev|vol|p|m|c|r|q|o|e|k|s|lock|sh|li|iv|tp|cf|st|rq|pg)-\d{3,5}(-root)?$/;
+const NEUTRAL_ID = /^(f|d|dev|vol|p|m|c|r|q|o|e|k|s|lock|sh|li|iv|tp|cf|st|rq|pg|tb|rw)-\d{3,5}(-root)?$/;
 /** Shorter texts, such as "7", would be found everywhere. */
 const SHORTEST_SECRET = 3;
 /** A case that is only reading, or where nothing happens, was boring to play. */
@@ -146,7 +147,7 @@ async function collectItems(opened: CasePackage, locks: DeclaredLock[], failures
     const bytes = opened.blobs.get(entry.blobId) ?? new Uint8Array();
     await add(entry.id, { kind: "file", bytes, name: entry.name, place: entry.volumeId });
   }
-  const { mail, conversations, interviews = [], pages = [] } = opened.content;
+  const { mail, conversations, interviews = [], pages = [], tables = [] } = opened.content;
   const addText = (kind: Item["kind"], id: string, place: string, lines: string[]) => {
     items.set(id, { kind, name: id, place, bytes: new TextEncoder().encode(lines.join("\n")) });
   };
@@ -157,6 +158,14 @@ async function collectItems(opened: CasePackage, locks: DeclaredLock[], failures
   for (const { deviceId, messages } of conversations) {
     for (const { id, sender, text } of messages) addText("message", id, deviceId, [sender, text]);
   }
+  for (const { deviceId, columns, rows } of tables) {
+    const zone = zoneOfTable(opened.content, deviceId);
+    for (const { id, cells } of rows) {
+      addText("record", id, deviceId ?? id, cells.map((cell, index) => showCell(columns[index], cell, zone)));
+      const item = items.get(id);
+      if (item) item.way = deviceId === undefined ? "archive search" : "device record";
+    }
+  }
   for (const { id, title, body } of pages) addText("page", id, id, [title, body]);
   for (const { name, topics, confrontations } of interviews) {
     for (const { id, text } of [...topics, ...confrontations].flatMap((one) => one.statements)) {
@@ -164,7 +173,7 @@ async function collectItems(opened: CasePackage, locks: DeclaredLock[], failures
     }
     for (const { id } of confrontations.flatMap(({ statements }) => statements)) {
       const item = items.get(id);
-      if (item) item.isConfession = true;
+      if (item) item.way = "confrontation";
     }
   }
   return { items, openedLocks };
@@ -201,7 +210,7 @@ async function passes(proof: Exclude<Proof, { check: "visual" }>, bytes: Uint8Ar
 
 /** Repeats until nothing new appears: files give facts, facts open files, and rules react. */
 function reach(
-  { devices, rules, interviews = [], requests = [], pages = [] }: CasePackage["content"],
+  { devices, rules, interviews = [], requests = [], pages = [], tables = [] }: CasePackage["content"],
   items: Map<string, Item>,
   facts: { id: string; sources: ResolvedSource[] }[],
   { mayFail, sheets }: { mayFail: boolean; sheets: SourceSheet[] },
@@ -209,6 +218,7 @@ function reach(
   const revealedSheets = new Set<string>();
   const revealedInterviews = new Set<string>();
   const revealedRequests = new Set<string>();
+  const revealedTables = new Set<string>();
   const heard = new Set<string>();
   const listen = () => {
     for (const { id, startsHidden, topics, confrontations } of interviews) {
@@ -267,6 +277,10 @@ function reach(
   while (before !== progress()) {
     before = progress();
     listen();
+    for (const { id, deviceId, startsHidden, rows } of tables) {
+      if (deviceId !== undefined || (startsHidden && !revealedTables.has(id))) continue;
+      for (const row of rows) heard.add(row.id);
+    }
     for (const { id, isIndexed, address } of pages) {
       if (heard.has(id)) continue;
       const normal = normalizeAddress(address);
@@ -299,6 +313,7 @@ function reach(
       if (action.type === "revealQuestion") revealedQuestions.add(action.questionId);
       if (action.type === "revealSheet") revealedSheets.add(action.sheetId);
       if (action.type === "revealRequest") revealedRequests.add(action.requestId);
+      if (action.type === "revealTable") revealedTables.add(action.tableId);
       if (action.type === "revealInterview") revealedInterviews.add(action.interviewId);
     }
   }
@@ -310,9 +325,9 @@ function waysToFind(item: Item, proof: Proof, isOnInitialDevice: boolean): strin
   const ways: string[] = [];
   if (item.lock) ways.push("password");
   else if (item.parentId !== undefined) ways.push("archive");
-  if (item.isConfession) ways.push("confrontation");
+  if (item.way) ways.push(item.way);
   else if (item.kind !== "file") ways.push(item.kind);
-  if (!isOnInitialDevice && item.kind !== "statement" && item.kind !== "page") ways.push("later arrival");
+  if (!isOnInitialDevice && !["statement", "page", "record"].includes(item.kind)) ways.push("later arrival");
   if (proof.check === "visual") ways.push("image");
   else if (proof.check !== "textContains") ways.push(proof.check);
   else if (item.kind === "file" && item.bytes.includes(0)) ways.push("strings");
@@ -392,7 +407,7 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
   }
   const opened = read.value;
   const { content, manifest } = opened;
-  const { interviews = [], requests = [], pages = [] } = content;
+  const { interviews = [], requests = [], pages = [], tables = [] } = content;
 
   // 1. IDs. The reader already checked that they are unique and that references exist.
   const locks = declaredLocks(source);
@@ -412,6 +427,8 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
     ...(content.sheets?.sheets ?? []),
     ...(content.sheets?.lists ?? []),
     ...(content.sheets?.lists ?? []).flatMap(({ options }) => options),
+    ...tables,
+    ...tables.flatMap(({ rows }) => rows),
     ...pages,
     ...requests,
     ...interviews,
@@ -497,6 +514,22 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
     else failures.push(`${id} cannot be reached`);
   }
 
+  for (const { id, deviceId, rows } of tables) {
+    if (deviceId === undefined && !rows.some((row) => afterFailing.reachedItems.has(row.id))) {
+      failures.push(`${id} is never available`);
+    }
+  }
+  // With every field filled in, a row that matters must be one of the few that are shown.
+  const usedIds = new Set(facts.flatMap(({ sources }) => sources.map(({ itemId }) => itemId)));
+  for (const table of tables.filter(({ deviceId }) => deviceId === undefined)) {
+    const zone = zoneOfTable(content, undefined);
+    for (const { id, cells } of table.rows.filter((row) => usedIds.has(row.id))) {
+      const filters = cells.map((cell, index) => showCell(table.columns[index], cell, zone));
+      if (!findRows(table, filters, zone).rows.some((row) => row.id === id)) {
+        failures.push(`${id} is too much like other rows to be found`);
+      }
+    }
+  }
   result.pages.total = pages.length;
   for (const { id, title, isIndexed } of pages) {
     const isFound = !isIndexed || searchPages(pages, title).results.some((one) => one.id === id);

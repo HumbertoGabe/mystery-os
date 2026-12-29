@@ -11,7 +11,9 @@ import {
   ControlPanelObject,
   DevicesObject,
   EvidenceBagObject,
+  CabinetObject,
   GlobeObject,
+  TracesObject,
   InterviewObject,
   FileBoxObject,
   LabelObject,
@@ -39,6 +41,8 @@ import { Notepad } from "./notepad/Notepad.tsx";
 import { Properties } from "./properties/Properties.tsx";
 import { Report } from "./report/Report.tsx";
 import { SearchApp } from "./search/SearchApp.tsx";
+import { ArchiveApp } from "./archive/ArchiveApp.tsx";
+import { TracesApp } from "./traces/TracesApp.tsx";
 import { BrowserApp } from "./browser/BrowserApp.tsx";
 import { InterviewsApp } from "./interviews/InterviewsApp.tsx";
 import { RequestsApp } from "./requests/RequestsApp.tsx";
@@ -138,6 +142,38 @@ export const applications: Application[] = [
       does: "Um mural para ligar pessoas, evidências e ideias, e uma linha do tempo.",
       when: "Puxe um fio do alfinete de um cartão até outro e diga qual é a relação. Clique em um cartão para ver só as ligações dele.",
       example: "duas evidências que se desmentem podem ser ligadas como “Não combinam”.",
+    },
+  },
+  {
+    id: "traces",
+    title: "Vestígios",
+    icon: TracesObject,
+    component: TracesApp,
+    defaultSize: { width: 1040, height: 620 },
+    minSize: { width: 600, height: 340 },
+    allowsMultiple: true,
+    isListed: true,
+    needs: "traces",
+    help: {
+      does: "Mostra o que os aparelhos anotaram sozinhos, como páginas visitadas e pen drives conectados.",
+      when: "Use para saber o que foi feito, em que ordem e a que horas. Cada aparelho mostra a hora no fuso dele.",
+      example: "alguém diz que nunca usou aquele pen drive, mas o computador guardou o número dele.",
+    },
+  },
+  {
+    id: applicationIds.archive,
+    title: "Arquivo policial",
+    icon: CabinetObject,
+    component: ArchiveApp,
+    defaultSize: { width: 980, height: 640 },
+    minSize: { width: 560, height: 360 },
+    allowsMultiple: false,
+    isListed: true,
+    needs: "archive",
+    help: {
+      does: "Consulta registros oficiais, como veículos, telefones e ocorrências.",
+      when: "Preencha o que você já sabe. Se vierem registros demais, complete mais um campo.",
+      example: "parte de uma placa e a cor do carro podem bastar para chegar ao dono.",
     },
   },
   {

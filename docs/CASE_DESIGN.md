@@ -317,6 +317,43 @@ pages: [
 - `image` takes a small PNG, JPEG or WebP as a data address, up to about 500 KB. Give `alt` what a person would see.
 - An open page counts as `opened` and may be evidence, the `item` of a fact and part of a `contradiction`.
 
+## Tables: the police archive and what devices registered
+
+`tables` in `source.ts` holds rows. Without `deviceId` a table is in the police archive, where the player must search.
+With `deviceId` it is something that the device registered by itself, and shows whole in Vestígios.
+
+```ts
+tables: [
+  {
+    id: "tb-0001",
+    title: "Veículos",
+    description: "...",
+    columns: [{ label: "Placa", type: "text" }, { label: "Cor", type: "text" }],
+    rows: [{ id: "rw-0001", cells: ["...", "..."] }],
+  },
+  {
+    id: "tb-0002",
+    deviceId: "dev-0001",
+    title: "Páginas visitadas",
+    description: "Histórico do navegador.",
+    columns: [{ label: "Quando", type: "time" }, { label: "Endereço", type: "address" }],
+    rows: [{ id: "rw-0101", cells: ["2026-03-01T14:10:00Z", "jornal.example/ponte"] }],
+  },
+],
+```
+
+- The archive shows up to ten rows. With more, it says only how many there are, so the player must cross two or three
+  things: part of a plate and a colour, a neighbourhood and a year. Give it at least thirty rows, or one field is enough.
+- A `time` is written in UTC. The archive shows it in the zone of the case and a device in its own. To make a log that
+  speaks UTC, use a `text` column and say it in the label, as real ones do.
+- An `address` opens in the browser when the case has `pages`. A history is a good way to give an address that is not
+  indexed. How the person got there, typed or clicked, says whether they already knew it.
+- What a computer keeps about a USB drive: name, serial number, first connection, last connection, last removal. The same
+  number on the label of a drive that arrives later proves which one it was.
+- Rows of a device count as `opened` as soon as its table is open. To react to one row, wait for `evidenceSaved`.
+- `{ type: "revealTable", tableId: "tb-0003" }` gives a table of the archive that has `startsHidden`. It is what an
+  official request usually brings.
+
 ## The resolution
 
 `resolution` in `source.ts` is the text that the player reads after proving everything or giving up. The verifier

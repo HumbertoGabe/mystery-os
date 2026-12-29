@@ -147,7 +147,7 @@ Tudo que se salva como evidência (página, ficha, fala, linha de registro) usa 
 | P4 (feita) | Pedidos oficiais | O pedido precisa de evidência que o justifique |
 | P5 (feita) | Internet do caso | A busca mostra no máximo cinco resultados |
 | P6 | Arquivo policial | Os nomes só aparecem depois de filtrar |
-| P7 | Histórico do navegador, registros do sistema e pen drives conectados | Mesmas tabelas do arquivo policial |
+| P7 (feita) | Histórico do navegador, registros do sistema e pen drives conectados | Mesmas tabelas do arquivo policial |
 | P8 | Arquivos apagados, com pedaços faltando | O que se perdeu não está no pacote |
 | P9 | Câmera de segurança | Gravação é um arquivo do aparelho, que também se extrai |
 | P10 | Mapa sem internet, com os lugares das fotos | Desenhado com dados do caso |

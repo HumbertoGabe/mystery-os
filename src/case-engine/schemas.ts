@@ -65,6 +65,7 @@ export const devicesSchema = z.strictObject({
 
 /** Where the pages are from, in the place of a device. */
 export const WEB = "web";
+export const ARCHIVE = "archive";
 
 /** Used as `deviceId` by messages to the investigator, which a rule delivers. */
 export const INBOX = "inbox";
@@ -154,6 +155,7 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("revealSheet"), sheetId: id }),
   z.strictObject({ type: z.literal("revealInterview"), interviewId: id }),
   z.strictObject({ type: z.literal("revealRequest"), requestId: id }),
+  z.strictObject({ type: z.literal("revealTable"), tableId: id }),
 ]);
 
 export const ruleSchema = z.strictObject({
@@ -318,12 +320,34 @@ export const pageSchema = z.strictObject({
     .exactOptional(),
 });
 
+/** Records of the police archive or, with `deviceId`, what a device registered by itself. */
+export const tableSchema = z.strictObject({
+  id,
+  deviceId: id.exactOptional(),
+  title: z.string().min(1),
+  description: z.string(),
+  /** Only for the archive. What is on a device arrives with it. */
+  startsHidden: z.boolean(),
+  columns: z
+    .array(
+      z.strictObject({
+        label: z.string().min(1),
+        /** A time is ISO in UTC, shown in the zone of the device or of the case. */
+        type: z.enum(["text", "time", "address"]),
+      }),
+    )
+    .min(1)
+    .max(10),
+  rows: z.array(z.strictObject({ id, cells: z.array(z.string()) })).min(1).max(2000),
+});
+
 /** Files that a package may not have, since cases from before them do not. */
 export const optionalSchemas = {
   "sheets.json": sheetsSchema,
   "interviews.json": z.array(interviewSchema),
   "requests.json": z.array(requestSchema),
   "web.json": z.array(pageSchema).max(300),
+  "records.json": z.array(tableSchema),
 } as const;
 
 /** Every JSON file inside `content.bin`, by name. */
@@ -363,6 +387,9 @@ export type SheetsContent = z.infer<typeof sheetsSchema>;
 export type Statement = z.infer<typeof statementSchema>;
 export type Interview = z.infer<typeof interviewSchema>;
 export type Page = z.infer<typeof pageSchema>;
+export type RecordTable = z.infer<typeof tableSchema>;
+export type RecordRow = RecordTable["rows"][number];
+export type RecordColumn = RecordTable["columns"][number];
 export type OfficialRequest = z.infer<typeof requestSchema>;
 
 export type CaseContent = {
@@ -380,6 +407,7 @@ export type CaseContent = {
   interviews?: Interview[];
   requests?: OfficialRequest[];
   pages?: Page[];
+  tables?: RecordTable[];
 };
 
 export type CasePackage = {

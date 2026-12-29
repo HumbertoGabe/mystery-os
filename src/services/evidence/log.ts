@@ -1,7 +1,7 @@
 import { splitStoredId, storedId } from "../../case-engine/ids.ts";
-import { placeName, statementsOf } from "../../case-engine/places.ts";
+import { placeName, rowTitle, statementsOf, zoneOfTable } from "../../case-engine/places.ts";
 import { fireRules, type Deeds } from "../../case-engine/rules.ts";
-import { INBOX, WEB, type Action, type ToolId } from "../../case-engine/schemas.ts";
+import { ARCHIVE, INBOX, WEB, type Action, type ToolId } from "../../case-engine/schemas.ts";
 import type { CaseProgress, MysteryDatabase, Notice, StoredCase } from "../../storage/database.ts";
 import type { Custody, CustodyAction, ChainLink, CustodyLine, EvidenceItem } from "./types.ts";
 
@@ -25,6 +25,13 @@ export function findRecord({ content }: StoredCase, itemId: string) {
   }
   const page = content.pages?.find(({ id }) => id === itemId);
   if (page) return { kind: "page" as const, deviceId: WEB, title: page.title };
+  for (const table of content.tables ?? []) {
+    const row = table.rows.find(({ id }) => id === itemId);
+    if (!row) continue;
+    const { deviceId = ARCHIVE } = table;
+    const title = rowTitle(table, row, zoneOfTable(content, table.deviceId));
+    return { kind: "record" as const, deviceId, title };
+  }
   for (const interview of content.interviews ?? []) {
     const statement = statementsOf(interview).find(({ id }) => id === itemId);
     if (!statement) continue;
@@ -163,6 +170,18 @@ export async function react(db: MysteryDatabase, progress: CaseProgress): Promis
         title: "Novo pedido possível",
         body: request.title,
         target: { kind: "request", id: request.id },
+      };
+    }
+    if (action.type === "revealTable") {
+      const table = stored.content.tables?.find(({ id }) => id === action.tableId);
+      const known = progress.revealedTableIds ?? [];
+      if (!table?.startsHidden || known.includes(table.id)) return undefined;
+      progress.revealedTableIds = [...known, table.id];
+      progress.unseenIds = [...(progress.unseenIds ?? []), table.id];
+      return {
+        title: "Novo registro no arquivo",
+        body: table.title,
+        target: { kind: "table", id: table.id },
       };
     }
     if (action.type === "deliverToInbox") {

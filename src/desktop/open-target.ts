@@ -12,6 +12,7 @@ export async function openTarget({ kind, id }: NoticeTarget): Promise<void> {
   if (kind === "sheet") showIn(applicationIds.sheets, { sheet: id });
   if (kind === "interview") showIn(applicationIds.interviews, { interview: id });
   if (kind === "request") showIn(applicationIds.requests, { request: id });
+  if (kind === "table") showIn(applicationIds.archive, { table: id });
   if (kind === "mail") {
     const mail = await communications.mail();
     const inbox = mail?.mailboxes.find((mailbox) => mailbox.id === INBOX);

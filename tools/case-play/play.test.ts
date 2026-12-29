@@ -190,3 +190,13 @@ it("searches and opens pages", async () => {
     "Evidência 1: Página reservada",
   );
 });
+
+it("searches the archive and reads what devices registered", async () => {
+  const player = await createPlayer(fixture);
+  expect((await player.run(["archive"])).output).toContain("1. Veículos de teste [Placa, Cor");
+  expect((await player.run(["archive", "1", "TST"])).output).toBe("24 registros.");
+  expect((await player.run(["archive", "1", "-", "-", "pessoa"])).output).toContain("Pessoa Três");
+  expect((await player.run(["collect", "record", "1", "-", "-", "pessoa"])).output).toContain("Evidência 1");
+  expect((await player.run(["traces", "1"])).output).toContain("01/03/2026, 10:10  paginas.example");
+  expect((await player.run(["collect", "trace", "2", "1"])).output).toContain("PD55-0001");
+});

@@ -176,6 +176,27 @@ describe("pages", () => {
   });
 });
 
+describe("tables", () => {
+  it("refuses a row that can never be told apart, and a table that never comes", async () => {
+    const declared = change((copy) => {
+      const table = required(copy.tables?.[0]);
+      for (const row of table.rows) row.cells = ["TST-1", "Azul", "Um"];
+      required(copy.facts[0]).sources.push({
+        item: "rw-0001",
+        needsFacts: [],
+        proof: { check: "textContains", value: "TST-1" },
+      });
+    });
+    expect((await verify(declared)).failures).toContain(
+      "rw-0001 is too much like other rows to be found",
+    );
+    const hidden = change((copy) => {
+      required(copy.tables?.[0]).startsHidden = true;
+    });
+    expect((await verify(hidden)).failures).toContain("tb-0001 is never available");
+  });
+});
+
 describe("sheets", () => {
   it("refuses one that needs a fact that nobody finds", async () => {
     const declared = change((copy) => {

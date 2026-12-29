@@ -17,7 +17,7 @@ const encoded = new TextDecoder().decode(encodeSteps(new TextEncoder().encode("�
 const source: CaseSource = {
   manifest: {
     id: "smoke-case",
-    version: "1.11.0",
+    version: "1.12.0",
     title: "Caso de teste",
     summary: "Dados técnicos para testar a plataforma. Não tem história.",
     estimatedMinutes: 5,
@@ -442,6 +442,59 @@ const source: CaseSource = {
       accepted: ["PD-55"],
       acceptedEvidence: ["f-0101"],
       minimumEvidence: 1,
+    },
+  ],
+  tables: [
+    {
+      id: "tb-0001",
+      title: "Veículos de teste",
+      description: "Placas inventadas.",
+      columns: [
+        { label: "Placa", type: "text" },
+        { label: "Cor", type: "text" },
+        { label: "Responsável", type: "text" },
+      ],
+      rows: Array.from({ length: 24 }, (_, index) => ({
+        id: `rw-${String(index + 1).padStart(4, "0")}`,
+        cells: [
+          `TST-${String(1000 + index * 37)}`,
+          ["Azul", "Prata", "Vermelho"][index % 3] ?? "",
+          index === 7 ? "Pessoa Três" : `Registro ${String(index + 1)}`,
+        ],
+      })),
+    },
+    {
+      id: "tb-0002",
+      deviceId: "dev-0001",
+      title: "Páginas visitadas",
+      description: "Histórico do navegador.",
+      columns: [
+        { label: "Quando", type: "time" },
+        { label: "Endereço", type: "address" },
+        { label: "Como chegou", type: "text" },
+      ],
+      rows: [
+        { id: "rw-0101", cells: ["2026-03-01T14:10:00Z", "paginas.example", "Digitou o endereço"] },
+        { id: "rw-0102", cells: ["2026-03-01T14:12:00Z", "paginas.example/portao", "Clicou em um link"] },
+      ],
+    },
+    {
+      id: "tb-0003",
+      deviceId: "dev-0001",
+      title: "Pen drives conectados",
+      description: "Registro do sistema.",
+      columns: [
+        { label: "Aparelho", type: "text" },
+        { label: "Número de série", type: "text" },
+        { label: "Primeira conexão", type: "time" },
+        { label: "Última remoção", type: "time" },
+      ],
+      rows: [
+        {
+          id: "rw-0201",
+          cells: ["Pen drive de teste", "PD55-0001", "2026-02-20T12:00:00Z", "2026-03-01T15:00:00Z"],
+        },
+      ],
     },
   ],
   pages: [

@@ -294,6 +294,14 @@ This differs from the blueprint, where a delivery always closes the case: the pl
 - `MarkdownView` makes links only when it receives `onFollow`. They are buttons that call it, never real anchors.
 - The visited pages are the ones in `openedIds`. Back and forward belong to the window and are lost on reload.
 
+## Tables
+
+- One format serves the police archive and the records of devices. `deviceId` is the only difference, and `tables.ts`
+  never gives rows of the archive without a search.
+- `findRows` compares with the text that is shown, so a date is searched as the player reads it.
+- Evidence of kind `record` is titled by `rowTitle`, which the builder also uses for the revelations.
+- Evidence that is not a file needs its device, or its ID in `openedIds` when it is not on a device.
+
 ## Sheets
 
 - `sheets.json` is one of the `optionalSchemas`: files that a package may lack, since older cases do not have them.

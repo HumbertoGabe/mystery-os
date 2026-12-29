@@ -447,3 +447,26 @@ export const GlobeObject = object(
     <path d="M27 17a24 24 0 0 0-10 14" fill="none" stroke="#D9ECEA" strokeWidth="4" strokeLinecap="round" />
   </>,
 );
+
+export const CabinetObject = object(
+  <>
+    <rect x="16" y="8" width="52" height="74" rx="4" fill="#6E8580" />
+    <rect x="21" y="13" width="42" height="19" rx="2" fill="#8FA5A0" />
+    <rect x="21" y="59" width="42" height="18" rx="2" fill="#8FA5A0" />
+    <path d="M24 38h7l3-5h18l3 5h4v14H24z" fill="#F5ECD6" />
+    <rect x="13" y="40" width="58" height="17" rx="2" fill="#A3B8B3" />
+    <path d="M36 23h12M36 49h12M36 68h12" stroke="#3E4F4C" strokeWidth="4" strokeLinecap="round" />
+  </>,
+);
+
+export const TracesObject = object(
+  <>
+    <rect x="10" y="20" width="64" height="62" rx="6" fill="#F5ECD6" />
+    <path d="M10 26q0-6 6-6h52q6 0 6 6v8H10z" fill="#A8453F" />
+    <path d="M26 13v13M58 13v13" stroke="#4C5F69" strokeWidth="5" strokeLinecap="round" />
+    <ellipse cx="31" cy="50" rx="6" ry="9" fill="#5A3A2C" transform="rotate(-10 31 50)" />
+    <circle cx="33" cy="65" r="4.5" fill="#5A3A2C" />
+    <ellipse cx="54" cy="55" rx="6" ry="9" fill="#8A5638" transform="rotate(10 54 55)" />
+    <circle cx="52" cy="70" r="4.5" fill="#8A5638" />
+  </>,
+);

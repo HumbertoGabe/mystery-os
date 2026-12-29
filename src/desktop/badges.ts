@@ -1,5 +1,5 @@
 import { INBOX } from "../case-engine/schemas.ts";
-import { cases, communications, interviews, investigation, requests, sheets } from "../case-engine/workspace.ts";
+import { cases, communications, interviews, investigation, requests, sheets, tables } from "../case-engine/workspace.ts";
 import { applicationIds } from "./application.ts";
 import { useLive } from "./use-live.ts";
 
@@ -24,7 +24,13 @@ async function load(): Promise<Badges> {
   const people = ((await sheets.list(active.id))?.sheets ?? []).filter(({ isNew }) => isNew).length;
   const voices = (await interviews.list(active.id)).filter(({ isNew }) => isNew).length;
   const forms = (await requests.list(active.id)).filter(({ isNew }) => isNew).length;
+  const drawers = (await tables.archive(active.id)).filter(({ isNew }) => isNew).length;
   const badges: Record<string, AppBadge> = {
+    [applicationIds.archive]: {
+      count: drawers,
+      isNews: true,
+      description: describe(drawers, "registro novo", "registros novos"),
+    },
     [applicationIds.requests]: {
       count: forms,
       isNews: true,

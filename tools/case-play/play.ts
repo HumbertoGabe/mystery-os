@@ -15,6 +15,8 @@ import { createInvestigation } from "../../src/services/evidence/investigation.t
 import { codecs, decodeSteps, type CodecStep } from "../../src/services/forensics/codecs.ts";
 import { readMetadata } from "../../src/services/forensics/metadata.ts";
 import { createSearch } from "../../src/services/search/search.ts";
+import { showCell } from "../../src/case-engine/places.ts";
+import { createTables } from "../../src/case-engine/tables.ts";
 import { createWeb } from "../../src/case-engine/web.ts";
 import { createTerminal } from "../../src/services/terminal/terminal.ts";
 import type { Result, VirtualEntry, VirtualFile } from "../../src/services/vfs/types.ts";
@@ -50,6 +52,13 @@ const HELP = `Commands:
   sheets                        who is who: each sheet, its lists and what you said
   identify <sheet> <option>...  one option number for each list, or - for none. Three right
                                 sheets are confirmed together
+  archive                       tables of the police archive, numbered, with their fields
+  archive <table> <text>...     search it: one text for each field, or - for any
+  traces                        what the devices registered by themselves, numbered
+  traces <table>                read it, with the rows numbered
+  collect trace <table> <row>   save a row as evidence
+  collect record <table> <text>...
+                                save the only row of the archive that these fields find
   web <words>                   search the internet of the case; five results at most
   open <address>                open a page
   collect page <address>        save an opened page as evidence
@@ -103,6 +112,7 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
   const boards = createBoards(db, clock);
   const sheets = createSheets(db, clock);
   const web = createWeb(db);
+  const tables = createTables(db);
   const requests = createRequests(db, clock);
   const interviews = createInterviews(db, clock);
   const communications = createCommunications(db);
@@ -193,6 +203,14 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
       "Perguntas:",
       ...questions,
     ].join("\n");
+  }
+
+  async function searchArchive(position: string | undefined, texts: string[]) {
+    const table = (await tables.archive(caseId))[Number(position) - 1] ?? usage();
+    const filters = texts.map((text) => (text === "-" ? "" : text));
+    const found = (await tables.find(caseId, table.id, filters)) ?? usage();
+    const zone = (await cases.get(caseId))?.briefing.timeZone ?? "UTC";
+    return { table, found, zone };
   }
 
   async function evidenceAt(list: string | undefined): Promise<string[]> {
@@ -424,8 +442,62 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
       return changed(lines.join("\n"));
     },
 
-    collect: async ([path, position, message]) => {
+    archive: async ([position, ...texts]) => {
+      const list = await tables.archive(caseId);
+      if (position === undefined) {
+        const lines = list.map(
+          ({ title, columns }, index) =>
+            `${String(index + 1)}. ${title} [${columns.map(({ label }) => label).join(", ")}]`,
+        );
+        return reply(lines.join("\n") || "Nenhum registro.");
+      }
+      const { table, found, zone } = await searchArchive(position, texts);
+      if (found.isVague) return reply("Escreva pelo menos três letras em algum campo.");
+      if (found.rows.length === 0) return reply(`${String(found.total)} registros.`);
+      await investigation.openedMessages(caseId, found.rows.map(({ id }) => id));
+      return changed(
+        found.rows
+          .map(({ cells }) => cells.map((cell, at) => showCell(table.columns[at], cell, zone)).join("  "))
+          .join("\n"),
+      );
+    },
+
+    traces: async ([position]) => {
+      const list = await tables.traces(caseId);
+      if (position === undefined) {
+        const lines = list.map(
+          ({ title, deviceName }, index) => `${String(index + 1)}. ${title} (${deviceName})`,
+        );
+        return reply(lines.join("\n") || "Nenhum registro.");
+      }
+      const table = list[Number(position) - 1] ?? usage();
+      await investigation.openedMessages(caseId, table.rows.map(({ id }) => id));
+      return changed(
+        [
+          `${table.title}, ${table.timeZone}`,
+          table.columns.map(({ label }) => label).join("  "),
+          ...table.rows.map(({ cells }, index) => {
+            const shown = cells.map((cell, at) => showCell(table.columns[at], cell, table.timeZone));
+            return `${String(index + 1)}. ${shown.join("  ")}`;
+          }),
+        ].join("\n"),
+      );
+    },
+
+    collect: async ([path, position, message, ...more]) => {
       const collectOne = async () => {
+        if (path === "trace") {
+          const table = (await tables.traces(caseId))[Number(position) - 1] ?? usage();
+          const { id } = table.rows[Number(message) - 1] ?? usage();
+          return investigation.collectMessage(caseId, id);
+        }
+        if (path === "record") {
+          const { found } = await searchArchive(position, [message ?? "-", ...more]);
+          const [row] = found.rows;
+          if (!row || found.rows.length > 1) throw new PlayFailure("Mais de um registro, ou nenhum.");
+          await investigation.openedMessages(caseId, [row.id]);
+          return investigation.collectMessage(caseId, row.id);
+        }
         if (path === "page") {
           const page = (await web.page(caseId, position ?? usage())) ?? usage();
           return investigation.collectMessage(caseId, page.id);

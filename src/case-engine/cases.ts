@@ -23,6 +23,7 @@ import { readPackage, type PackageErrorCode } from "./package.ts";
 import { visibleInterviews } from "./interviews.ts";
 import { statementsOf } from "./places.ts";
 import { visibleRequests } from "./requests.ts";
+import { visibleTables } from "./tables.ts";
 import { visibleSheets } from "./sheets.ts";
 import type { Briefing, CasePackage, Device, Person } from "./schemas.ts";
 
@@ -68,10 +69,13 @@ export type CaseDetails = CaseSummary & {
 };
 
 /** Applications that not every case uses. */
-export type Feature = "sheets" | "interviews" | "requests" | "web";
+export type Feature = "sheets" | "interviews" | "requests" | "web" | "archive" | "traces";
 
 function featuresOf(stored: StoredCase, progress: CaseProgress): Feature[] {
+  const tables = visibleTables(stored, progress);
   const found: Record<Feature, unknown[]> = {
+    archive: tables.filter(({ deviceId }) => deviceId === undefined),
+    traces: tables.filter(({ deviceId }) => deviceId !== undefined),
     sheets: visibleSheets(stored, progress),
     interviews: visibleInterviews(stored, progress),
     requests: visibleRequests(stored, progress),
@@ -278,6 +282,7 @@ export function createCases(db: MysteryDatabase): Cases {
       ...conversations.flatMap(({ messages }) => messages.map(({ id }) => id)),
       ...interviews.flatMap(statementsOf).map(({ id }) => id),
       ...(next.stored.content.pages ?? []).map(({ id }) => id),
+      ...(next.stored.content.tables ?? []).flatMap(({ rows }) => rows.map(({ id }) => id)),
     ]);
     const origins = await originsOf(caseId);
     const used = [

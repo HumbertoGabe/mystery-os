@@ -1,3 +1,4 @@
+import { rowTitle, zoneOfTable } from "../../src/case-engine/places.ts";
 import type { CaseSource, SourceContent, SourceItem, SourceNode } from "./source.ts";
 
 function* filesOf(nodes: SourceNode[]): Generator<Extract<SourceNode, { content: SourceContent }>> {
@@ -43,6 +44,10 @@ export function nameItem(source: CaseSource, item: SourceItem): string {
   if (mail) return mail.subject;
   const message = source.conversations.flatMap(({ messages }) => messages).find(({ id }) => id === item);
   if (message) return `${message.sender}: ${message.text.slice(0, 60)}`;
+  for (const table of source.tables ?? []) {
+    const row = table.rows.find(({ id }) => id === item);
+    if (row) return rowTitle(table, row, zoneOfTable(source, table.deviceId));
+  }
   const page = source.pages?.find(({ id }) => id === item);
   if (page) return page.title;
   for (const { name, topics, confrontations } of source.interviews ?? []) {

@@ -1,8 +1,9 @@
+import { z } from "zod";
 import { normalizeName } from "../services/vfs/names.ts";
 import { DERIVED_ID } from "./ids.ts";
 import { statementsOf } from "./places.ts";
 import { normalizeAddress } from "./web.ts";
-import { INBOX, WEB, type CaseContent, type Condition } from "./schemas.ts";
+import { ARCHIVE, INBOX, WEB, type CaseContent, type Condition } from "./schemas.ts";
 
 /**
  * Problems a schema cannot see: repeated IDs, broken references and impossible trees.
@@ -14,7 +15,7 @@ export function findBrokenReferences(
 ): string[] {
   const problems: string[] = [];
   const { devices, volumes, entries, mail, conversations, rules, hints, report } = content;
-  const { interviews = [], requests = [], pages = [] } = content;
+  const { interviews = [], requests = [], pages = [], tables = [] } = content;
 
   const seen = new Set<string>();
   const messages = conversations.flatMap((conversation) => conversation.messages);
@@ -30,6 +31,8 @@ export function findBrokenReferences(
     ...report.questions,
     ...report.endings,
     ...(content.sheets?.sheets ?? []),
+    ...tables,
+    ...tables.flatMap(({ rows }) => rows),
     ...pages,
     ...requests,
     ...interviews,
@@ -55,8 +58,26 @@ export function findBrokenReferences(
     ...messages.map(({ id }) => id),
     ...interviews.flatMap(statementsOf).map(({ id }) => id),
     ...pages.map(({ id }) => id),
+    ...tables.flatMap(({ rows }) => rows.map(({ id }) => id)),
   ]);
-  if (deviceIds.has(WEB)) problems.push(`${WEB} is a reserved id`);
+  for (const id of [WEB, ARCHIVE]) {
+    if (deviceIds.has(id)) problems.push(`${id} is a reserved id`);
+  }
+  const tableIds = new Set(tables.flatMap(({ id, deviceId }) => (deviceId ? [] : [id])));
+  for (const { id, deviceId, startsHidden, columns, rows } of tables) {
+    if (deviceId !== undefined && !deviceIds.has(deviceId)) {
+      problems.push(`${id} refers to missing ${deviceId}`);
+    }
+    if (deviceId !== undefined && startsHidden) problems.push(`${id} arrives with its device`);
+    for (const row of rows) {
+      if (row.cells.length !== columns.length) problems.push(`${row.id} has the wrong cells`);
+      const hasBadTime = row.cells.some(
+        (cell, index) =>
+          columns[index]?.type === "time" && cell !== "" && !z.iso.datetime().safeParse(cell).success,
+      );
+      if (hasBadTime) problems.push(`${row.id} has an invalid time`);
+    }
+  }
   const addresses = new Set<string>();
   for (const { id, address } of pages) {
     const normal = normalizeAddress(address);
@@ -159,6 +180,7 @@ export function findBrokenReferences(
       if (action.type === "deliverToInbox") need(inboxIds, action.messageId, rule.id);
       if (action.type === "revealSheet") need(sheetIds, action.sheetId, rule.id);
       if (action.type === "revealRequest") need(requestIds, action.requestId, rule.id);
+      if (action.type === "revealTable") need(tableIds, action.tableId, rule.id);
       if (action.type === "revealInterview") need(interviewIds, action.interviewId, rule.id);
     }
   }

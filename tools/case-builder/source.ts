@@ -13,6 +13,7 @@ import type {
   Page,
   Person,
   Question,
+  RecordTable,
   Rule,
   Sheet,
   SheetList,
@@ -125,6 +126,8 @@ export type SourceRequest = Omit<OfficialRequest, "startsHidden" | "accepts"> & 
   accepts: SourceItem[];
 };
 
+export type SourceTable = Omit<RecordTable, "startsHidden"> & { startsHidden?: boolean };
+
 /** What a case author writes. `source.ts` in the case folder exports one as default. */
 export type CaseSource = {
   manifest: Omit<Manifest, "formatVersion" | "packing" | "kdfIterations">;
@@ -140,6 +143,8 @@ export type CaseSource = {
   sheets?: { lists: SheetList[]; sheets: SourceSheet[] };
   interviews?: SourceInterview[];
   requests?: SourceRequest[];
+  /** The police archive and what the devices registered. */
+  tables?: SourceTable[];
   /** The internet of the case. */
   pages?: Page[];
   endings: SourceEnding[];

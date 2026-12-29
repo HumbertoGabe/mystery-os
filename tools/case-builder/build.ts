@@ -136,6 +136,9 @@ export async function buildCase(
     ...(source.sheets && { sheets: { lists, sheets } }),
     ...(source.interviews && { interviews }),
     ...(source.requests && { requests }),
+    ...(source.tables && {
+      tables: source.tables.map(({ startsHidden = false, ...table }) => ({ ...table, startsHidden })),
+    }),
     ...(source.pages && { pages: source.pages }),
   };
   const packed = await writePackage({

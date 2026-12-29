@@ -207,9 +207,8 @@ export function createInvestigation(
     const stored = await db.cases.get(caseId);
     const found = stored && findRecord(stored, itemId);
     const isReceived =
-      found?.kind === "mail" || found?.kind === "message"
-        ? progress.revealedDeviceIds.includes(found.deviceId)
-        : progress.openedIds.includes(itemId);
+      found &&
+      (progress.revealedDeviceIds.includes(found.deviceId) || progress.openedIds.includes(itemId));
     if (!found || !isReceived) {
       throw new InvestigationFailure("NO_ORIGIN");
     }
