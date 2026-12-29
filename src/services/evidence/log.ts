@@ -1,4 +1,5 @@
 import { splitStoredId, storedId } from "../../case-engine/ids.ts";
+import { placeName, statementsOf } from "../../case-engine/places.ts";
 import { fireRules, type Deeds } from "../../case-engine/rules.ts";
 import { INBOX, type Action, type ToolId } from "../../case-engine/schemas.ts";
 import type { CaseProgress, MysteryDatabase, Notice, StoredCase } from "../../storage/database.ts";
@@ -6,7 +7,9 @@ import type { Custody, CustodyAction, ChainLink, CustodyLine, EvidenceItem } fro
 
 // Building blocks that must run inside a transaction started by the caller.
 
-/** A message, which is evidence without being a file. Null for messages to the investigator. */
+const shorten = (text: string) => (text.length > 60 ? `${text.slice(0, 60).trimEnd()}…` : text);
+
+/** A message or statement, which is evidence without being a file. Null for messages to the investigator. */
 export function findRecord({ content }: StoredCase, itemId: string) {
   const mail = content.mail.find(({ id }) => id === itemId);
   if (mail) {
@@ -17,8 +20,14 @@ export function findRecord({ content }: StoredCase, itemId: string) {
     const message = messages.find(({ id }) => id === itemId);
     if (!message) continue;
     const { sender, text } = message;
-    const start = text.length > 60 ? `${text.slice(0, 60).trimEnd()}…` : text;
+    const start = shorten(text);
     return { kind: "message" as const, deviceId, title: `${sender}: ${start || "anexo"}` };
+  }
+  for (const interview of content.interviews ?? []) {
+    const statement = statementsOf(interview).find(({ id }) => id === itemId);
+    if (!statement) continue;
+    const title = `${interview.name}: ${shorten(statement.text)}`;
+    return { kind: "statement" as const, deviceId: interview.id, title };
   }
   return null;
 }
@@ -129,6 +138,18 @@ export async function react(db: MysteryDatabase, progress: CaseProgress): Promis
         target: { kind: "sheet", id: sheet.id },
       };
     }
+    if (action.type === "revealInterview") {
+      const person = stored.content.interviews?.find(({ id }) => id === action.interviewId);
+      const known = progress.revealedInterviewIds ?? [];
+      if (!person?.startsHidden || known.includes(person.id)) return undefined;
+      progress.revealedInterviewIds = [...known, person.id];
+      progress.unseenIds = [...(progress.unseenIds ?? []), person.id];
+      return {
+        title: "Mais alguém para ouvir",
+        body: person.name,
+        target: { kind: "interview", id: person.id },
+      };
+    }
     if (action.type === "deliverToInbox") {
       const message = mail.find(({ id }) => id === action.messageId);
       if (!message || progress.inboxIds.includes(message.id)) return undefined;
@@ -186,11 +207,9 @@ export async function custodyOf(db: MysteryDatabase, evidence: EvidenceItem): Pr
     const actions = await db.actions.where("[caseId+itemId]").equals([caseId, itemId]).toArray();
     log.push(...actions.map((action) => ({ ...action, itemName: name })));
   }
-  const device = (await db.cases.get(caseId))?.content.devices.find(
-    ({ id }) => id === source.deviceId,
-  );
+  const content = (await db.cases.get(caseId))?.content;
   return {
-    deviceName: device?.name ?? "",
+    deviceName: (content && placeName(content, source.deviceId)) ?? "",
     chain,
     log: log.sort((a, b) => a.sequence - b.sequence),
   };

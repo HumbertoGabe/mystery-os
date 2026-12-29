@@ -5,6 +5,7 @@ import { createCases } from "../../src/case-engine/cases.ts";
 import { createCommunications } from "../../src/case-engine/communications.ts";
 import type { StoredAnswer, VisibleQuestion } from "../../src/case-engine/report-types.ts";
 import { createHints } from "../../src/case-engine/hints.ts";
+import { createInterviews } from "../../src/case-engine/interviews.ts";
 import { createReports } from "../../src/case-engine/reports.ts";
 import { createSheets } from "../../src/case-engine/sheets.ts";
 import type { Answer } from "../../src/services/crypto/canonical.ts";
@@ -47,6 +48,14 @@ const HELP = `Commands:
   sheets                        who is who: each sheet, its lists and what you said
   identify <sheet> <option>...  one option number for each list, or - for none. Three right
                                 sheets are confirmed together
+  interviews                    who can be heard, numbered
+  interviews <person>           all that was said, with the statements and questions numbered
+  ask <person> <question>       ask it
+  show <person> <statement> <evidence>
+                                show evidence against a statement. Three wrong ones end the talk
+  callback <person>             call back who left
+  collect statement <person> <statement>
+                                save a statement as evidence
   questions                     questions of the report and current answers
   answer <question> <value>     option number (1 or 1,3), date (2026-01-31T14:05) or code
   attach <question> <evidence>  evidence numbers (1 or 1,3), up to five, replacing the previous
@@ -86,6 +95,7 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
   const hints = createHints(db, clock);
   const boards = createBoards(db, clock);
   const sheets = createSheets(db, clock);
+  const interviews = createInterviews(db, clock);
   const communications = createCommunications(db);
   const search = createSearch(db, communications);
 
@@ -144,6 +154,37 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
 
   const chatAt = async (position: string | undefined) =>
     (await communications.chats())?.chats[Number(position) - 1] ?? usage();
+
+  /** People and their statements, numbered from 1. */
+  async function personAt(position: string | undefined) {
+    const person = (await interviews.list(caseId))[Number(position) - 1] ?? usage();
+    const statements = person.lines.flatMap((line) => (line.kind === "statement" ? [line] : []));
+    return { person, statements };
+  }
+
+  async function describePerson(position: string | undefined): Promise<string> {
+    const { person } = await personAt(position);
+    let number = 0;
+    const said = person.lines.map((line) => {
+      if (line.kind === "question") return `> ${line.text}`;
+      if (line.kind === "shown") return `> [evidência ${String(line.number)}] sobre "${line.about}"`;
+      if (line.kind === "returned") return "> [chamada de novo]";
+      if (line.kind === "said") return line.text;
+      number += 1;
+      return `${String(number)}. ${line.text}`;
+    });
+    const questions = person.topics.map(
+      ({ question, isAsked }, index) =>
+        `   ${String(index + 1)}) ${question}${isAsked ? " [feita]" : ""}`,
+    );
+    return [
+      `${person.name}: ${person.description}`,
+      ...said,
+      person.isAway ? "Foi embora." : `Paciência: ${String(person.patience)}`,
+      "Perguntas:",
+      ...questions,
+    ].join("\n");
+  }
 
   const pathsOf = async (files: VirtualFile[]) =>
     (await Promise.all(files.map(pathOf))).map((path) => `   Anexo: ${path}`);
@@ -367,6 +408,11 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
 
     collect: async ([path, position, message]) => {
       const collectOne = async () => {
+        if (path === "statement") {
+          const { statements } = await personAt(position);
+          const { id } = statements[Number(message) - 1] ?? usage();
+          return investigation.collectMessage(caseId, id);
+        }
         if (path === "mail") {
           const { id } = ((await mails())[Number(position) - 1] ?? usage()).message;
           return investigation.collectMessage(caseId, id);
@@ -440,6 +486,39 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
         await sheets.choose(caseId, sheet.id, index, option?.id ?? null);
       }
       return changed("Anotado na ficha.");
+    },
+
+    interviews: async ([position]) => {
+      if (position !== undefined) return reply(await describePerson(position));
+      const people = await interviews.list(caseId);
+      const lines = people.map(({ name, isAway }, index) => {
+        return `${String(index + 1)}. ${name}${isAway ? " (foi embora)" : ""}`;
+      });
+      return reply(lines.join("\n") || "Ninguém para ouvir.");
+    },
+
+    ask: async ([position, number]) => {
+      const { person } = await personAt(position);
+      const topic = person.topics[Number(number) - 1] ?? usage();
+      await interviews.ask(caseId, person.id, topic.id);
+      return changed(await describePerson(position));
+    },
+
+    show: async ([position, number, evidenceNumber]) => {
+      const { person, statements } = await personAt(position);
+      const statement = statements[Number(number) - 1] ?? usage();
+      const evidence = await investigation.list(caseId);
+      const item = evidence.find((one) => one.number === Number(evidenceNumber));
+      if (!item) throw new PlayFailure("No such evidence.");
+      const result = await interviews.show(caseId, person.id, statement.id, item.id);
+      if (result === "repeated") return reply("Isso já foi mostrado.");
+      return changed(await describePerson(position));
+    },
+
+    callback: async ([position]) => {
+      const { person } = await personAt(position);
+      await interviews.callBack(caseId, person.id);
+      return changed(await describePerson(position));
     },
 
     questions: async () => {

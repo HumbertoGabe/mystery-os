@@ -57,6 +57,8 @@ export type ClosedReport = {
   /** Missing in reports from before the hints. */
   hintsUsed?: number;
   difficulty?: Difficulty;
+  /** Times that someone left because the proof said nothing. */
+  interruptedInterviews?: number;
   /** Deliveries before this one that were not confirmed. Missing in older reports. */
   failedAttempts?: number;
   method: CustodyLine[];

@@ -17,7 +17,7 @@ const encoded = new TextDecoder().decode(encodeSteps(new TextEncoder().encode("�
 const source: CaseSource = {
   manifest: {
     id: "smoke-case",
-    version: "1.8.0",
+    version: "1.9.0",
     title: "Caso de teste",
     summary: "Dados técnicos para testar a plataforma. Não tem história.",
     estimatedMinutes: 5,
@@ -437,6 +437,40 @@ const source: CaseSource = {
       accepted: ["PD-55"],
       acceptedEvidence: ["f-0101"],
       minimumEvidence: 1,
+    },
+  ],
+  interviews: [
+    {
+      id: "iv-0001",
+      name: "Pessoa Dois",
+      description: "Aparece nos e-mails de teste.",
+      greeting: "Pode perguntar.",
+      topics: [
+        {
+          id: "tp-0001",
+          question: "Você recebeu a tabela?",
+          statements: [
+            { id: "st-0001", text: "Não recebi tabela nenhuma." },
+            { id: "st-0002", text: "Também não conheço nenhum portão azul." },
+          ],
+        },
+        {
+          id: "tp-0002",
+          question: "Qual era o número do pedido?",
+          needs: { type: "opened", targetId: "st-0003" },
+          statements: [{ id: "st-0004", text: "Era o 7788." }],
+        },
+      ],
+      confrontations: [
+        {
+          id: "cf-0001",
+          statementId: "st-0001",
+          accepts: ["m-0002"],
+          statements: [{ id: "st-0003", text: "Está bem, eu recebi. Foi no dia primeiro." }],
+        },
+      ],
+      deflections: ["Não vejo o que isso tem a ver.", "E o que isso prova?"],
+      goodbye: "Já respondi o bastante por hoje.",
     },
   ],
   sheets: {

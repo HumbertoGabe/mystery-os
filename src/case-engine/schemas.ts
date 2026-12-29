@@ -147,6 +147,7 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("revealQuestion"), questionId: id }),
   z.strictObject({ type: z.literal("deliverToInbox"), messageId: id }),
   z.strictObject({ type: z.literal("revealSheet"), sheetId: id }),
+  z.strictObject({ type: z.literal("revealInterview"), interviewId: id }),
 ]);
 
 export const ruleSchema = z.strictObject({
@@ -240,9 +241,46 @@ export const sheetsSchema = z.strictObject({
   sheets: z.array(sheetSchema).min(3).max(40),
 });
 
+const statementSchema = z.strictObject({ id, text: z.string().min(1) });
+const statementsSchema = z.array(statementSchema).min(1);
+
+export const interviewSchema = z.strictObject({
+  id,
+  name: z.string().min(1),
+  /** Who it is, as anyone would know before asking. */
+  description: z.string(),
+  startsHidden: z.boolean(),
+  greeting: z.string().min(1),
+  topics: z
+    .array(
+      z.strictObject({
+        id,
+        question: z.string().min(1),
+        /** Offered from the start when missing. */
+        needs: conditionSchema.exactOptional(),
+        statements: statementsSchema,
+      }),
+    )
+    .min(1),
+  /** What the person says when an item is shown about something that they said. */
+  confrontations: z.array(
+    z.strictObject({
+      id,
+      statementId: id,
+      accepts: z.array(id).min(1),
+      statements: statementsSchema,
+    }),
+  ),
+  /** Answers to a proof that says nothing, in turns. */
+  deflections: z.array(z.string().min(1)).min(1),
+  /** Said when leaving, after too many of those. */
+  goodbye: z.string().min(1),
+});
+
 /** Files that a package may not have, since cases from before them do not. */
 export const optionalSchemas = {
   "sheets.json": sheetsSchema,
+  "interviews.json": z.array(interviewSchema),
 } as const;
 
 /** Every JSON file inside `content.bin`, by name. */
@@ -279,6 +317,8 @@ export type Report = z.infer<typeof reportSchema>;
 export type Sheet = z.infer<typeof sheetSchema>;
 export type SheetList = z.infer<typeof sheetListSchema>;
 export type SheetsContent = z.infer<typeof sheetsSchema>;
+export type Statement = z.infer<typeof statementSchema>;
+export type Interview = z.infer<typeof interviewSchema>;
 
 export type CaseContent = {
   briefing: Briefing;
@@ -292,6 +332,7 @@ export type CaseContent = {
   hints: Hint[];
   report: Report;
   sheets?: SheetsContent;
+  interviews?: Interview[];
 };
 
 export type CasePackage = {

@@ -38,6 +38,7 @@ export const applicationIds = {
   properties: "properties",
   report: "report",
   sheets: "sheets",
+  interviews: "interviews",
   settings: "settings",
   viewer: "viewer",
   notepad: "notepad",

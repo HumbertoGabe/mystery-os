@@ -11,6 +11,8 @@ import type { CustodyLine, EvidenceItem } from "../services/evidence/types.ts";
 import { readPreferences } from "../services/settings/preferences.ts";
 import type { Result } from "../services/vfs/types.ts";
 import type { MysteryDatabase } from "../storage/database.ts";
+import { countInterruptions } from "./interviews.ts";
+import { placeName } from "./places.ts";
 import { gradeReport, MAX_EVIDENCE, type GivenAnswer } from "./report.ts";
 import type {
   ClosedReport,
@@ -115,13 +117,13 @@ export function createReports(db: MysteryDatabase, clock: TimeSource): Reports {
     const stored = await db.cases.get(caseId);
     for (const { itemId, originId, name } of sources) {
       const deviceId = stored && findRecord(stored, originId)?.deviceId;
-      const device =
-        stored?.content.devices.find(({ id }) => id === deviceId) ??
-        (await deviceOf(db, caseId, originId));
+      const deviceName =
+        (stored && placeName(stored.content, deviceId)) ??
+        (await deviceOf(db, caseId, originId))?.name;
       const saved = await db.evidence.where("[caseId+source.itemId]").equals([caseId, itemId]).first();
       revealed.push({
         name,
-        deviceName: device?.name ?? "",
+        deviceName: deviceName ?? "",
         ...(saved && { evidenceNumber: saved.number }),
       });
     }
@@ -243,6 +245,7 @@ export function createReports(db: MysteryDatabase, clock: TimeSource): Reports {
             hintsUsed: progress.hintsGiven.length,
             difficulty,
             failedAttempts: progress.failedAttempts ?? 0,
+            interruptedInterviews: countInterruptions(progress),
             method: [...method.values()].sort((a, b) => a.sequence - b.sequence),
             ending,
             ...(content.report.resolution !== undefined && {

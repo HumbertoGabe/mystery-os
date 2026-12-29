@@ -16,6 +16,7 @@ const difficultyLabels = { relaxed: "Relaxado", normal: "Normal", realistic: "Re
 export function ReportDocument({ report }: { report: ClosedReport }) {
   const { ending, questions, hiddenQuestions, method, failedAttempts, resolution, revelations } =
     report;
+  const { interruptedInterviews = 0 } = report;
   return (
     <article
       aria-label="Laudo pericial"
@@ -49,6 +50,12 @@ export function ReportDocument({ report }: { report: ClosedReport }) {
             <>
               <br />
               Entregas não confirmadas antes desta: {failedAttempts}
+            </>
+          )}
+          {interruptedInterviews > 0 && (
+            <>
+              <br />
+              Depoimentos interrompidos: {interruptedInterviews}
             </>
           )}
         </p>

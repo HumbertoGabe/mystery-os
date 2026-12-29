@@ -128,6 +128,29 @@ describe("what depends on a wrong report", () => {
   });
 });
 
+describe("interviews", () => {
+  it("refuses statements that no proof brings out", async () => {
+    const declared = change((copy) => {
+      required(copy.interviews?.[0]?.confrontations[0]).accepts = ["m-0003"];
+    });
+    const { failures } = await verify(declared);
+    expect(failures).toContain("st-0003 is never heard");
+    expect(failures).toContain("st-0004 is never heard");
+  });
+
+  it("refuses a proof that comes out of nothing", async () => {
+    const declared = change((copy) => {
+      required(copy.interviews?.[0]?.confrontations[0]).accepts.push({
+        extractedFrom: "f-0002",
+        path: "nada.txt",
+      });
+    });
+    expect((await verify(declared)).failures).toContain(
+      "cf-0001 accepts evidence that does not exist",
+    );
+  });
+});
+
 describe("sheets", () => {
   it("refuses one that needs a fact that nobody finds", async () => {
     const declared = change((copy) => {
@@ -162,6 +185,7 @@ describe("verifyCase", () => {
         "Hints verified: 5/5",
         "Reactions verified: 5/5",
         "Sheets verified: 3/3",
+        "Statements verified: 4/4",
         "Ways of finding things out: 7",
         "Blind playthrough: pending",
         "Warnings: 3",

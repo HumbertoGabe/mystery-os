@@ -10,7 +10,12 @@ export type EvidenceItem = {
   caseId: string;
   number: number;
   /** IDs without the case, as rules and accepted evidence use them. */
-  source: { kind: "file" | "mail" | "message"; itemId: string; deviceId: string };
+  source: {
+    kind: "file" | "mail" | "message" | "statement";
+    itemId: string;
+    /** A device or, for what is not on one, the ID of who said it. */
+    deviceId: string;
+  };
   sha256?: string;
   title: string;
   description: string;

@@ -65,6 +65,17 @@ O **Quadro** é o mural da investigação. Tudo nele é seu: o jogo não diz se 
 Na **Linha do tempo**, anote cada data que achar e de qual relógio ela veio. O jogo põe tudo na ordem certa, mesmo
 com fusos diferentes, e mostra quanto tempo passou entre uma coisa e outra.
 
+### Interrogatório
+
+Aparece nos casos em que há pessoas para ouvir.
+
+- Escolha uma pergunta à direita. Tudo o que a pessoa disser fica escrito no depoimento.
+- Se uma frase não combina com o que você achou, clique em **Mostrar evidência** ao lado dela e escolha a prova.
+- Depois de três provas sem relação com a frase, a pessoa vai embora. Clique em **Chamar de novo** quando quiser. Você
+  não perde nada, mas o laudo conta quantas vezes isso aconteceu.
+- Mostrar de novo a mesma prova sobre a mesma frase não conta.
+- O ícone ao lado de cada frase salva o que foi dito como evidência. Dá para usar no Quadro e no laudo.
+
 ### Fichas
 
 Aparece nos casos em que você precisa descobrir quem é quem. Cada ficha tem uma pergunta e, às vezes, um trecho de foto.

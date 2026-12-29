@@ -6,6 +6,7 @@ import type {
   Device,
   EndingBody,
   Hint,
+  Interview,
   MailMessage,
   Manifest,
   Person,
@@ -110,6 +111,13 @@ export type SourceSheet = Pick<Sheet, "id" | "title" | "itemId" | "focus"> & {
   needsFacts: string[];
 };
 
+export type SourceInterview = Omit<Interview, "startsHidden" | "confrontations"> & {
+  startsHidden?: boolean;
+  confrontations: (Omit<Interview["confrontations"][number], "accepts"> & {
+    accepts: SourceItem[];
+  })[];
+};
+
 /** What a case author writes. `source.ts` in the case folder exports one as default. */
 export type CaseSource = {
   manifest: Omit<Manifest, "formatVersion" | "packing" | "kdfIterations">;
@@ -123,6 +131,7 @@ export type CaseSource = {
   facts: Fact[];
   questions: SourceQuestion[];
   sheets?: { lists: SheetList[]; sheets: SourceSheet[] };
+  interviews?: SourceInterview[];
   endings: SourceEnding[];
   defaultEnding: EndingBody;
   /** What really happened, for who finishes or gives up. The verifier demands it. */

@@ -161,3 +161,13 @@ it("confirms sheets when all of the group is right", async () => {
   expect((await player.run(["identify", "3", "3", "3"])).output).toContain("[Fichas confirmadas]");
   expect((await player.run(["sheets"])).output).toContain("3. Quem falta? [Pessoa Três, Não aparece] CONFIRMADA");
 });
+
+it("hears a person and shows a proof", async () => {
+  const player = await createPlayer(fixture);
+  expect((await player.run(["ask", "1", "1"])).output).toContain("1. Não recebi tabela nenhuma.");
+  await player.run(["collect", "mail", "2"]);
+  const shown = (await player.run(["show", "1", "1", "1"])).output;
+  expect(shown).toContain("3. Está bem, eu recebi.");
+  expect(shown).toContain("2) Qual era o número do pedido?");
+  expect((await player.run(["collect", "statement", "1", "1"])).output).toContain("Evidência 2");
+});

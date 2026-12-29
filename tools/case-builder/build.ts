@@ -4,6 +4,7 @@ import type {
   Ending,
   EntryRecord,
   Question,
+  Interview,
   Revelation,
   Sheet,
 } from "../../src/case-engine/schemas.ts";
@@ -87,6 +88,15 @@ export async function buildCase(
   const { lists = [], sheets: sourceSheets = [] } = source.sheets ?? {};
   for (const sheet of sourceSheets) sheets.push(await sealSheet(sheet, lists, sealing));
 
+  const interviews: Interview[] = [];
+  for (const { startsHidden = false, confrontations, ...rest } of source.interviews ?? []) {
+    const resolved = confrontations.map(async ({ accepts, ...one }) => ({
+      ...one,
+      accepts: await Promise.all(accepts.map(resolveItem)),
+    }));
+    interviews.push({ ...rest, startsHidden, confrontations: await Promise.all(resolved) });
+  }
+
   const revelations: Revelation[] = [];
   for (const { text, items } of source.revelations ?? []) {
     const sources = items.map(async (item) => ({
@@ -118,6 +128,7 @@ export async function buildCase(
       ...(revelations.length > 0 && { revelations }),
     },
     ...(source.sheets && { sheets: { lists, sheets } }),
+    ...(source.interviews && { interviews }),
   };
   const packed = await writePackage({
     manifest: {

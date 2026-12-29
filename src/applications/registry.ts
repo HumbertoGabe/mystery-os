@@ -11,6 +11,7 @@ import {
   ControlPanelObject,
   DevicesObject,
   EvidenceBagObject,
+  InterviewObject,
   FileBoxObject,
   LabelObject,
   LetterObject,
@@ -36,6 +37,7 @@ import { Notepad } from "./notepad/Notepad.tsx";
 import { Properties } from "./properties/Properties.tsx";
 import { Report } from "./report/Report.tsx";
 import { SearchApp } from "./search/SearchApp.tsx";
+import { InterviewsApp } from "./interviews/InterviewsApp.tsx";
 import { SheetsApp } from "./sheets/SheetsApp.tsx";
 import { Settings } from "./settings/Settings.tsx";
 import { TerminalApp } from "./terminal/TerminalApp.tsx";
@@ -132,6 +134,22 @@ export const applications: Application[] = [
       does: "Um mural para ligar pessoas, evidências e ideias, e uma linha do tempo.",
       when: "Puxe um fio do alfinete de um cartão até outro e diga qual é a relação. Clique em um cartão para ver só as ligações dele.",
       example: "duas evidências que se desmentem podem ser ligadas como “Não combinam”.",
+    },
+  },
+  {
+    id: applicationIds.interviews,
+    title: "Interrogatório",
+    icon: InterviewObject,
+    component: InterviewsApp,
+    defaultSize: { width: 1060, height: 660 },
+    minSize: { width: 640, height: 380 },
+    allowsMultiple: false,
+    isListed: true,
+    needs: "interviews",
+    help: {
+      does: "Faz perguntas às pessoas do caso e guarda tudo o que elas disseram.",
+      when: "Se uma frase não combina com o que você achou, mostre a evidência sobre aquela frase. Depois de três provas sem relação, a pessoa vai embora, mas dá para chamar de novo.",
+      example: "alguém diz que não estava lá, e uma foto mostra que estava.",
     },
   },
   {

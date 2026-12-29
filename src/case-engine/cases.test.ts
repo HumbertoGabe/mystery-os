@@ -251,6 +251,7 @@ describe("updating", () => {
     if (!laptop || !usb) throw new Error();
     const withoutSheets = structuredClone(source);
     delete withoutSheets.sheets;
+    delete withoutSheets.interviews;
     const without = await buildCase(
       {
         ...withoutSheets,

@@ -272,6 +272,14 @@ This differs from the blueprint, where a delivery always closes the case: the pl
 - `reports.reopen` works only for a case that closed unproven and showed no resolution, which are the ones from
   before it existed.
 
+## Interviews
+
+- `progress.interviews` keeps, for each person, only the steps of the player. `linesOf` rebuilds the conversation from
+  them and from the case, and patience is counted from the steps too, so the two can never disagree.
+- A heard statement goes to `openedIds`. That is what lets rules, topics and evidence use it like any other item.
+- Evidence of kind `statement` has the ID of the person in `source.deviceId`. `placeName` gives the text for both cases.
+- Accepted proofs are plain IDs in the stored case, like the accepted evidence of the questions.
+
 ## Sheets
 
 - `sheets.json` is one of the `optionalSchemas`: files that a package may lack, since older cases do not have them.

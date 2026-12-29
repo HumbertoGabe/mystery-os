@@ -1,5 +1,6 @@
 import { normalizeName } from "../services/vfs/names.ts";
 import { DERIVED_ID } from "./ids.ts";
+import { statementsOf } from "./places.ts";
 import { INBOX, type CaseContent, type Condition } from "./schemas.ts";
 
 /**
@@ -12,6 +13,7 @@ export function findBrokenReferences(
 ): string[] {
   const problems: string[] = [];
   const { devices, volumes, entries, mail, conversations, rules, hints, report } = content;
+  const { interviews = [] } = content;
 
   const seen = new Set<string>();
   const messages = conversations.flatMap((conversation) => conversation.messages);
@@ -27,6 +29,9 @@ export function findBrokenReferences(
     ...report.questions,
     ...report.endings,
     ...(content.sheets?.sheets ?? []),
+    ...interviews,
+    ...interviews.flatMap(({ topics, confrontations }) => [...topics, ...confrontations]),
+    ...interviews.flatMap(statementsOf),
   ]) {
     if (seen.has(id)) problems.push(`repeated id ${id}`);
     seen.add(id);
@@ -41,7 +46,13 @@ export function findBrokenReferences(
     mail.filter(({ deviceId }) => deviceId === INBOX).map(({ id }) => id),
   );
   if (deviceIds.has(INBOX)) problems.push(`${INBOX} is a reserved id`);
-  const targetIds = new Set([...entryById.keys(), ...mailIds, ...messages.map(({ id }) => id)]);
+  const targetIds = new Set([
+    ...entryById.keys(),
+    ...mailIds,
+    ...messages.map(({ id }) => id),
+    ...interviews.flatMap(statementsOf).map(({ id }) => id),
+  ]);
+  const interviewIds = new Set(interviews.map(({ id }) => id));
 
   const sheetIds = new Set(content.sheets?.sheets.map(({ id }) => id));
 
@@ -134,6 +145,7 @@ export function findBrokenReferences(
       if (action.type === "revealQuestion") need(questionIds, action.questionId, rule.id);
       if (action.type === "deliverToInbox") need(inboxIds, action.messageId, rule.id);
       if (action.type === "revealSheet") need(sheetIds, action.sheetId, rule.id);
+      if (action.type === "revealInterview") need(interviewIds, action.interviewId, rule.id);
     }
   }
   for (const hint of hints) {
@@ -142,6 +154,14 @@ export function findBrokenReferences(
     checkCondition(hint.reachedWhen, hint.factId);
   }
 
+  for (const interview of interviews) {
+    const ownIds = new Set(statementsOf(interview).map(({ id }) => id));
+    for (const { id, needs } of interview.topics) if (needs) checkCondition(needs, id);
+    for (const { id, statementId, accepts } of interview.confrontations) {
+      need(ownIds, statementId, id);
+      for (const itemId of accepts) needTarget(itemId, id);
+    }
+  }
   for (const { id, itemId } of content.sheets?.sheets ?? []) {
     if (itemId !== undefined) need(entryById, itemId, id);
   }

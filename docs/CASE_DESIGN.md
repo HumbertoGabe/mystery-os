@@ -213,6 +213,49 @@ sheets: {
 - `{ type: "identified", count: 3 }` holds after so many are confirmed, and `revealSheet` brings one that started with
   `startsHidden`. The first three are a good moment for a turn in the story.
 
+## Interviews: who said what
+
+`interviews` in `source.ts` lets the player ask questions and show evidence against one exact sentence.
+
+```ts
+interviews: [
+  {
+    id: "iv-0001",
+    name: "...",
+    description: "...",
+    greeting: "...",
+    topics: [
+      { id: "tp-0001", question: "...", statements: [{ id: "st-0001", text: "..." }] },
+      {
+        id: "tp-0002",
+        question: "...",
+        needs: { type: "opened", targetId: "st-0002" },
+        statements: [{ id: "st-0003", text: "..." }],
+      },
+    ],
+    confrontations: [
+      {
+        id: "cf-0001",
+        statementId: "st-0001",
+        accepts: ["m-0002"],
+        statements: [{ id: "st-0002", text: "..." }],
+      },
+    ],
+    deflections: ["...", "..."],
+    goodbye: "...",
+  },
+],
+```
+
+- One claim in each statement. The player contests a sentence, so two claims in one make the right proof look wrong.
+- List in `accepts` everything that a fair reader would call a contradiction, the copies on other devices included.
+- A heard statement counts as `opened`, may be saved as evidence, and may be the `item` of a fact or part of a
+  `contradiction`. `needs` takes any condition, so what the player finds on a device may open a new question.
+- After three proofs without relation the person leaves with `goodbye`. The player may always call back, so nothing is
+  lost. `deflections` must not say what would be the right proof, nor deny a true one.
+- `{ type: "revealInterview", interviewId: "iv-0002" }` brings someone that started with `startsHidden`.
+- Two or three people, with two confrontations each, are enough for a case of one hour.
+
 ## The resolution
 
 `resolution` in `source.ts` is the text that the player reads after proving everything or giving up. The verifier

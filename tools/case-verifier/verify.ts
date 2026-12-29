@@ -2,6 +2,7 @@ import { gradeReport, MAX_EVIDENCE, type GivenAnswer } from "../../src/case-engi
 import { readPackage } from "../../src/case-engine/package.ts";
 import { chooseHint, type GivenHint } from "../../src/case-engine/hints.ts";
 import { fireRules, holds, type RuleState } from "../../src/case-engine/rules.ts";
+import { statementsOf } from "../../src/case-engine/places.ts";
 import { groupSize } from "../../src/case-engine/sheets.ts";
 import { INBOX, type CasePackage, type Condition } from "../../src/case-engine/schemas.ts";
 import {
@@ -46,6 +47,8 @@ export type Verification = {
   reactions: Count;
   /** Sheets that the player can get right. Zero in a case without them. */
   sheets: Count;
+  /** What people may say that the player can hear. */
+  statements: Count;
   failures: string[];
   warnings: string[];
 };
@@ -63,13 +66,15 @@ type Item = {
   name: string;
   /** What must arrive first: a volume, a device or, for the inbox, the message itself. */
   place: string;
-  kind: "file" | "mail" | "message";
+  kind: "file" | "mail" | "message" | "statement";
+  /** Said only when the right proof is shown. */
+  isConfession?: boolean;
   parentId?: string;
   /** Set when the item comes out of a protected file. */
   lock?: DeclaredLock;
 };
 
-const NEUTRAL_ID = /^(f|d|dev|vol|p|m|c|r|q|o|e|k|s|lock|sh|li)-\d{3,5}(-root)?$/;
+const NEUTRAL_ID = /^(f|d|dev|vol|p|m|c|r|q|o|e|k|s|lock|sh|li|iv|tp|cf|st)-\d{3,5}(-root)?$/;
 /** Shorter texts, such as "7", would be found everywhere. */
 const SHORTEST_SECRET = 3;
 /** A case that is only reading, or where nothing happens, was boring to play. */
@@ -139,7 +144,7 @@ async function collectItems(opened: CasePackage, locks: DeclaredLock[], failures
     const bytes = opened.blobs.get(entry.blobId) ?? new Uint8Array();
     await add(entry.id, { kind: "file", bytes, name: entry.name, place: entry.volumeId });
   }
-  const { mail, conversations } = opened.content;
+  const { mail, conversations, interviews = [] } = opened.content;
   const addText = (kind: Item["kind"], id: string, place: string, lines: string[]) => {
     items.set(id, { kind, name: id, place, bytes: new TextEncoder().encode(lines.join("\n")) });
   };
@@ -149,6 +154,15 @@ async function collectItems(opened: CasePackage, locks: DeclaredLock[], failures
   }
   for (const { deviceId, messages } of conversations) {
     for (const { id, sender, text } of messages) addText("message", id, deviceId, [sender, text]);
+  }
+  for (const { name, topics, confrontations } of interviews) {
+    for (const { id, text } of [...topics, ...confrontations].flatMap((one) => one.statements)) {
+      addText("statement", id, id, [name, text]);
+    }
+    for (const { id } of confrontations.flatMap(({ statements }) => statements)) {
+      const item = items.get(id);
+      if (item) item.isConfession = true;
+    }
   }
   return { items, openedLocks };
 }
@@ -184,12 +198,27 @@ async function passes(proof: Exclude<Proof, { check: "visual" }>, bytes: Uint8Ar
 
 /** Repeats until nothing new appears: files give facts, facts open files, and rules react. */
 function reach(
-  { devices, rules }: CasePackage["content"],
+  { devices, rules, interviews = [] }: CasePackage["content"],
   items: Map<string, Item>,
   facts: { id: string; sources: ResolvedSource[] }[],
   { mayFail, sheets }: { mayFail: boolean; sheets: SourceSheet[] },
 ) {
   const revealedSheets = new Set<string>();
+  const revealedInterviews = new Set<string>();
+  const heard = new Set<string>();
+  const listen = () => {
+    for (const { id, startsHidden, topics, confrontations } of interviews) {
+      if (startsHidden && !revealedInterviews.has(id)) continue;
+      const answered = [
+        ...topics.filter(({ needs }) => !needs || holds(needs, state.flags, deeds)),
+        ...confrontations.filter(
+          ({ statementId, accepts }) =>
+            has(statementId) && accepts.some((one) => has(one) && !delivered.has(one)),
+        ),
+      ];
+      for (const { statements } of answered) for (const one of statements) heard.add(one.id);
+    }
+  };
   const identifiable = () =>
     sheets.filter(
       ({ id, startsHidden, itemId, needsFacts }) =>
@@ -228,7 +257,9 @@ function reach(
   let before = -1;
   while (before !== progress()) {
     before = progress();
+    listen();
     const places = new Set([
+      ...heard,
       ...received,
       ...delivered,
       ...devices.filter(({ id }) => received.has(id)).flatMap(({ volumeIds }) => volumeIds),
@@ -250,6 +281,7 @@ function reach(
       if (action.type === "deliverToInbox") delivered.add(action.messageId);
       if (action.type === "revealQuestion") revealedQuestions.add(action.questionId);
       if (action.type === "revealSheet") revealedSheets.add(action.sheetId);
+      if (action.type === "revealInterview") revealedInterviews.add(action.interviewId);
     }
   }
   return { reachedItems, reachedFacts, revealedQuestions, state, deeds, confirmed: confirmed() };
@@ -260,8 +292,9 @@ function waysToFind(item: Item, proof: Proof, isOnInitialDevice: boolean): strin
   const ways: string[] = [];
   if (item.lock) ways.push("password");
   else if (item.parentId !== undefined) ways.push("archive");
-  if (item.kind !== "file") ways.push(item.kind);
-  if (!isOnInitialDevice) ways.push("later arrival");
+  if (item.isConfession) ways.push("confrontation");
+  else if (item.kind !== "file") ways.push(item.kind);
+  if (!isOnInitialDevice && item.kind !== "statement") ways.push("later arrival");
   if (proof.check === "visual") ways.push("image");
   else if (proof.check !== "textContains") ways.push(proof.check);
   else if (item.kind === "file" && item.bytes.includes(0)) ways.push("strings");
@@ -270,7 +303,7 @@ function waysToFind(item: Item, proof: Proof, isOnInitialDevice: boolean): strin
 }
 
 /** These ways only ask the player to read. */
-const READING = new Set(["reading", "mail", "message"]);
+const READING = new Set(["reading", "mail", "message", "statement"]);
 
 function targetsOf(condition: Condition): { itemIds: string[]; lockIds: string[] } {
   if ("of" in condition) {
@@ -329,6 +362,7 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
     variety: 0,
     reactions: { passed: 0, total: source.rules.length },
     sheets: { passed: 0, total: source.sheets?.sheets.length ?? 0 },
+    statements: { passed: 0, total: 0 },
     failures,
     warnings,
   };
@@ -339,6 +373,7 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
   }
   const opened = read.value;
   const { content, manifest } = opened;
+  const { interviews = [] } = content;
 
   // 1. IDs. The reader already checked that they are unique and that references exist.
   const locks = declaredLocks(source);
@@ -358,6 +393,9 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
     ...(content.sheets?.sheets ?? []),
     ...(content.sheets?.lists ?? []),
     ...(content.sheets?.lists ?? []).flatMap(({ options }) => options),
+    ...interviews,
+    ...interviews.flatMap(({ topics, confrontations }) => [...topics, ...confrontations]),
+    ...interviews.flatMap(statementsOf),
     ...source.facts,
     ...locks,
   ].map(({ id }) => id);
@@ -436,6 +474,19 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
   for (const { id } of facts) {
     if (reachedFacts.has(id)) result.facts.passed += 1;
     else failures.push(`${id} cannot be reached`);
+  }
+
+  for (const { topics, confrontations } of interviews) {
+    for (const { id, accepts } of confrontations) {
+      if (accepts.some((itemId) => !items.has(itemId))) {
+        failures.push(`${id} accepts evidence that does not exist`);
+      }
+    }
+    for (const { id } of [...topics, ...confrontations].flatMap(({ statements }) => statements)) {
+      result.statements.total += 1;
+      if (afterFailing.reachedItems.has(id)) result.statements.passed += 1;
+      else failures.push(`${id} is never heard`);
+    }
   }
 
   // What keeps the player going: things happen, and not always by reading.
@@ -648,6 +699,9 @@ export function formatSummary(result: Verification, playthrough = "pending"): st
     `Hints verified: ${count(result.hints)}`,
     `Reactions verified: ${count(reactions)}`,
     ...(result.sheets.total > 0 ? [`Sheets verified: ${count(result.sheets)}`] : []),
+    ...(result.statements.total > 0
+      ? [`Statements verified: ${count(result.statements)}`]
+      : []),
     `Ways of finding things out: ${String(result.variety)}`,
     `Blind playthrough: ${playthrough}`,
     `Warnings: ${String(warnings.length)}`,

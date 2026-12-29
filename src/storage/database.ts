@@ -66,10 +66,19 @@ export type CaseProgress = {
   confirmedSheetIds?: string[];
   /** Only the ones that started hidden. */
   revealedSheetIds?: string[];
+  revealedInterviewIds?: string[];
+  /** By person, everything that happened, in order. */
+  interviews?: Record<string, InterviewStep[]>;
 };
 
+export type InterviewStep =
+  | { type: "asked"; topicId: string }
+  /** Without `confrontationId`, the proof said nothing. The evidence may be gone by now. */
+  | { type: "shown"; statementId: string; number: number; title: string; confrontationId?: string }
+  | { type: "returned" };
+
 /** What a notice is about, so that a click can open it. */
-export type NoticeTarget = { kind: "device" | "question" | "mail" | "sheet"; id: string };
+export type NoticeTarget = { kind: "device" | "question" | "mail" | "sheet" | "interview"; id: string };
 
 /** Missing `target`: it is about nothing in particular, or older than the targets. */
 export type Notice = { title: string; body: string; target?: NoticeTarget };

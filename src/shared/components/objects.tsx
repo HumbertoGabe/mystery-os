@@ -413,3 +413,15 @@ export const SheetsObject = object(
     <path d="m52 68 4 4 7-8" fill="none" stroke="#F5ECD6" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
   </>,
 );
+
+export const InterviewObject = object(
+  <>
+    <rect x="30" y="6" width="24" height="42" rx="12" fill="#8D9B98" />
+    <path d="M30 24h24v6H30zM30 34h24v5H30z" fill="#5E6E6B" />
+    <path d="M42 6v18h12v-6A12 12 0 0 0 42 6z" fill="#A9B7B3" />
+    <path d="M21 32v5a21 21 0 0 0 42 0v-5" fill="none" stroke="#4C5F69" strokeWidth="5" strokeLinecap="round" />
+    <path d="M42 58v14" stroke="#4C5F69" strokeWidth="6" />
+    <rect x="22" y="71" width="40" height="11" rx="5" fill="#A8453F" />
+    <circle cx="42" cy="76.5" r="2.5" fill="#F5ECD6" />
+  </>,
+);

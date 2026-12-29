@@ -120,6 +120,7 @@ describe("sheets", () => {
     const otherCases = createCases(other);
     const plain = structuredClone(source);
     delete plain.sheets;
+    delete plain.interviews;
     plain.rules = [];
     await otherCases.importPackage(await buildCase(plain, { kdfIterations: 1 }));
     await otherCases.open(CASE);

@@ -20,6 +20,8 @@ import {
 } from "../storage/database.ts";
 import { DERIVED_ID, splitStoredId, storedId } from "./ids.ts";
 import { readPackage, type PackageErrorCode } from "./package.ts";
+import { visibleInterviews } from "./interviews.ts";
+import { statementsOf } from "./places.ts";
 import { visibleSheets } from "./sheets.ts";
 import type { Briefing, CasePackage, Device, Person } from "./schemas.ts";
 
@@ -65,7 +67,15 @@ export type CaseDetails = CaseSummary & {
 };
 
 /** Applications that not every case uses. */
-export type Feature = "sheets";
+export type Feature = "sheets" | "interviews";
+
+function featuresOf(stored: StoredCase, progress: CaseProgress): Feature[] {
+  const found: Record<Feature, unknown[]> = {
+    sheets: visibleSheets(stored, progress),
+    interviews: visibleInterviews(stored, progress),
+  };
+  return (Object.keys(found) as Feature[]).filter((feature) => found[feature].length > 0);
+}
 
 export const caseFolderId = (caseId: string) => `${CASE_FOLDER_PREFIX}${caseId}`;
 
@@ -224,7 +234,23 @@ export function createCases(db: MysteryDatabase): Cases {
     if (!progress) return true;
     const deviceIds = new Set(next.stored.content.devices.map(({ id }) => id));
     if (progress.revealedDeviceIds.some((id) => !deviceIds.has(id))) return false;
-    const { mail, conversations, report, sheets } = next.stored.content;
+    const { mail, conversations, report, sheets, interviews = [] } = next.stored.content;
+    const keepsInterviews = Object.entries(progress.interviews ?? {}).every(([id, steps]) => {
+      const interview = interviews.find((one) => one.id === id);
+      if (!interview) return false;
+      const statementIds = statementsOf(interview).map((one) => one.id);
+      return steps.every((step) => {
+        if (step.type === "returned") return true;
+        if (step.type === "asked") return interview.topics.some((one) => one.id === step.topicId);
+        const { statementId, confrontationId } = step;
+        return (
+          statementIds.includes(statementId) &&
+          (confrontationId === undefined ||
+            interview.confrontations.some((one) => one.id === confrontationId))
+        );
+      });
+    });
+    if (!keepsInterviews) return false;
     const optionIds = (sheets?.lists ?? []).map(({ options }) => options.map(({ id }) => id));
     const sheetIds = new Set(sheets?.sheets.map(({ id }) => id));
     const keepsSheets = Object.entries(progress.sheetChoices ?? {}).every(
@@ -245,6 +271,7 @@ export function createCases(db: MysteryDatabase): Cases {
       ...next.entries.map(({ id }) => splitStoredId(id)?.itemId),
       ...mail.map(({ id }) => id),
       ...conversations.flatMap(({ messages }) => messages.map(({ id }) => id)),
+      ...interviews.flatMap(statementsOf).map(({ id }) => id),
     ]);
     const origins = await originsOf(caseId);
     const used = [
@@ -309,7 +336,7 @@ export function createCases(db: MysteryDatabase): Cases {
       briefing: stored.content.briefing,
       people: stored.content.people,
       devices,
-      features: progress && visibleSheets(stored, progress).length > 0 ? ["sheets"] : [],
+      features: progress ? featuresOf(stored, progress) : [],
       newQuestionIds: (progress?.revealedQuestionIds ?? []).filter((id) => unseen.includes(id)),
       folderId: caseFolderId(caseId),
       investigationMs: progress?.investigationMs ?? 0,
