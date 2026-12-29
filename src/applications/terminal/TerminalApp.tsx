@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { newTerminal } from "../../case-engine/workspace.ts";
+import { earn } from "../../desktop/minigames/earn.ts";
 import { reportStorageFailure } from "../../desktop/report-error.ts";
 
 type Line = { kind: "command" | "output" | "error"; text: string };
@@ -19,7 +20,7 @@ const lineStyles: Record<Line["kind"], string> = {
 };
 
 export function TerminalApp() {
-  const [terminal] = useState(newTerminal);
+  const [terminal] = useState(() => newTerminal(earn));
   const [folder, setFolder] = useState(terminal.cwd());
   const [lines, setLines] = useState<Line[]>([
     { kind: "output", text: "Digite help para ver os comandos. Tab completa nomes." },

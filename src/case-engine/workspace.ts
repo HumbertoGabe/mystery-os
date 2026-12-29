@@ -1,11 +1,12 @@
 import { createInvestigationClock } from "../services/clock/investigation-clock.ts";
 import { createInvestigation } from "../services/evidence/investigation.ts";
-import { createTerminal } from "../services/terminal/terminal.ts";
+import { createTerminal, type Challenge } from "../services/terminal/terminal.ts";
 import { createSearch } from "../services/search/search.ts";
 import { database, vfs } from "../services/vfs/workspace.ts";
 import { createCases } from "./cases.ts";
 import { createCommunications } from "./communications.ts";
 import { createHints } from "./hints.ts";
+import { createMiniGames } from "./minigames.ts";
 import { createReports } from "./reports.ts";
 
 // The services of the running game. Tests create their own.
@@ -15,6 +16,7 @@ export const investigation = createInvestigation(database, vfs, clock);
 export const communications = createCommunications(database);
 export const search = createSearch(database, communications);
 export const hints = createHints(database, clock);
+export const miniGames = createMiniGames(database);
 export const reports = createReports(database, clock);
 
 const SAVE_INTERVAL_MS = 10_000;
@@ -38,4 +40,5 @@ export function startInvestigationClock(onError: (error: unknown) => void): void
 }
 
 /** Each window has its own folder and history. */
-export const newTerminal = () => createTerminal({ vfs, investigation });
+export const newTerminal = (challenge: Challenge) =>
+  createTerminal({ vfs, investigation, challenge });

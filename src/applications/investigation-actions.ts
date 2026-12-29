@@ -1,5 +1,6 @@
 import { investigation } from "../case-engine/workspace.ts";
 import { applicationIds } from "../desktop/application.ts";
+import { earn } from "../desktop/minigames/earn.ts";
 import { notify } from "../desktop/notifications.tsx";
 import { useDesktop } from "../desktop/store.ts";
 import { logError } from "../services/diagnostics/errors.ts";
@@ -9,7 +10,9 @@ import type {
   InvestigationResult,
 } from "../services/evidence/investigation.ts";
 import type { Finding } from "../services/evidence/types.ts";
+import { extractZip } from "../services/forensics/archives.ts";
 import type { VirtualEntry } from "../services/vfs/types.ts";
+import { vfs } from "../services/vfs/workspace.ts";
 import { investigationErrorMessages } from "../shared/errors.ts";
 
 export function reportInvestigationError({ code }: { code: InvestigationErrorCode }): void {
@@ -73,6 +76,10 @@ export async function saveFindingTo(evidenceId: string, finding: Finding): Promi
 }
 
 export async function extractArchive(file: VirtualEntry): Promise<void> {
+  const bytes = await vfs.read(file.id);
+  // Nothing to earn in a file that will only give an error.
+  const canExtract = bytes.ok && extractZip(bytes.value).ok;
+  if (canExtract && !(await earn("extract", bytes.value))) return;
   const directory = await settle(investigation.extract(file.id));
   if (!directory) return;
   useDesktop.getState().open(applicationIds.explorer, {

@@ -1,8 +1,10 @@
 import { useEffect, useId, useMemo, useState } from "react";
-import { cases, investigation } from "../../case-engine/workspace.ts";
+import { cases, investigation, miniGames } from "../../case-engine/workspace.ts";
 import type { ApplicationProps } from "../../desktop/application.ts";
 import { openEntry } from "../../desktop/entries.tsx";
+import { earn } from "../../desktop/minigames/earn.ts";
 import { notify } from "../../desktop/notifications.tsx";
+import { usePreferences } from "../../desktop/preferences.ts";
 import { reportStorageFailure } from "../../desktop/report-error.ts";
 import { useLive } from "../../desktop/use-live.ts";
 import { useWindowFile } from "../../desktop/use-window-file.ts";
@@ -18,7 +20,7 @@ import { formatRow, ROW_BYTES } from "../../services/forensics/hex.ts";
 import type { Finding } from "../../services/evidence/types.ts";
 import type { VirtualFile } from "../../services/vfs/types.ts";
 import { Button, IconButton, inputStyle, Message } from "../../shared/components/controls.tsx";
-import { CloseIcon } from "../../shared/components/icons.tsx";
+import { CloseIcon, LockIcon } from "../../shared/components/icons.tsx";
 import { SpilledCupObject } from "../../shared/components/objects.tsx";
 import { errorMessages } from "../../shared/errors.ts";
 import { decodeUtf8, formatSize } from "../../shared/text.ts";
@@ -66,6 +68,31 @@ function hexRows(bytes: Uint8Array): string {
   return rows.join("\n");
 }
 
+/** One mini-game opens a text for good, even if a piece of it is cut or the steps change. */
+function useEarned(input: Uint8Array, typed: string | null, file?: Uint8Array) {
+  const isOn = usePreferences((state) => state.hasMiniGames);
+  const [won, setWon] = useState<string[]>([]);
+  const [hasWonFile, setHasWonFile] = useState(false);
+  const isKnown = useLive(`decoded:${typed ?? ""}:${String(typed === null)}`, () =>
+    miniGames.isSolved("decode", input),
+  );
+  const isFileKnown =
+    useLive("decoded-file", () =>
+      file ? miniGames.isSolved("decode", file) : Promise.resolve(false),
+    ) ?? false;
+  const isRelated =
+    typed !== null && won.some((text) => typed.includes(text) || text.includes(typed));
+  return {
+    isEarned: !isOn || isKnown === true || isRelated,
+    isFileEarned: hasWonFile || isFileKnown,
+    play: async () => {
+      if (!(await earn("decode", input))) return;
+      if (typed === null) setHasWonFile(true);
+      else setWon((texts) => [...texts, typed]);
+    },
+  };
+}
+
 function Workbench({ file, bytes }: { file?: VirtualFile; bytes?: Uint8Array }) {
   const fileText = useMemo(() => {
     if (!bytes || bytes.length > MAX_EDITABLE) return null;
@@ -89,9 +116,12 @@ function Workbench({ file, bytes }: { file?: VirtualFile; bytes?: Uint8Array }) 
   const result = useMemo(() => decodeSteps(input, steps), [input, steps]);
   const output = result.ok ? result.value : null;
   const text = useMemo(() => output && decodeUtf8(output), [output]);
-  const hasOutput = output !== null && output.length > 0 && steps.length > 0;
+  const canDecode = output !== null && output.length > 0 && steps.length > 0;
   // An excerpt counts. Something else that was typed says nothing about the file.
   const isFromFile = typed === null || (typed !== "" && fileText?.includes(typed) === true);
+
+  const { isEarned, isFileEarned, play } = useEarned(input, typed, bytes);
+  const hasOutput = canDecode && (isEarned || (isFromFile && isFileEarned));
 
   const fileId = file?.id;
   useEffect(() => {
@@ -224,10 +254,24 @@ function Workbench({ file, bytes }: { file?: VirtualFile; bytes?: Uint8Array }) 
             {explain(result, steps)}
           </p>
         )}
-        {hasOutput && text === null && (
+        {canDecode && text === null && (
           <p className="text-warning">
             O resultado não é texto. Pode faltar uma etapa, ou a chave está errada.
           </p>
+        )}
+        {canDecode && !hasOutput && (
+          <div className="grid flex-1 place-content-center justify-items-center gap-3 rounded-lg border border-dashed border-border p-4 text-center">
+            <LockIcon className="size-8 text-accent" />
+            <p className="text-text-secondary">O conteúdo ainda está embaralhado.</p>
+            <Button
+              tone="primary"
+              onClick={() => {
+                play().catch(reportStorageFailure);
+              }}
+            >
+              Decifrar
+            </Button>
+          </div>
         )}
         {hasOutput && (
           <output className="min-h-16 flex-1 overflow-auto rounded-lg border border-success/70 bg-background p-3 font-mono text-[0.8125rem] leading-6 text-success wrap-anywhere whitespace-pre-wrap select-text">

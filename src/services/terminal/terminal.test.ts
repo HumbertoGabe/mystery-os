@@ -124,6 +124,25 @@ describe("commands", () => {
     expect(await run("base64 -d b.txt")).toBe("O conteúdo não é Base64.");
   });
 
+  it("extracts and decodes only after the challenge", async () => {
+    const asked: string[] = [];
+    let answer = false;
+    terminal = createTerminal({
+      vfs,
+      investigation: createInvestigation(db, vfs, { take: () => 0 }),
+      challenge: (kind) => {
+        asked.push(kind);
+        return Promise.resolve(answer);
+      },
+    });
+    expect(await run(`unzip ${docs}/imagem.jpg`)).toBe("Cancelado.");
+    // Nothing to extract, so nothing to earn.
+    await run(`unzip ${docs}/leia-me.txt`, `base64 -d ${docs}/leia-me.txt`);
+    expect(asked).toEqual(["extract"]);
+    answer = true;
+    expect(await run(`unzip ${docs}/imagem.jpg`)).toContain("Extraído em");
+  });
+
   it("extracts into the case folder", async () => {
     expect(await run(`unzip ${docs}/imagem.jpg`)).toBe(
       "Extraído em /Estação de trabalho/Casos/Caso de teste/imagem",

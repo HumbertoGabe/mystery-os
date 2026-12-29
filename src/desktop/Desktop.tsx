@@ -5,6 +5,7 @@ import { CaseNotices } from "./CaseNotices.tsx";
 import { ContextMenu, openContextMenu } from "./ContextMenu.tsx";
 import { DesktopIcons } from "./DesktopIcons.tsx";
 import { Menu } from "./Menu.tsx";
+import { MiniGameDialog } from "./minigames/MiniGameDialog.tsx";
 import { Notifications } from "./notifications.tsx";
 import { listenToShortcuts } from "./shortcuts.ts";
 import { SnapPreview } from "./SnapPreview.tsx";
@@ -117,6 +118,7 @@ export function Desktop() {
           <ContextMenu />
         </div>
       </div>
+      <MiniGameDialog />
     </div>
   );
 }

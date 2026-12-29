@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Download, type Page } from "@playwright/test";
+import { turnOffMiniGames } from "./without-minigames.ts";
 
 const fixture = "fixtures/smoke-case/smoke-case.mystery";
 const appWindow = (page: Page, title: string) =>
@@ -21,6 +22,7 @@ async function installCase(page: Page) {
 
 async function startCase(page: Page) {
   await page.goto("/");
+  await turnOffMiniGames(page);
   await installCase(page);
   await page.getByRole("button", { name: "Iniciar caso" }).click();
   await page.getByRole("button", { name: "Notebook de teste (Notebook)" }).click();
@@ -126,6 +128,8 @@ test("the difficulty changes hints and what a failed report says", async ({ page
 });
 
 test("a backup brings everything back in a clean browser", async ({ page, browser }) => {
+  // Two browsers, which start slowly while other tests run.
+  test.setTimeout(40_000);
   await startCase(page);
   await item(page, "leia-me.txt").click({ button: "right" });
   await page.getByRole("menuitem", { name: "Salvar como evidência" }).click();
@@ -141,7 +145,7 @@ test("a backup brings everything back in a clean browser", async ({ page, browse
   expect(file.suggestedFilename()).toMatch(/^mystery-os-\d{4}-\d\d-\d\d\.mystery-backup$/);
   const buffer = await readFile(await file.path());
 
-  const context = await browser.newContext({ locale: "pt-BR" });
+  const context = await browser.newContext({ locale: "pt-BR", reducedMotion: "reduce" });
   const other = await context.newPage();
   await other.goto(page.url());
   await openApp(other, "Configurações");
@@ -175,6 +179,7 @@ test("a backup brings everything back in a clean browser", async ({ page, browse
 
 test("settings stay after reloading", async ({ page }) => {
   await page.goto("/");
+  await turnOffMiniGames(page);
   await openApp(page, "Configurações");
   await settings(page).getByRole("radio", { name: "Rosa" }).check();
   await settings(page).getByRole("radio", { name: "125%" }).check();
@@ -190,6 +195,7 @@ test("settings stay after reloading", async ({ page }) => {
 
 test("each tool explains itself once, and again when asked", async ({ page }) => {
   await page.goto("/");
+  await turnOffMiniGames(page);
   await openApp(page, "Terminal");
   const card = page.getByRole("complementary", { name: "Como usar" });
   await card.getByRole("button", { name: "Entendi" }).click();
@@ -203,6 +209,7 @@ test("each tool explains itself once, and again when asked", async ({ page }) =>
 
 test("windows and the start menu work from the keyboard", async ({ page }) => {
   await page.goto("/");
+  await turnOffMiniGames(page);
   await expect(page.getByRole("button", { name: "Menu iniciar" })).toBeVisible();
   await page.keyboard.press("Control+Space");
   await expect(page.getByRole("menuitem").first()).toBeFocused();

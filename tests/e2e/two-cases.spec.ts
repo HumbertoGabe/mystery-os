@@ -82,7 +82,7 @@ test("the notepad returns to the last note, and lists the others", async ({ page
   await openApp(page, "Bloco de notas");
   await text(page).fill("Primeira nota\nresto");
   const list = page.getByRole("region", { name: "Deste caso" });
-  await expect(list.getByRole("button", { name: /Primeira nota/ })).toBeVisible();
+  await expect(list.getByRole("button", { name: /^Primeira nota/ })).toBeVisible();
 
   // Again from the menu, with the window open and then closed: the same note.
   await openApp(page, "Bloco de notas");
@@ -97,10 +97,10 @@ test("the notepad returns to the last note, and lists the others", async ({ page
   await expect(text(page)).toHaveValue("");
   await expect(text(page)).toBeFocused();
   await page.keyboard.type("Segunda nota");
-  await expect(list.getByRole("button")).toHaveCount(2);
-  await expect(list.getByRole("button").first()).toContainText("Segunda nota");
-  await list.getByRole("button", { name: /Primeira nota/ }).click();
+  await expect(list.getByRole("listitem")).toHaveCount(2);
+  await expect(list.getByRole("listitem").first()).toContainText("Segunda nota");
+  await list.getByRole("button", { name: /^!?Primeira nota/ }).click();
   await expect(text(page)).toHaveValue(/^!?Primeira nota\nresto!?$/);
-  await list.getByRole("button", { name: /Segunda nota/ }).click();
+  await list.getByRole("button", { name: /^Segunda nota/ }).click();
   await expect(text(page)).toHaveValue("Segunda nota");
 });

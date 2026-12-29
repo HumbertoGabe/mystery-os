@@ -3,7 +3,7 @@
 Describes what exists today. The full design is in
 [`Mystery_OS_Blueprint_v2.1.md`](Mystery_OS_Blueprint_v2.1.md).
 
-**Updated at:** N1, the first round of improvements after M8
+**Updated at:** J2, the mini-games
 
 ## Layout
 
@@ -21,6 +21,8 @@ Describes what exists today. The full design is in
 | `src/services/crypto/` | AES-GCM, key derivation, canonical answers, protected files |
 | `src/services/forensics/` | ZIP extraction and embedded metadata |
 | `src/services/evidence/` | Evidence, custody log, extraction, protected files |
+| `src/services/minigames/` | Rules of the mini-games, without React |
+| `src/desktop/minigames/` | Their screens, and `earn`, which asks for one |
 | `src/services/clock/` | Investigation time |
 | `src/services/search/` | One search over files, e-mails, conversations and notes |
 | `src/services/settings/` | Player preferences and the backup reminder |
@@ -187,6 +189,26 @@ lists it, and `CaseNotices` shows only what arrives while the game is open. A cl
   note is a random ID in `params.key`, which stays when the note gets its file.
 - Leaving a note waits for its save. If it fails, the window stays where it is, with the text.
 - `reusesWindow` makes the icon return to the last window of the application.
+
+- Deleting a note first runs `settleNotes`: a save that is still waiting would create the file again.
+
+## Mini-games
+
+The player asked for them. They are not in the blueprint.
+
+- `earn(kind, bytes)` is the only way in. It answers true at once if the games are off or this content was solved,
+  and otherwise when the player wins or skips. The Explorer, the Decodificador and the Terminal call it. The
+  Terminal gets it as `challenge`, so its service still knows nothing about the screen.
+- `investigation.extract` and `decodeSteps` do not ask for a game. The author tools use them as before.
+- `progress.solvedGames` keeps the kind and part of the hash of each solved content, so a copy does not ask again. It
+  is optional, so older progress and backups need no upgrade. Without an open case nothing is kept.
+- A file that cannot be extracted gives its error without a game. In the Decodificador, errors in the steps show
+  before the game, and the game does not say whether the result makes sense.
+- The use of the decoder is recorded only after the game, since rules may react to it.
+- The games of each kind take turns. The lock is left out for players who asked for reduced motion.
+- To add a game: its rules in `services/minigames`, with a property test that it can always be solved, a component
+  with `GameProps`, and its entries in `earn.ts` and `MiniGameDialog.tsx`.
+- Browser tests about something else turn the games off with `turnOffMiniGames`.
 
 ## Notices and what is new
 

@@ -106,7 +106,9 @@ export function propertiesMenuItem(entry: VirtualEntry): MenuItem {
   };
 }
 
-export async function trashEntry(entryId: string): Promise<void> {
+/** False when it could not, which the player is told. */
+export async function trashEntry(entryId: string): Promise<boolean> {
   const result = await vfs.trash(entryId);
   if (!result.ok) reportVfsError(result.error);
+  return result.ok;
 }

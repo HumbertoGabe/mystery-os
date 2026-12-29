@@ -9,6 +9,7 @@ Uma etapa por vez, com testes, documentação e envio no fim de cada uma. Sem co
 | Visual "Sala de perícia" e pasta `casos` | Feitos |
 | **H1: método para criar histórias** | **Método pronto, falta testar em um caso curto** |
 | J1: melhorias pedidas depois de jogar | Feita, falta o Delicinha testar |
+| J2: mini jogos e apagar anotações | Feita, falta o Delicinha testar |
 | M9: caso completo, escrito em outra conversa | Depois do H1 e do J1 |
 | N2 a N4 | Depois de jogar o M9 |
 
@@ -108,6 +109,18 @@ Pedidos do Delicinha em 29/12/2026. Não precisam ser feitos todos de uma vez. A
 - Cuidado: não atrasar os cliques e respeitar a opção do Windows de reduzir animações.
 
 **Pronto quando:** cada item escolhido tem testes, o progresso salvo continua funcionando e o Delicinha testou.
+
+## J2. Mini jogos e apagar anotações
+
+Pedidos do Delicinha em 29/12/2026.
+
+- **Mini jogos (feito):** extrair um arquivo ou decodificar um texto pede um jogo curto. São dois de cada, que se
+  revezam: cabo e trava para extrair, sinal e discos para decodificar.
+- **Para não cansar:** o mesmo conteúdo só pede uma vez, errar não faz perder o caso, dá para pular depois de 25
+  segundos e desligar tudo em Configurações.
+- **Apagar anotações (feito):** botão de lixeira ao lado de cada uma, no Bloco de notas.
+
+**Pronto quando:** o Delicinha jogou os quatro e disse quais divertem e quais cansam.
 
 ## N2. Quadro de investigação
 

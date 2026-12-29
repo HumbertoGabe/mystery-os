@@ -54,6 +54,8 @@ export type CaseProgress = {
   failedAttempts?: number;
   /** Devices and questions that arrived and the player has not looked at. Missing means none. */
   unseenIds?: string[];
+  /** Contents whose mini-game was solved. Missing means none. */
+  solvedGames?: string[];
 };
 
 /** What a notice is about, so that a click can open it. */

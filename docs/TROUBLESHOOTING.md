@@ -177,6 +177,12 @@ npm ci
 The room stands still while a window is open or with the plain wallpaper. Nothing at all moves when Windows has the animation effects off
 (Settings, Accessibility, Visual effects). The browser tests also run with reduced motion.
 
+## A mini-game does not come up
+
+Expected when that content was already solved in the case, when "Mini jogos ao extrair e decodificar" is off in
+Configurações, or when the file cannot be extracted. The lock never comes up while the system asks for reduced
+motion. Resetting the case makes every game come up again.
+
 ## The game still has the old look
 
 The game open in the browser was started before the change. Close the window of `Jogar Mystery OS.cmd`,

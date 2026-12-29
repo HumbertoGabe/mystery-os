@@ -1,6 +1,6 @@
 # Guia do Mystery OS
 
-**Atualizado no:** J1, melhorias pedidas depois de jogar
+**Atualizado no:** J2, mini jogos
 
 Você é perito digital. A tela é o seu computador de trabalho, e cada caso traz dispositivos de outras
 pessoas para examinar.
@@ -61,6 +61,9 @@ e-mails e as conversas dele.
 O **Bloco de notas** volta sempre para a última anotação do caso. A lista ao lado mostra as outras, pela
 primeira linha de cada uma. Para começar outra, clique em **Nova anotação**. Tudo é salvo sozinho.
 
+Para apagar uma anotação, clique na lixeira ao lado dela na lista. Ela vai para a **Lixeira**, no Explorador de
+arquivos. Lá dá para restaurar ou apagar de vez.
+
 ### Mais de um caso
 
 Cada caso tem as próprias janelas, anotações e pasta. Ao abrir outro caso, as janelas do anterior são guardadas
@@ -108,6 +111,22 @@ Cada ferramenta se explica na primeira vez que abre. Para reler, clique no **?**
 Um arquivo pode ter o nome de um tipo e ser de outro. **Extrair** funciona com qualquer ZIP, mesmo
 disfarçado.
 
+### Mini jogos
+
+Extrair um arquivo ou decodificar um texto pede um jogo rápido antes. Eles se revezam:
+
+| Jogo | Quando | O que fazer |
+|---|---|---|
+| Ligue o cabo | Extrair | Girar as peças até a luz chegar à pasta |
+| Abra a trava | Extrair | Clicar ou apertar Espaço quando o ponteiro está na faixa clara, três vezes |
+| Sintonize o sinal | Decodificar | Mexer nos controles até a onda cobrir a tracejada |
+| Alinhe os discos | Decodificar | Girar os discos, de dentro para fora, até as linhas se encontrarem |
+
+- O mesmo arquivo ou texto só pede uma vez em cada caso. Trocar as etapas do Decodificador não pede de novo.
+- **Agora não** fecha o jogo sem abrir nada. Depois de 25 segundos aparece **Pular este**.
+- Para desligar todos: Configurações, **Mini jogos ao extrair e decodificar**.
+- A trava não aparece se o Windows estiver com as animações desligadas.
+
 ## Laudo
 
 No **Laudo pericial**, responda aos quesitos e anexe as evidências que provam cada resposta. Uma resposta
@@ -143,6 +162,7 @@ Também dá para mudar:
 
 - **Hora do dia na sala:** noite, escura e com chuva, ou manhã, clara e com sol.
 - **Papel de parede:** a sala de perícia ou uma cor lisa.
+- Os mini jogos, ligados ou desligados.
 - A cor de destaque, o tamanho da interface e o som dos avisos.
 
 A chuva e o gato param enquanto há uma janela aberta, para não distrair.

@@ -171,7 +171,8 @@ function StorageStatus() {
 }
 
 export function Settings() {
-  const { theme, wallpaper, accent, scale, hasSound, difficulty, lastBackupAt } = usePreferences();
+  const { theme, wallpaper, accent, scale, hasSound, hasMiniGames, difficulty, lastBackupAt } =
+    usePreferences();
   return (
     <div className="relative h-full">
       <div className="flex h-full flex-col gap-3 overflow-auto p-4 text-sm *:shrink-0">
@@ -195,6 +196,17 @@ export function Settings() {
               className="accent-accent"
             />
             Tocar um som quando algo acontece no caso
+          </label>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={hasMiniGames}
+              onChange={(event) => {
+                setPreferences({ hasMiniGames: event.target.checked });
+              }}
+              className="accent-accent"
+            />
+            Mini jogos ao extrair e decodificar
           </label>
           <Button
             className="self-start"

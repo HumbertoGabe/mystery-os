@@ -10,6 +10,7 @@ const schema = z.object({
   /** Percent. */
   scale: z.union([z.literal(90), z.literal(100), z.literal(110), z.literal(125)]).catch(100),
   hasSound: z.boolean().catch(true),
+  hasMiniGames: z.boolean().catch(true),
   /** Applications whose card the player already closed. */
   seenCards: z.array(z.string()).catch([]),
   lastBackupAt: z.iso.datetime().nullable().catch(null),

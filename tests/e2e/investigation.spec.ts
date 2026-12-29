@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import source from "../../fixtures/smoke-case/source.ts";
 import { buildCase } from "../../tools/case-builder/build.ts";
+import { turnOffMiniGames } from "./without-minigames.ts";
 
 const fixture = "fixtures/smoke-case/smoke-case.mystery";
 const appWindow = (page: Page, title: string) =>
@@ -19,6 +20,7 @@ async function choose(page: Page, name: string, action: string) {
 
 async function startCase(page: Page) {
   await page.goto("/");
+  await turnOffMiniGames(page);
   await openApp(page, "Central de casos");
   await page.getByLabel("Arquivo do caso").setInputFiles(fixture);
   await page.getByRole("button", { name: "Iniciar caso" }).click();
@@ -149,6 +151,7 @@ test("a case without a resolution says so, and can be reopened after it closed",
   delete old.resolution;
   const buffer = Buffer.from(await buildCase(old, { kdfIterations: 1 }));
   await page.goto("/");
+  await turnOffMiniGames(page);
   await openApp(page, "Central de casos");
   await page
     .getByLabel("Arquivo do caso")

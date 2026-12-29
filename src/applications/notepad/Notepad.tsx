@@ -1,16 +1,21 @@
 import { useEffect } from "react";
 import { cases, investigation } from "../../case-engine/workspace.ts";
 import type { ApplicationProps } from "../../desktop/application.ts";
+import { trashEntry } from "../../desktop/entries.tsx";
+import { notify } from "../../desktop/notifications.tsx";
 import { reportStorageFailure } from "../../desktop/report-error.ts";
 import { useDesktop } from "../../desktop/store.ts";
 import { useLive } from "../../desktop/use-live.ts";
 import { useWindowFile } from "../../desktop/use-window-file.ts";
 import type { Note } from "../../services/evidence/investigation.ts";
-import { Button, Message } from "../../shared/components/controls.tsx";
+import { applicationIds } from "../../desktop/application.ts";
+import { Button, IconButton, Message } from "../../shared/components/controls.tsx";
+import { TrashIcon } from "../../shared/components/icons.tsx";
 import { SpilledCupObject } from "../../shared/components/objects.tsx";
 import { errorMessages } from "../../shared/errors.ts";
 import { decodeUtf8, formatDateTime } from "../../shared/text.ts";
-import { dropSavedDrafts, flushNote, scheduleNote } from "./autosave.ts";
+import { TRASH_ID, TRASH_NAME } from "../explorer/locations.ts";
+import { dropSavedDrafts, flushNote, scheduleNote, settleNotes } from "./autosave.ts";
 
 const newKey = () => crypto.randomUUID();
 const byLastChange = (a: Note, b: Note) => b.modifiedAt.localeCompare(a.modifiedAt);
@@ -32,15 +37,16 @@ function NoteList(props: {
   notes: Note[];
   currentId: string | undefined;
   onOpen: (note: Note) => void;
+  onDelete: (note: Note) => void;
 }) {
-  const { title, notes, currentId, onOpen } = props;
+  const { title, notes, currentId, onOpen, onDelete } = props;
   if (notes.length === 0) return null;
   return (
     <section aria-label={title} className="mb-3">
       <h3 className="mb-1 px-2 text-xs font-semibold text-text-secondary">{title}</h3>
       <ul>
         {notes.map((note) => (
-          <li key={note.id}>
+          <li key={note.id} className="relative">
             <button
               type="button"
               aria-current={note.id === currentId}
@@ -48,13 +54,22 @@ function NoteList(props: {
               onClick={() => {
                 onOpen(note);
               }}
-              className="row w-full px-2.5 py-1.5 text-left text-sm"
+              className="row w-full py-1.5 pr-9 pl-2.5 text-left text-sm"
             >
               <span className="block truncate font-medium">{note.title || "Sem texto"}</span>
               <span className="block truncate text-xs text-text-secondary">
                 {formatDateTime(note.modifiedAt)}
               </span>
             </button>
+            <IconButton
+              label={`Apagar a anotação ${note.title || "sem texto"}`}
+              onClick={() => {
+                onDelete(note);
+              }}
+              className="absolute top-1/2 right-1 size-7 -translate-y-1/2"
+            >
+              <TrashIcon />
+            </IconButton>
           </li>
         ))}
       </ul>
@@ -179,6 +194,30 @@ export function Notepad({ windowId }: ApplicationProps) {
   const open = (next: Record<string, string>) => {
     goTo(next).catch(reportStorageFailure);
   };
+  const deleteNote = async (note: Note) => {
+    // A save that is still waiting would bring the note back.
+    await settleNotes();
+    if (note.id === params?.fileId) {
+      const { hasCase, ofCase, others } = notebook;
+      const next = (hasCase ? ofCase : others).find(({ id }) => id !== note.id);
+      setDetails(windowId, {
+        title: "Bloco de notas",
+        params: next ? { fileId: next.id } : { key: newKey() },
+      });
+    }
+    if (!(await trashEntry(note.id))) return;
+    notify("Anotação apagada", "Ela está na Lixeira, se você mudar de ideia.", {
+      onOpen: () => {
+        useDesktop.getState().open(applicationIds.explorer, {
+          title: TRASH_NAME,
+          params: { directoryId: TRASH_ID },
+        });
+      },
+    });
+  };
+  const remove = (note: Note) => {
+    deleteNote(note).catch(reportStorageFailure);
+  };
   const openNote = (note: Note) => {
     if (note.id !== params?.fileId) open({ fileId: note.id });
   };
@@ -205,12 +244,14 @@ export function Notepad({ windowId }: ApplicationProps) {
             notes={notebook.ofCase}
             currentId={params?.fileId}
             onOpen={openNote}
+            onDelete={remove}
           />
           <NoteList
             title={notebook.hasCase ? "Fora do caso" : "Anotações"}
             notes={notebook.others}
             currentId={params?.fileId}
             onOpen={openNote}
+            onDelete={remove}
           />
         </div>
       </nav>

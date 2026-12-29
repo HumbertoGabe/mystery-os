@@ -2,6 +2,7 @@ import { investigationErrorMessages } from "../../shared/errors.ts";
 import { decodeText, formatDateTime } from "../../shared/text.ts";
 import { sha256 } from "../crypto/hash.ts";
 import type { Investigation, InvestigationErrorCode } from "../evidence/investigation.ts";
+import { extractZip } from "../forensics/archives.ts";
 import { decodeSteps } from "../forensics/codecs.ts";
 import { formatRow, parseOffset, ROW_BYTES } from "../forensics/hex.ts";
 import { readMetadata } from "../forensics/metadata.ts";
@@ -13,6 +14,9 @@ import type { Vfs } from "../vfs/vfs.ts";
 import { parseLine, quote, tokenize } from "./parse.ts";
 
 export type TerminalReply = { output: string; isError?: boolean; clears?: boolean };
+
+/** Asks the player to earn the content. False when they give up. */
+export type Challenge = (kind: "extract" | "decode", bytes: Uint8Array) => Promise<boolean>;
 
 export interface Terminal {
   /** Absolute, starting with the name of the volume. */
@@ -58,9 +62,11 @@ type Place = { kind: "volumes" } | { kind: "entry"; entry: VirtualEntry; path: s
 export function createTerminal({
   vfs,
   investigation,
+  challenge = () => Promise.resolve(true),
 }: {
   vfs: Vfs;
   investigation: Pick<Investigation, "analyzed" | "opened" | "copy" | "extract">;
+  challenge?: Challenge;
 }): Terminal {
   let current = HOME;
   const history: string[] = [];
@@ -74,6 +80,10 @@ export function createTerminal({
   function usage(command: string): never {
     const line = help.find(([text]) => text.split(" ")[0] === command)?.[0] ?? command;
     throw new TerminalFailure(`Uso: ${line}`);
+  }
+
+  async function earn(...args: Parameters<Challenge>): Promise<void> {
+    if (!(await challenge(...args))) throw new TerminalFailure("Cancelado.");
   }
 
   const volumes = async (): Promise<Volume[]> => need(await vfs.volumes());
@@ -353,8 +363,10 @@ export function createTerminal({
       const { flags, rest } = splitFlags(args, "d", "base64");
       if (!flags.has("d")) usage("base64");
       const file = await locateFile(only(rest, "base64"));
-      const decoded = decodeSteps(need(await vfs.read(file.id)), [{ codec: "base64" }]);
+      const bytes = need(await vfs.read(file.id));
+      const decoded = decodeSteps(bytes, [{ codec: "base64" }]);
       if (!decoded.ok) throw new TerminalFailure("O conteúdo não é Base64.");
+      await earn("decode", bytes);
       await investigation.analyzed(file.id, "decoder");
       return decoded.value;
     },
@@ -391,7 +403,11 @@ export function createTerminal({
 
     unzip: async (args) => {
       const path = only(args, "unzip");
-      const directory = need(await investigation.extract((await locateFile(path)).id), path);
+      const file = await locateFile(path);
+      const bytes = need(await vfs.read(file.id), path);
+      // Nothing to earn in a file that will only give an error.
+      if (extractZip(bytes).ok) await earn("extract", bytes);
+      const directory = need(await investigation.extract(file.id), path);
       return `Extraído em ${await pathOf(directory)}`;
     },
   };

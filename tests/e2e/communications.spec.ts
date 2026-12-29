@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { turnOffMiniGames } from "./without-minigames.ts";
 
 const appWindow = (page: Page, title: string) =>
   page.getByRole("dialog", { name: title, exact: true });
@@ -11,6 +12,7 @@ async function openApp(page: Page, name: string) {
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
+  await turnOffMiniGames(page);
   await openApp(page, "Central de casos");
   await page.getByLabel("Arquivo do caso").setInputFiles("fixtures/smoke-case/smoke-case.mystery");
   await page.getByRole("button", { name: "Iniciar caso" }).click();
