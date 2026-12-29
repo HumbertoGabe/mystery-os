@@ -40,5 +40,6 @@ starting on a taken port fails instead of moving to another one. Always use `loc
 
 ## Sealed cases
 
-Keep `.mystery` and `.mystery-author` files outside this folder. Git ignores them, except the
-public `smoke-case` fixture.
+The player puts `.mystery` files in `casos/`, and the game installs them. Git ignores everything there and
+every `.mystery` and `.mystery-author` file, except the public `smoke-case` fixture. Keep author files outside
+this folder.

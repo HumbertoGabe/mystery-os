@@ -19,15 +19,16 @@ export async function encrypt(
   );
 }
 
-/** Null when the key is wrong or the data was changed; AES-GCM cannot tell which. */
+/** Null when the key is wrong or damaged, or the data was changed; AES-GCM cannot tell which. */
 export async function decrypt(
   data: Uint8Array,
   key: Uint8Array,
   iv: Uint8Array,
 ): Promise<Uint8Array<ArrayBuffer> | null> {
   const algorithm = { name: "AES-GCM", iv: own(iv) };
-  const imported = await importKey(key, "decrypt");
   try {
+    // A damaged file may have a key of the wrong size.
+    const imported = await importKey(key, "decrypt");
     return new Uint8Array(await crypto.subtle.decrypt(algorithm, imported, own(data)));
   } catch {
     return null;

@@ -312,7 +312,10 @@ export function CaseCenter({ windowId }: ApplicationProps) {
       {items.length === 0 ? (
         <div className="flex-1">
           <Message art={BriefcaseObject}>
-            <p>Nenhum caso instalado. Importe um arquivo .mystery para começar.</p>
+            <p className="max-w-sm">
+              Nenhum caso instalado. Coloque um arquivo .mystery na pasta “casos” do jogo e volte para
+              cá, ou escolha um arquivo.
+            </p>
             <ImportButton tone="primary" onOutcome={handleOutcome} />
           </Message>
         </div>

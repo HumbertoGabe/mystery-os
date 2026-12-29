@@ -76,3 +76,29 @@ test("explains why a file cannot be imported", async ({ page }) => {
   await input.setInputFiles(fixture);
   await expect(status).toContainText("Caso já instalado");
 });
+
+test("installs what is in the case folder, once, and explains what it cannot", async ({ page }) => {
+  let files = [{ name: "teste.mystery", stamp: "1" }];
+  let reads = 0;
+  await page.route("**/casos/", (route) => route.fulfill({ json: files }));
+  await page.route("**/casos/*.mystery", (route) => {
+    reads += 1;
+    const isGood = route.request().url().includes("teste");
+    return route.fulfill({ body: isGood ? readFileSync(fixture) : Buffer.from("nada") });
+  });
+  await page.reload();
+  await expect(page.getByRole("status")).toContainText("Caso de teste");
+  await expect(page.getByRole("button", { name: "Iniciar caso" })).toBeVisible();
+
+  // A file added while the game is open, seen when the player comes back.
+  files = [...files, { name: "ruim.mystery", stamp: "1" }];
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(page.getByRole("status")).toContainText("ruim.mystery");
+  expect(reads).toBe(2);
+
+  await page.getByRole("button", { name: "Iniciar caso" }).click();
+  await page.reload();
+  await expect(page.getByRole("status")).toContainText("ruim.mystery");
+  await expect(page.getByText("Aberto agora")).toBeVisible();
+  expect(reads).toBe(3);
+});

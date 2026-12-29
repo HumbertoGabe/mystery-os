@@ -11,3 +11,7 @@ playwright-report/
 *.mystery-backup
 !fixtures/smoke-case/smoke-case.mystery
 !fixtures/smoke-case/smoke-case.mystery-author
+
+# The folder where the player puts the cases.
+casos/*
+!casos/LEIA-ME.txt

@@ -105,6 +105,15 @@ with `case import`, with the error code and an ID or field path, never case cont
 | `INVALID_CONTENT` | Damaged, or built incorrectly. The detail names the field or ID |
 | `QUOTA_EXCEEDED` | The browser ran out of space |
 
+## A case in the `casos` folder does not appear
+
+- The game looks when it opens and when its window gets focus. Click on another window and come back.
+- The name must end in `.mystery`, directly in the folder and not in a subfolder.
+- A game started before this folder existed must be closed and opened again.
+- An older version than the installed one is ignored. A new version that needs a reset is not installed by
+  itself: use **Importar caso**, which asks first.
+- A notification explains any other problem, once each time the game opens. The codes are above.
+
 ## A test says the fixture is out of date
 
 Run `npm run build:fixture` after changing `fixtures/smoke-case/source.ts` or the package format.

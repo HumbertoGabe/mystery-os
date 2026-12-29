@@ -1,0 +1,6 @@
+Coloque aqui os arquivos .mystery.
+
+O jogo instala sozinho: os que já estão aqui, quando ele abre, e os novos, quando você volta para a
+janela dele. Depois é só abrir a Central de casos.
+
+Não abra os arquivos em outro programa, porque eles contam a história.

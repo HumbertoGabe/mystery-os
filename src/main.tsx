@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { applications } from "./applications/registry.ts";
+import { watchCaseFolder } from "./applications/cases/case-folder.ts";
 import { startInvestigationClock } from "./case-engine/workspace.ts";
 import { remindOfBackup } from "./desktop/backup-reminder.ts";
 import { Desktop } from "./desktop/Desktop.tsx";
@@ -20,6 +21,7 @@ startInvestigationClock(reportStorageFailure);
 // Settings shows the answer.
 void navigator.storage.persist();
 void remindOfBackup();
+watchCaseFolder();
 createRoot(root).render(
   <StrictMode>
     <Desktop />

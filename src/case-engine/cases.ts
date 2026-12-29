@@ -59,7 +59,7 @@ export interface Cases {
   /** Resolves to the case ID. Reads and checks everything before storing anything. */
   importPackage(
     data: Uint8Array,
-    options?: { allowsReset?: boolean },
+    options?: { allowsReset?: boolean; onlyIfNewer?: boolean },
   ): Promise<Result<string, CaseError>>;
   list(): Promise<CaseSummary[]>;
   get(caseId: string): Promise<CaseDetails | null>;
@@ -108,6 +108,11 @@ function prepare({ manifest, content, blobs }: CasePackage): Prepared {
     blobs: [...blobs].map(([id, bytes]) => ({ id: blobKey(id), bytes })),
   };
 }
+
+const compareVersions = (a: StoredCase, b: StoredCase) =>
+  a.manifest.version === b.manifest.version
+    ? 0
+    : a.manifest.version.localeCompare(b.manifest.version, "en", { numeric: true }) || 1;
 
 class CaseFailure extends Error {
   readonly code: CaseErrorCode;
@@ -270,7 +275,7 @@ export function createCases(db: MysteryDatabase): Cases {
   }
 
   return {
-    async importPackage(data, { allowsReset = false } = {}) {
+    async importPackage(data, { allowsReset = false, onlyIfNewer = false } = {}) {
       const opened = await readPackage(data);
       if (!opened.ok) return opened;
       const next = prepare(opened.value);
@@ -278,7 +283,8 @@ export function createCases(db: MysteryDatabase): Cases {
       try {
         await run("rw", async () => {
           const installed = await db.cases.get(caseId);
-          if (installed?.manifest.version === next.stored.manifest.version) {
+          const order = installed && compareVersions(next.stored, installed);
+          if (order === 0 || (onlyIfNewer && order !== undefined && order < 0)) {
             throw new CaseFailure("ALREADY_INSTALLED");
           }
           // A restored backup may have progress in a case that is not installed.

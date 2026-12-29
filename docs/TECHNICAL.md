@@ -89,6 +89,12 @@ Documentos on its first save. If its file was deleted, the text goes to a new fi
 either the whole case or an error whose detail has only IDs and field paths. `createCases` then
 stores everything in one transaction.
 
+**Folder.** `tools/case-folder.ts` is a Vite plugin that lets the page list and read `casos/*.mystery`, in both
+servers. `src/applications/cases/case-folder.ts` installs them when the game opens or gets focus. It remembers
+each file by name, size and date in `localStorage`, reads it again only if it changed or its case is gone, never
+goes back to an older version, and never resets a case. `MYSTERY_CASES_FOLDER` changes the folder: the tests use
+an empty one.
+
 **IDs.** Item IDs are unique only inside a case, so the database stores `<case>:<item>`. Use
 `storedId` and `splitStoredId` from `src/case-engine/ids.ts` at the border. Bytes also carry a batch
 ID per import, so updating a case cannot change the bytes under an existing copy.

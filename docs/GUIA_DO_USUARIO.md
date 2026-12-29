@@ -9,7 +9,12 @@ pessoas para examinar.
 
 1. Dê dois cliques em `Jogar Mystery OS.cmd` e deixe a janela dele aberta enquanto joga.
 2. O jogo abre em `http://localhost:4190`. Use sempre esse endereço: seu progresso fica guardado nele.
-3. Abra **Central de casos**, importe o arquivo `.mystery` e clique em **Iniciar caso**.
+3. Coloque o arquivo `.mystery` na pasta `casos`, dentro da pasta do jogo, e volte para a janela do jogo. Ele
+   instala sozinho e avisa.
+4. Abra **Central de casos** e clique em **Iniciar caso**.
+
+O botão **Importar caso** continua lá, para escolher um arquivo de outro lugar. Pode deixar os arquivos na
+pasta: o jogo não instala o mesmo duas vezes nem mexe no seu progresso.
 
 Depois de uma atualização, feche a janela do jogo e abra de novo para receber a versão nova.
 

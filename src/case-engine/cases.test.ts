@@ -161,6 +161,16 @@ describe("updating", () => {
     expect(read && read.ok).toBe(true);
   });
 
+  it("goes back to an older version only when asked to", async () => {
+    await cases.importPackage(newer);
+    expect(await cases.importPackage(packed, { onlyIfNewer: true })).toMatchObject({
+      error: { code: "ALREADY_INSTALLED", detail: "smoke-case" },
+    });
+    expect(await cases.list()).toMatchObject([{ version: "9.0.0" }]);
+    expect(await cases.importPackage(packed)).toMatchObject({ ok: true });
+    expect(await cases.importPackage(newer, { onlyIfNewer: true })).toMatchObject({ ok: true });
+  });
+
   it("asks before resetting when an item in use disappeared", async () => {
     await cases.importPackage(packed);
     await cases.open("smoke-case");

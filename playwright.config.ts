@@ -7,6 +7,9 @@ const browser = { ...devices["Desktop Edge"], channel: "msedge", locale: "pt-BR"
 const devUrl = "http://localhost:5190";
 const playUrl = "http://localhost:4190";
 
+// The servers inherit it: a test must never open the cases of the player.
+process.env.MYSTERY_CASES_FOLDER = "node_modules/.tmp/casos";
+
 export default defineConfig({
   testDir: "tests/e2e",
   forbidOnly: true,
