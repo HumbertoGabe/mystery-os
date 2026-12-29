@@ -84,6 +84,16 @@ Aparece nos casos em que você precisa de autorização para receber alguma cois
 - Se for negado, a resposta diz o que faltou. Mude os anexos e envie de novo. O laudo conta os pedidos negados.
 - Quando for aceito, o que você pediu chega por um aviso.
 
+### Navegador
+
+Aparece nos casos que têm uma internet própria. É uma cópia guardada dentro do caso: nada é pesquisado na internet de
+verdade.
+
+- Escreva palavras para buscar, ou um endereço para abrir direto.
+- A busca só mostra os cinco resultados mais próximos. Se houver outros, ela avisa: use palavras mais específicas.
+- Algumas páginas não aparecem na busca. Só abrem com o endereço, que está em algum lugar do caso.
+- **Visitadas** mostra o que você já abriu. **Salvar como evidência** guarda a página.
+
 ### Fichas
 
 Aparece nos casos em que você precisa descobrir quem é quem. Cada ficha tem uma pergunta e, às vezes, um trecho de foto.

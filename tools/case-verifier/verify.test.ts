@@ -164,6 +164,18 @@ describe("requests", () => {
   });
 });
 
+describe("pages", () => {
+  it("refuses one that nobody can open", async () => {
+    const declared = change((copy) => {
+      required(copy.pages?.[0]).title = "O de um";
+      required(copy.pages?.[2]).address = "paginas.example/perdida";
+    });
+    const { failures } = await verify(declared);
+    expect(failures).toContain("pg-0001 is not found by its own title");
+    expect(failures).toContain("pg-0003 has an address that is not written anywhere");
+  });
+});
+
 describe("sheets", () => {
   it("refuses one that needs a fact that nobody finds", async () => {
     const declared = change((copy) => {
@@ -199,6 +211,7 @@ describe("verifyCase", () => {
         "Reactions verified: 6/6",
         "Sheets verified: 3/3",
         "Statements verified: 4/4",
+        "Pages verified: 3/3",
         "Ways of finding things out: 7",
         "Blind playthrough: pending",
         "Warnings: 3",

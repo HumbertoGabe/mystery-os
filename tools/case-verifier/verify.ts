@@ -4,6 +4,7 @@ import { chooseHint, type GivenHint } from "../../src/case-engine/hints.ts";
 import { fireRules, holds, type RuleState } from "../../src/case-engine/rules.ts";
 import { statementsOf } from "../../src/case-engine/places.ts";
 import { groupSize } from "../../src/case-engine/sheets.ts";
+import { normalizeAddress, searchPages } from "../../src/case-engine/web.ts";
 import { INBOX, type CasePackage, type Condition } from "../../src/case-engine/schemas.ts";
 import {
   canonicalAnswer,
@@ -49,6 +50,7 @@ export type Verification = {
   sheets: Count;
   /** What people may say that the player can hear. */
   statements: Count;
+  pages: Count;
   failures: string[];
   warnings: string[];
 };
@@ -66,7 +68,7 @@ type Item = {
   name: string;
   /** What must arrive first: a volume, a device or, for the inbox, the message itself. */
   place: string;
-  kind: "file" | "mail" | "message" | "statement";
+  kind: "file" | "mail" | "message" | "statement" | "page";
   /** Said only when the right proof is shown. */
   isConfession?: boolean;
   parentId?: string;
@@ -74,7 +76,7 @@ type Item = {
   lock?: DeclaredLock;
 };
 
-const NEUTRAL_ID = /^(f|d|dev|vol|p|m|c|r|q|o|e|k|s|lock|sh|li|iv|tp|cf|st|rq)-\d{3,5}(-root)?$/;
+const NEUTRAL_ID = /^(f|d|dev|vol|p|m|c|r|q|o|e|k|s|lock|sh|li|iv|tp|cf|st|rq|pg)-\d{3,5}(-root)?$/;
 /** Shorter texts, such as "7", would be found everywhere. */
 const SHORTEST_SECRET = 3;
 /** A case that is only reading, or where nothing happens, was boring to play. */
@@ -144,7 +146,7 @@ async function collectItems(opened: CasePackage, locks: DeclaredLock[], failures
     const bytes = opened.blobs.get(entry.blobId) ?? new Uint8Array();
     await add(entry.id, { kind: "file", bytes, name: entry.name, place: entry.volumeId });
   }
-  const { mail, conversations, interviews = [] } = opened.content;
+  const { mail, conversations, interviews = [], pages = [] } = opened.content;
   const addText = (kind: Item["kind"], id: string, place: string, lines: string[]) => {
     items.set(id, { kind, name: id, place, bytes: new TextEncoder().encode(lines.join("\n")) });
   };
@@ -155,6 +157,7 @@ async function collectItems(opened: CasePackage, locks: DeclaredLock[], failures
   for (const { deviceId, messages } of conversations) {
     for (const { id, sender, text } of messages) addText("message", id, deviceId, [sender, text]);
   }
+  for (const { id, title, body } of pages) addText("page", id, id, [title, body]);
   for (const { name, topics, confrontations } of interviews) {
     for (const { id, text } of [...topics, ...confrontations].flatMap((one) => one.statements)) {
       addText("statement", id, id, [name, text]);
@@ -198,7 +201,7 @@ async function passes(proof: Exclude<Proof, { check: "visual" }>, bytes: Uint8Ar
 
 /** Repeats until nothing new appears: files give facts, facts open files, and rules react. */
 function reach(
-  { devices, rules, interviews = [], requests = [] }: CasePackage["content"],
+  { devices, rules, interviews = [], requests = [], pages = [] }: CasePackage["content"],
   items: Map<string, Item>,
   facts: { id: string; sources: ResolvedSource[] }[],
   { mayFail, sheets }: { mayFail: boolean; sheets: SourceSheet[] },
@@ -264,6 +267,14 @@ function reach(
   while (before !== progress()) {
     before = progress();
     listen();
+    for (const { id, isIndexed, address } of pages) {
+      if (heard.has(id)) continue;
+      const normal = normalizeAddress(address);
+      const isWritten = [...reachedItems].some((itemId) =>
+        decodeText(items.get(itemId)?.bytes ?? new Uint8Array()).toLowerCase().includes(normal),
+      );
+      if (isIndexed || isWritten) heard.add(id);
+    }
     const places = new Set([
       ...heard,
       ...received,
@@ -301,7 +312,7 @@ function waysToFind(item: Item, proof: Proof, isOnInitialDevice: boolean): strin
   else if (item.parentId !== undefined) ways.push("archive");
   if (item.isConfession) ways.push("confrontation");
   else if (item.kind !== "file") ways.push(item.kind);
-  if (!isOnInitialDevice && item.kind !== "statement") ways.push("later arrival");
+  if (!isOnInitialDevice && item.kind !== "statement" && item.kind !== "page") ways.push("later arrival");
   if (proof.check === "visual") ways.push("image");
   else if (proof.check !== "textContains") ways.push(proof.check);
   else if (item.kind === "file" && item.bytes.includes(0)) ways.push("strings");
@@ -370,6 +381,7 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
     reactions: { passed: 0, total: source.rules.length },
     sheets: { passed: 0, total: source.sheets?.sheets.length ?? 0 },
     statements: { passed: 0, total: 0 },
+    pages: { passed: 0, total: 0 },
     failures,
     warnings,
   };
@@ -380,7 +392,7 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
   }
   const opened = read.value;
   const { content, manifest } = opened;
-  const { interviews = [], requests = [] } = content;
+  const { interviews = [], requests = [], pages = [] } = content;
 
   // 1. IDs. The reader already checked that they are unique and that references exist.
   const locks = declaredLocks(source);
@@ -400,6 +412,7 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
     ...(content.sheets?.sheets ?? []),
     ...(content.sheets?.lists ?? []),
     ...(content.sheets?.lists ?? []).flatMap(({ options }) => options),
+    ...pages,
     ...requests,
     ...interviews,
     ...interviews.flatMap(({ topics, confrontations }) => [...topics, ...confrontations]),
@@ -484,6 +497,13 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
     else failures.push(`${id} cannot be reached`);
   }
 
+  result.pages.total = pages.length;
+  for (const { id, title, isIndexed } of pages) {
+    const isFound = !isIndexed || searchPages(pages, title).results.some((one) => one.id === id);
+    if (!isFound) failures.push(`${id} is not found by its own title`);
+    if (!afterFailing.reachedItems.has(id)) failures.push(`${id} has an address that is not written anywhere`);
+    else if (isFound) result.pages.passed += 1;
+  }
   const waitsFor = (condition: Condition, requestId: string): boolean =>
     "of" in condition
       ? condition.of.some((part) => waitsFor(part, requestId))
@@ -723,6 +743,7 @@ export function formatSummary(result: Verification, playthrough = "pending"): st
     ...(result.statements.total > 0
       ? [`Statements verified: ${count(result.statements)}`]
       : []),
+    ...(result.pages.total > 0 ? [`Pages verified: ${count(result.pages)}`] : []),
     `Ways of finding things out: ${String(result.variety)}`,
     `Blind playthrough: ${playthrough}`,
     `Warnings: ${String(warnings.length)}`,

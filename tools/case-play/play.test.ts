@@ -180,3 +180,13 @@ it("sends an official request", async () => {
   expect((await player.run(["request", "1", "1,2"])).output).toContain("[Registro de teste]");
   expect((await player.run(["requests"])).output).toContain("Evidências 1, 2: ACEITO.");
 });
+
+it("searches and opens pages", async () => {
+  const player = await createPlayer(fixture);
+  expect((await player.run(["web", "portao", "azul"])).output).toContain("Portão azul <paginas.example/portao>");
+  expect((await player.run(["web", "reservada"])).output).toBe("Nada encontrado.");
+  expect((await player.run(["open", "paginas.example/reservada"])).output).toContain("não aparece na busca");
+  expect((await player.run(["collect", "page", "paginas.example/reservada"])).output).toContain(
+    "Evidência 1: Página reservada",
+  );
+});

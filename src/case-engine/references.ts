@@ -1,7 +1,8 @@
 import { normalizeName } from "../services/vfs/names.ts";
 import { DERIVED_ID } from "./ids.ts";
 import { statementsOf } from "./places.ts";
-import { INBOX, type CaseContent, type Condition } from "./schemas.ts";
+import { normalizeAddress } from "./web.ts";
+import { INBOX, WEB, type CaseContent, type Condition } from "./schemas.ts";
 
 /**
  * Problems a schema cannot see: repeated IDs, broken references and impossible trees.
@@ -13,7 +14,7 @@ export function findBrokenReferences(
 ): string[] {
   const problems: string[] = [];
   const { devices, volumes, entries, mail, conversations, rules, hints, report } = content;
-  const { interviews = [], requests = [] } = content;
+  const { interviews = [], requests = [], pages = [] } = content;
 
   const seen = new Set<string>();
   const messages = conversations.flatMap((conversation) => conversation.messages);
@@ -29,6 +30,7 @@ export function findBrokenReferences(
     ...report.questions,
     ...report.endings,
     ...(content.sheets?.sheets ?? []),
+    ...pages,
     ...requests,
     ...interviews,
     ...interviews.flatMap(({ topics, confrontations }) => [...topics, ...confrontations]),
@@ -52,7 +54,15 @@ export function findBrokenReferences(
     ...mailIds,
     ...messages.map(({ id }) => id),
     ...interviews.flatMap(statementsOf).map(({ id }) => id),
+    ...pages.map(({ id }) => id),
   ]);
+  if (deviceIds.has(WEB)) problems.push(`${WEB} is a reserved id`);
+  const addresses = new Set<string>();
+  for (const { id, address } of pages) {
+    const normal = normalizeAddress(address);
+    if (addresses.has(normal)) problems.push(`${id} repeats an address`);
+    addresses.add(normal);
+  }
   const requestIds = new Set(requests.map(({ id }) => id));
   const interviewIds = new Set(interviews.map(({ id }) => id));
 

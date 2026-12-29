@@ -68,13 +68,14 @@ export type CaseDetails = CaseSummary & {
 };
 
 /** Applications that not every case uses. */
-export type Feature = "sheets" | "interviews" | "requests";
+export type Feature = "sheets" | "interviews" | "requests" | "web";
 
 function featuresOf(stored: StoredCase, progress: CaseProgress): Feature[] {
   const found: Record<Feature, unknown[]> = {
     sheets: visibleSheets(stored, progress),
     interviews: visibleInterviews(stored, progress),
     requests: visibleRequests(stored, progress),
+    web: stored.content.pages ?? [],
   };
   return (Object.keys(found) as Feature[]).filter((feature) => found[feature].length > 0);
 }
@@ -276,6 +277,7 @@ export function createCases(db: MysteryDatabase): Cases {
       ...mail.map(({ id }) => id),
       ...conversations.flatMap(({ messages }) => messages.map(({ id }) => id)),
       ...interviews.flatMap(statementsOf).map(({ id }) => id),
+      ...(next.stored.content.pages ?? []).map(({ id }) => id),
     ]);
     const origins = await originsOf(caseId);
     const used = [

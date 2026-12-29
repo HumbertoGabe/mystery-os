@@ -70,6 +70,23 @@ export function parseMarkdown(source: string): Block[] {
   return blocks;
 }
 
+const LINK = /\[([^\]]+)\]\(([^)\s]+)\)/;
+
+/** Only the pages of a case have links. In any other text they stay as written. */
+export function parseLinks(text: string): (string | { text: string; address: string })[] {
+  const parts: (string | { text: string; address: string })[] = [];
+  let rest = text;
+  for (;;) {
+    const found = LINK.exec(rest);
+    if (!found) break;
+    if (found.index > 0) parts.push(rest.slice(0, found.index));
+    parts.push({ text: found[1] ?? "", address: found[2] ?? "" });
+    rest = rest.slice(found.index + found[0].length);
+  }
+  if (rest !== "") parts.push(rest);
+  return parts;
+}
+
 export function parseInline(text: string): Inline[] {
   return text
     .split(/(`[^`]+`|\*\*[^*\s](?:[^*]*[^*\s])?\*\*|\*[^*\s](?:[^*]*[^*\s])?\*)/)

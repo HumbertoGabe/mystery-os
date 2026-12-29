@@ -2,7 +2,7 @@ import { useState } from "react";
 import { storedId } from "../../case-engine/ids.ts";
 import { typeOfName } from "../../desktop/entries.tsx";
 import type { EvidenceItem } from "../../services/evidence/types.ts";
-import { InterviewObject, LetterObject, PhoneObject } from "../../shared/components/objects.tsx";
+import { GlobeObject, InterviewObject, LetterObject, PhoneObject } from "../../shared/components/objects.tsx";
 import { useImageUrl } from "../use-image.ts";
 
 /** The photo itself, or an object that says what kind of thing the evidence is. */
@@ -30,6 +30,8 @@ export function EvidencePicture({ item, className }: { item: EvidenceItem; class
         ? PhoneObject
         : source.kind === "statement"
           ? InterviewObject
+          : source.kind === "page"
+            ? GlobeObject
           : typeOfName(title).icon;
   return (
     <span className={`grid place-content-center bg-black/15 ${className}`}>

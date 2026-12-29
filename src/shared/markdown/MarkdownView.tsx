@@ -1,6 +1,32 @@
-import { parseInline, parseMarkdown, type Block } from "./markdown.ts";
+import { createContext, useContext } from "react";
+import { parseInline, parseLinks, parseMarkdown, type Block } from "./markdown.ts";
+
+const FollowLink = createContext<((address: string) => void) | undefined>(undefined);
 
 function InlineText({ text }: { text: string }) {
+  const follow = useContext(FollowLink);
+  if (!follow) return <StyledText text={text} />;
+  return parseLinks(text).map((part, index) =>
+    typeof part === "string" ? (
+      <StyledText key={index} text={part} />
+    ) : (
+      <button
+        key={index}
+        type="button"
+        role="link"
+        title={part.address}
+        onClick={() => {
+          follow(part.address);
+        }}
+        className="inline cursor-pointer text-left font-semibold text-[#1f5f9e] underline"
+      >
+        {part.text}
+      </button>
+    ),
+  );
+}
+
+function StyledText({ text }: { text: string }) {
   return parseInline(text).map(({ style, text: part }, index) => {
     if (style === "strong") return <strong key={index}>{part}</strong>;
     if (style === "emphasis") return <em key={index}>{part}</em>;
@@ -60,12 +86,20 @@ function MarkdownBlock({ block }: { block: Block }) {
   }
 }
 
-export function MarkdownView({ text }: { text: string }) {
+type MarkdownViewProps = {
+  text: string;
+  /** Makes links work. Without it they are plain text. */
+  onFollow?: (address: string) => void;
+};
+
+export function MarkdownView({ text, onFollow }: MarkdownViewProps) {
   return (
-    <article className="mx-auto flex max-w-[70ch] flex-col gap-3 p-6 text-sm leading-6 wrap-anywhere select-text">
+    <FollowLink value={onFollow}>
+      <article className="mx-auto flex max-w-[70ch] flex-col gap-3 p-6 text-sm leading-6 wrap-anywhere select-text">
       {parseMarkdown(text).map((block, index) => (
         <MarkdownBlock key={index} block={block} />
       ))}
-    </article>
+      </article>
+    </FollowLink>
   );
 }

@@ -289,6 +289,34 @@ rules: [
 - Use it for the turning points, one or two in a case. Asking permission for everything is only bureaucracy.
 - `{ type: "revealRequest", requestId: "rq-0002" }` offers one that started with `startsHidden`.
 
+## Pages: the internet of the case
+
+`pages` in `source.ts` gives the player a browser with a search. Everything is in the package, and nothing goes to the
+real internet. Use only addresses that end in `.example`.
+
+```ts
+pages: [
+  {
+    id: "pg-0001",
+    address: "jornal.example/ponte",
+    title: "...",
+    body: "Markdown, with [links](jornal.example/outra).",
+    keywords: ["..."],
+    isIndexed: true,
+  },
+],
+```
+
+- The search wants every word of three letters or more, takes the start of a word, and shows five results. `keywords`
+  finds a page by words that are not written in it.
+- What makes a search good is the word: a name on a badge, a nickname, a place in a photo. Write the fact that gives
+  the word in `needsFacts` of the source.
+- With `isIndexed: false` only the address opens the page. The address must be written in something that the player
+  reads, and the verifier looks for it.
+- Between ten and forty pages. At least half say nothing about the case, but answer what a curious player would search.
+- `image` takes a small PNG, JPEG or WebP as a data address, up to about 500 KB. Give `alt` what a person would see.
+- An open page counts as `opened` and may be evidence, the `item` of a fact and part of a `contradiction`.
+
 ## The resolution
 
 `resolution` in `source.ts` is the text that the player reads after proving everything or giving up. The verifier

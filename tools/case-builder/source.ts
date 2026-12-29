@@ -10,6 +10,7 @@ import type {
   MailMessage,
   Manifest,
   OfficialRequest,
+  Page,
   Person,
   Question,
   Rule,
@@ -139,6 +140,8 @@ export type CaseSource = {
   sheets?: { lists: SheetList[]; sheets: SourceSheet[] };
   interviews?: SourceInterview[];
   requests?: SourceRequest[];
+  /** The internet of the case. */
+  pages?: Page[];
   endings: SourceEnding[];
   defaultEnding: EndingBody;
   /** What really happened, for who finishes or gives up. The verifier demands it. */

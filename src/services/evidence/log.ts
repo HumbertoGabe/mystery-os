@@ -1,7 +1,7 @@
 import { splitStoredId, storedId } from "../../case-engine/ids.ts";
 import { placeName, statementsOf } from "../../case-engine/places.ts";
 import { fireRules, type Deeds } from "../../case-engine/rules.ts";
-import { INBOX, type Action, type ToolId } from "../../case-engine/schemas.ts";
+import { INBOX, WEB, type Action, type ToolId } from "../../case-engine/schemas.ts";
 import type { CaseProgress, MysteryDatabase, Notice, StoredCase } from "../../storage/database.ts";
 import type { Custody, CustodyAction, ChainLink, CustodyLine, EvidenceItem } from "./types.ts";
 
@@ -23,6 +23,8 @@ export function findRecord({ content }: StoredCase, itemId: string) {
     const start = shorten(text);
     return { kind: "message" as const, deviceId, title: `${sender}: ${start || "anexo"}` };
   }
+  const page = content.pages?.find(({ id }) => id === itemId);
+  if (page) return { kind: "page" as const, deviceId: WEB, title: page.title };
   for (const interview of content.interviews ?? []) {
     const statement = statementsOf(interview).find(({ id }) => id === itemId);
     if (!statement) continue;

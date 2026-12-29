@@ -145,7 +145,7 @@ Tudo que se salva como evidência (página, ficha, fala, linha de registro) usa 
 | P2 (feita) | Fichas confirmadas de três em três | O grupo final só confirma inteiro, para não virar chute |
 | P3 (feita) | Interrogatório | A prova é mostrada sobre uma frase específica. Errar tem efeito visível e nunca trava o caso |
 | P4 (feita) | Pedidos oficiais | O pedido precisa de evidência que o justifique |
-| P5 | Internet do caso | A busca mostra no máximo cinco resultados |
+| P5 (feita) | Internet do caso | A busca mostra no máximo cinco resultados |
 | P6 | Arquivo policial | Os nomes só aparecem depois de filtrar |
 | P7 | Histórico do navegador, registros do sistema e pen drives conectados | Mesmas tabelas do arquivo policial |
 | P8 | Arquivos apagados, com pedaços faltando | O que se perdeu não está no pacote |

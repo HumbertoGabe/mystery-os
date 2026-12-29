@@ -136,6 +136,7 @@ export async function buildCase(
     ...(source.sheets && { sheets: { lists, sheets } }),
     ...(source.interviews && { interviews }),
     ...(source.requests && { requests }),
+    ...(source.pages && { pages: source.pages }),
   };
   const packed = await writePackage({
     manifest: {

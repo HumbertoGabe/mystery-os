@@ -15,6 +15,7 @@ import { createInvestigation } from "../../src/services/evidence/investigation.t
 import { codecs, decodeSteps, type CodecStep } from "../../src/services/forensics/codecs.ts";
 import { readMetadata } from "../../src/services/forensics/metadata.ts";
 import { createSearch } from "../../src/services/search/search.ts";
+import { createWeb } from "../../src/case-engine/web.ts";
 import { createTerminal } from "../../src/services/terminal/terminal.ts";
 import type { Result, VirtualEntry, VirtualFile } from "../../src/services/vfs/types.ts";
 import { createVfs } from "../../src/services/vfs/vfs.ts";
@@ -49,6 +50,9 @@ const HELP = `Commands:
   sheets                        who is who: each sheet, its lists and what you said
   identify <sheet> <option>...  one option number for each list, or - for none. Three right
                                 sheets are confirmed together
+  web <words>                   search the internet of the case; five results at most
+  open <address>                open a page
+  collect page <address>        save an opened page as evidence
   interviews                    who can be heard, numbered
   interviews <person>           all that was said, with the statements and questions numbered
   ask <person> <question>       ask it
@@ -98,6 +102,7 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
   const hints = createHints(db, clock);
   const boards = createBoards(db, clock);
   const sheets = createSheets(db, clock);
+  const web = createWeb(db);
   const requests = createRequests(db, clock);
   const interviews = createInterviews(db, clock);
   const communications = createCommunications(db);
@@ -421,6 +426,10 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
 
     collect: async ([path, position, message]) => {
       const collectOne = async () => {
+        if (path === "page") {
+          const page = (await web.page(caseId, position ?? usage())) ?? usage();
+          return investigation.collectMessage(caseId, page.id);
+        }
         if (path === "statement") {
           const { statements } = await personAt(position);
           const { id } = statements[Number(message) - 1] ?? usage();
@@ -532,6 +541,22 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
       const { person } = await personAt(position);
       await interviews.callBack(caseId, person.id);
       return changed(await describePerson(position));
+    },
+
+    web: async (words) => {
+      const { results, isPartial } = await web.search(caseId, words.join(" "));
+      const lines = results.map(({ title, address, excerpt }) => `${title} <${address}>\n   ${excerpt}`);
+      if (isPartial) lines.push("Há outros resultados. Use palavras mais específicas.");
+      return reply(lines.join("\n") || "Nada encontrado.");
+    },
+
+    open: async ([address]) => {
+      const page = await web.page(caseId, address ?? usage());
+      if (!page) return reply("Página não encontrada.");
+      await investigation.openedMessages(caseId, [page.id]);
+      return changed(
+        [page.title, ...(page.image ? [`[imagem: ${page.image.alt}]`] : []), page.body].join("\n"),
+      );
     },
 
     requests: async () => {

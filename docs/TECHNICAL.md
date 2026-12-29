@@ -287,6 +287,13 @@ This differs from the blueprint, where a delivery always closes the case: the pl
 - `list` never says what is accepted, nor how many pieces are needed.
 - Tests that remove items of the fixture start from `plain(source)`, in `fixtures/smoke-case/plain.ts`.
 
+## Browser
+
+- `case-engine/web.ts` searches `content.pages` in memory. There is no request to any network.
+- `normalizeAddress` decides that two addresses are the same, in the game, in the reader of packages and in the verifier.
+- `MarkdownView` makes links only when it receives `onFollow`. They are buttons that call it, never real anchors.
+- The visited pages are the ones in `openedIds`. Back and forward belong to the window and are lost on reload.
+
 ## Sheets
 
 - `sheets.json` is one of the `optionalSchemas`: files that a package may lack, since older cases do not have them.

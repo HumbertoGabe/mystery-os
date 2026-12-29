@@ -17,7 +17,7 @@ const encoded = new TextDecoder().decode(encodeSteps(new TextEncoder().encode("�
 const source: CaseSource = {
   manifest: {
     id: "smoke-case",
-    version: "1.10.0",
+    version: "1.11.0",
     title: "Caso de teste",
     summary: "Dados técnicos para testar a plataforma. Não tem história.",
     estimatedMinutes: 5,
@@ -124,7 +124,7 @@ const source: CaseSource = {
           id: "vol-0003",
           name: "Celular de teste",
           time: TIME,
-          children: [{ id: "f-0200", name: "lembrete.txt", content: "Lembrete de teste.\n" }],
+          children: [{ id: "f-0200", name: "lembrete.txt", content: "Lembrete de teste. Ver paginas.example/reservada\n" }],
         },
       ],
     },
@@ -442,6 +442,32 @@ const source: CaseSource = {
       accepted: ["PD-55"],
       acceptedEvidence: ["f-0101"],
       minimumEvidence: 1,
+    },
+  ],
+  pages: [
+    {
+      id: "pg-0001",
+      address: "www.paginas.example",
+      title: "Páginas de teste",
+      body: "# Bem-vindo\n\nEsta página existe só para testar o navegador. Veja também o [portão azul](paginas.example/portao).",
+      keywords: ["início"],
+      isIndexed: true,
+    },
+    {
+      id: "pg-0002",
+      address: "paginas.example/portao",
+      title: "Portão azul",
+      body: "O portão azul abre às **15h**.\n\n- [Voltar ao início](https://paginas.example/)\n- [Página que não existe](paginas.example/nada)",
+      keywords: [],
+      isIndexed: true,
+    },
+    {
+      id: "pg-0003",
+      address: "paginas.example/reservada",
+      title: "Página reservada",
+      body: "Esta página não aparece na busca.",
+      keywords: [],
+      isIndexed: false,
     },
   ],
   requests: [

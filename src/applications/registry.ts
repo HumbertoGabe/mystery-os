@@ -11,6 +11,7 @@ import {
   ControlPanelObject,
   DevicesObject,
   EvidenceBagObject,
+  GlobeObject,
   InterviewObject,
   FileBoxObject,
   LabelObject,
@@ -38,6 +39,7 @@ import { Notepad } from "./notepad/Notepad.tsx";
 import { Properties } from "./properties/Properties.tsx";
 import { Report } from "./report/Report.tsx";
 import { SearchApp } from "./search/SearchApp.tsx";
+import { BrowserApp } from "./browser/BrowserApp.tsx";
 import { InterviewsApp } from "./interviews/InterviewsApp.tsx";
 import { RequestsApp } from "./requests/RequestsApp.tsx";
 import { SheetsApp } from "./sheets/SheetsApp.tsx";
@@ -136,6 +138,22 @@ export const applications: Application[] = [
       does: "Um mural para ligar pessoas, evidências e ideias, e uma linha do tempo.",
       when: "Puxe um fio do alfinete de um cartão até outro e diga qual é a relação. Clique em um cartão para ver só as ligações dele.",
       example: "duas evidências que se desmentem podem ser ligadas como “Não combinam”.",
+    },
+  },
+  {
+    id: applicationIds.browser,
+    title: "Navegador",
+    icon: GlobeObject,
+    component: BrowserApp,
+    defaultSize: { width: 1000, height: 660 },
+    minSize: { width: 520, height: 360 },
+    allowsMultiple: true,
+    isListed: true,
+    needs: "web",
+    help: {
+      does: "Busca e abre páginas da internet deste caso. Nada sai do seu computador.",
+      when: "Pesquise nomes, lugares e palavras que você encontrou. A busca mostra só os cinco resultados mais próximos.",
+      example: "um endereço achado em um arquivo pode abrir uma página que a busca não mostra.",
     },
   },
   {

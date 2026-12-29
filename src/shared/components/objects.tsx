@@ -436,3 +436,14 @@ export const RequestObject = object(
     <path d="M22 68h16" stroke="#A8453F" strokeWidth="4" strokeLinecap="round" />
   </>,
 );
+
+export const GlobeObject = object(
+  <>
+    <path d="M24 82h36l-6-9H30z" fill="#5A3A2C" />
+    <path d="M42 66v9" stroke="#8A5638" strokeWidth="6" />
+    <path d="M62 14a33 33 0 0 1-8 53" fill="none" stroke="#B98550" strokeWidth="4" strokeLinecap="round" />
+    <circle cx="39" cy="37" r="27" fill="#7FB2B5" />
+    <path d="M22 22q9-9 19-7-1 8-9 10t-6 9q-7 0-10-3 1-5 6-9zM44 33q9-4 16 1 4 9-5 14-5 8-10 4 1-7-4-10-2-6 3-9zM24 47q6-1 10 4t0 11q-9-3-13-10z" fill="#5E8A5F" />
+    <path d="M27 17a24 24 0 0 0-10 14" fill="none" stroke="#D9ECEA" strokeWidth="4" strokeLinecap="round" />
+  </>,
+);

@@ -52,7 +52,7 @@ export type Note = VirtualFile & {
 export interface Investigation {
   /** Accepts a device file, a copy, or an extracted or decrypted file. */
   collect(fileId: string): InvestigationResult<Collected>;
-  /** An e-mail or a chat message of a device, or something that a person said. */
+  /** An e-mail or a chat message of a device, or what the player already heard or opened elsewhere. */
   collectMessage(caseId: string, itemId: string): InvestigationResult<Collected>;
   /** Collects the item first if needed. */
   addFinding(fileId: string, finding: Finding): InvestigationResult<Collected>;
@@ -207,9 +207,9 @@ export function createInvestigation(
     const stored = await db.cases.get(caseId);
     const found = stored && findRecord(stored, itemId);
     const isReceived =
-      found?.kind === "statement"
-        ? progress.openedIds.includes(itemId)
-        : found && progress.revealedDeviceIds.includes(found.deviceId);
+      found?.kind === "mail" || found?.kind === "message"
+        ? progress.revealedDeviceIds.includes(found.deviceId)
+        : progress.openedIds.includes(itemId);
     if (!found || !isReceived) {
       throw new InvestigationFailure("NO_ORIGIN");
     }

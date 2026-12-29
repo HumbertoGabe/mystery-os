@@ -43,6 +43,8 @@ export function nameItem(source: CaseSource, item: SourceItem): string {
   if (mail) return mail.subject;
   const message = source.conversations.flatMap(({ messages }) => messages).find(({ id }) => id === item);
   if (message) return `${message.sender}: ${message.text.slice(0, 60)}`;
+  const page = source.pages?.find(({ id }) => id === item);
+  if (page) return page.title;
   for (const { name, topics, confrontations } of source.interviews ?? []) {
     const said = [...topics, ...confrontations].flatMap(({ statements }) => statements);
     const statement = said.find(({ id }) => id === item);

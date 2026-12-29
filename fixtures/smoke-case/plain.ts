@@ -6,6 +6,7 @@ export function plain(source: CaseSource): CaseSource {
   delete copy.sheets;
   delete copy.interviews;
   delete copy.requests;
+  delete copy.pages;
   copy.rules = [];
   return copy;
 }

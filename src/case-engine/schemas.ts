@@ -63,6 +63,9 @@ export const devicesSchema = z.strictObject({
   entries: z.array(entryRecordSchema).max(2000),
 });
 
+/** Where the pages are from, in the place of a device. */
+export const WEB = "web";
+
 /** Used as `deviceId` by messages to the investigator, which a rule delivers. */
 export const INBOX = "inbox";
 
@@ -294,11 +297,33 @@ export const requestSchema = z.strictObject({
   denied: z.string().min(1),
 });
 
+const MAX_IMAGE = 700_000;
+
+/** A page of the internet of the case. Nothing here ever goes to the real one. */
+export const pageSchema = z.strictObject({
+  id,
+  address: z.string().min(3).max(200).regex(/^\S+$/),
+  title: z.string().min(1),
+  /** Markdown, where [text](address) goes to another page. */
+  body: z.string().min(1),
+  /** Words that find it without being written in it. */
+  keywords: z.array(z.string().min(1)),
+  /** When false, only its address opens it. */
+  isIndexed: z.boolean(),
+  image: z
+    .strictObject({
+      data: z.string().max(MAX_IMAGE).regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/),
+      alt: z.string().min(1),
+    })
+    .exactOptional(),
+});
+
 /** Files that a package may not have, since cases from before them do not. */
 export const optionalSchemas = {
   "sheets.json": sheetsSchema,
   "interviews.json": z.array(interviewSchema),
   "requests.json": z.array(requestSchema),
+  "web.json": z.array(pageSchema).max(300),
 } as const;
 
 /** Every JSON file inside `content.bin`, by name. */
@@ -337,6 +362,7 @@ export type SheetList = z.infer<typeof sheetListSchema>;
 export type SheetsContent = z.infer<typeof sheetsSchema>;
 export type Statement = z.infer<typeof statementSchema>;
 export type Interview = z.infer<typeof interviewSchema>;
+export type Page = z.infer<typeof pageSchema>;
 export type OfficialRequest = z.infer<typeof requestSchema>;
 
 export type CaseContent = {
@@ -353,6 +379,7 @@ export type CaseContent = {
   sheets?: SheetsContent;
   interviews?: Interview[];
   requests?: OfficialRequest[];
+  pages?: Page[];
 };
 
 export type CasePackage = {
