@@ -3,6 +3,7 @@ import { formatInvestigationTime } from "../../services/clock/investigation-cloc
 import { formatDateTime } from "../../shared/text.ts";
 import { CustodyLog, toolLabels } from "../evidence/CustodyLog.tsx";
 import { describeAnswer } from "./answers.ts";
+import { QuestionNumber } from "./QuestionForm.tsx";
 
 const results: Record<QuestionResult, { label: string; style: string }> = {
   proven: { label: "Comprovado", style: "text-success" },
@@ -15,9 +16,20 @@ const difficultyLabels = { relaxed: "Relaxado", normal: "Normal", realistic: "Re
 export function ReportDocument({ report }: { report: ClosedReport }) {
   const { ending, questions, hiddenQuestions, method } = report;
   return (
-    <article aria-label="Laudo pericial" className="mx-auto max-w-[75ch] p-6 text-sm leading-6 select-text">
+    <article
+      aria-label="Laudo pericial"
+      className="mx-auto max-w-[80ch] p-9 text-sm leading-6 select-text"
+    >
       <header className="border-b border-border pb-4">
-        <h3 className="text-xl font-semibold wrap-anywhere">Laudo pericial: {report.title}</h3>
+        <h3
+          aria-label={`Laudo pericial: ${report.title}`}
+          className="mb-3 border-b-3 border-double border-current pb-3 text-center font-serif text-3xl font-bold"
+        >
+          Laudo pericial
+          <span className="block font-sans text-base font-normal wrap-anywhere">
+            {report.title}
+          </span>
+        </h3>
         <p className="text-text-secondary">
           Caso {report.caseId}, versão {report.version}
           <br />
@@ -35,22 +47,25 @@ export function ReportDocument({ report }: { report: ClosedReport }) {
         </p>
       </header>
 
-      <section aria-label="Conclusão" className="border-b border-border py-4">
-        <h4 className="text-lg font-semibold">{ending.title}</h4>
+      <section aria-label="Conclusão" className="border-b border-border py-5">
+        <p className="float-right mb-2 ml-5 rotate-5 rounded-md border-4 border-current px-4 py-1.5 text-center text-danger">
+          <span className="block font-serif text-2xl leading-7 font-bold">Encerrado</span>
+          <span className="text-xs font-semibold">{formatDateTime(report.submittedAt)}</span>
+        </p>
+        <h4 className="font-serif text-xl font-bold">{ending.title}</h4>
         <p className="mt-2 whitespace-pre-line">{ending.text}</p>
       </section>
 
       <section aria-label="Quesitos" className="border-b border-border py-4">
-        <h4 className="font-semibold">Quesitos</h4>
+        <h4 className="font-serif text-lg font-bold">Quesitos</h4>
         <ol>
           {questions.map(({ question, answer, explanation, result, evidence }, index) => (
-            <li key={question.id} className="mt-4 break-inside-avoid">
-              <p className="font-medium wrap-anywhere">
-                {index + 1}. {question.text}
-              </p>
+            <li key={question.id} className="relative mt-5 break-inside-avoid pl-13">
+              <QuestionNumber number={index + 1} />
+              <p className="pt-1 text-base font-semibold wrap-anywhere">{question.text}</p>
               <p className="wrap-anywhere">
                 {describeAnswer(question, answer)}
-                <span className={`ml-2 font-medium ${results[result].style}`}>
+                <span className={`ml-3 font-semibold ${results[result].style}`}>
                   {results[result].label}
                 </span>
               </p>
@@ -69,7 +84,7 @@ export function ReportDocument({ report }: { report: ClosedReport }) {
                     ))}
                     {crops.map(({ label, image }, position) => (
                       <figure key={position} className="mt-2 break-inside-avoid">
-                        <img src={image} alt={label} className="max-h-72 max-w-full rounded" />
+                        <img src={image} alt={label} className="max-h-72 max-w-full rounded-sm" />
                         <figcaption className="text-xs text-text-secondary">{label}</figcaption>
                       </figure>
                     ))}
@@ -89,7 +104,7 @@ export function ReportDocument({ report }: { report: ClosedReport }) {
       </section>
 
       <section aria-label="Método" className="py-4">
-        <h4 className="mb-2 font-semibold">Método</h4>
+        <h4 className="mb-2 font-serif text-lg font-bold">Método</h4>
         {method.length === 0 ? (
           <p className="text-text-secondary">Nenhuma evidência foi anexada.</p>
         ) : (

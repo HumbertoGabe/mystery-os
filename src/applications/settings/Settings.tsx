@@ -12,14 +12,31 @@ import { BackupButton } from "./BackupButton.tsx";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section aria-label={title} className="flex flex-col gap-4 border-b border-border p-5 last:border-0">
-      <h3 className="text-base font-semibold">{title}</h3>
+    <section
+      aria-label={title}
+      className="flex flex-col gap-4 rounded-xl border border-border bg-background/60 p-5"
+    >
+      <h3 className="font-serif text-lg font-bold">{title}</h3>
       {children}
     </section>
   );
 }
 
-type Option<T> = { value: T; label: string; detail?: string; sample?: string };
+/** The window of the room, in small. */
+function Sky({ theme }: { theme: Preferences["theme"] }) {
+  const isNight = theme === "night";
+  return (
+    <svg viewBox="0 0 48 34" aria-hidden="true" className="h-10 w-14 shrink-0">
+      <rect width="48" height="34" rx="4" fill={isNight ? "#7a5443" : "#a87b5c"} />
+      <path d="M4 4h40v26H4z" fill={isNight ? "#2f435a" : "#bdd0d2"} />
+      <circle cx="34" cy="11" r="4" fill={isNight ? "#ede6cc" : "#f3cf7a"} />
+      <path d="M4 24q12-8 22-2t18-3v11H4z" fill={isNight ? "#364c5d" : "#8fae97"} />
+      <path d="M24 4v26" stroke={isNight ? "#7a5443" : "#a87b5c"} strokeWidth="2" />
+    </svg>
+  );
+}
+
+type Option<T> = { value: T; label: string; detail?: string; sample?: ReactNode };
 
 function Choice<T extends string | number>(props: {
   name: string;
@@ -35,7 +52,7 @@ function Choice<T extends string | number>(props: {
         {options.map((option) => (
           <label
             key={option.value}
-            className="flex cursor-pointer items-center gap-2 rounded border border-border px-3 py-2 has-checked:border-accent has-checked:bg-elevated has-focus-visible:outline-2 has-focus-visible:outline-accent"
+            className="flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 has-checked:border-accent has-checked:bg-selected has-checked:[--color-text-secondary:var(--color-selected-secondary)] has-focus-visible:outline-2 has-focus-visible:outline-accent"
           >
             <input
               type="radio"
@@ -46,13 +63,7 @@ function Choice<T extends string | number>(props: {
               }}
               className="accent-accent"
             />
-            {option.sample !== undefined && (
-              <span
-                aria-hidden="true"
-                className="size-4 rounded-full"
-                style={{ backgroundColor: option.sample }}
-              />
-            )}
+            {option.sample}
             <span>
               {option.label}
               {option.detail !== undefined && (
@@ -66,9 +77,12 @@ function Choice<T extends string | number>(props: {
   );
 }
 
+const themes: Option<Preferences["theme"]>[] = [
+  { value: "night", label: "Noite", detail: "Escuro, com chuva", sample: <Sky theme="night" /> },
+  { value: "morning", label: "Manhã", detail: "Claro, com sol", sample: <Sky theme="morning" /> },
+];
 const wallpapers: Option<Preferences["wallpaper"]>[] = [
-  { value: "contours", label: "Curvas" },
-  { value: "grid", label: "Quadriculado" },
+  { value: "room", label: "Sala de perícia" },
   { value: "plain", label: "Liso" },
 ];
 const scales: Option<Preferences["scale"]>[] = [
@@ -78,15 +92,26 @@ const scales: Option<Preferences["scale"]>[] = [
   { value: 125, label: "125%" },
 ];
 const difficulties: Option<Preferences["difficulty"]>[] = [
-  { value: "relaxed", label: "Relaxado", detail: "Com dicas. Dá para voltar ao caso depois do laudo" },
+  {
+    value: "relaxed",
+    label: "Relaxado",
+    detail: "Com dicas. Dá para voltar ao caso depois do laudo",
+  },
   { value: "normal", label: "Normal", detail: "Com dicas, contadas no laudo" },
   { value: "realistic", label: "Realista", detail: "Sem dicas" },
 ];
-const accents = (Object.keys(accentColors) as Preferences["accent"][]).map((value) => ({
-  value,
-  label: accentColors[value].label,
-  sample: accentColors[value].value,
-}));
+const accentsFor = (theme: Preferences["theme"]) =>
+  (Object.keys(accentColors) as Preferences["accent"][]).map((value) => ({
+    value,
+    label: accentColors[value].label,
+    sample: (
+      <span
+        aria-hidden="true"
+        className="size-4 rounded-full"
+        style={{ backgroundColor: accentColors[value][theme] }}
+      />
+    ),
+  }));
 
 function RestoreButton() {
   const input = useRef<HTMLInputElement>(null);
@@ -146,10 +171,10 @@ function StorageStatus() {
 }
 
 export function Settings() {
-  const { wallpaper, accent, scale, hasSound, difficulty, lastBackupAt } = usePreferences();
+  const { theme, wallpaper, accent, scale, hasSound, difficulty, lastBackupAt } = usePreferences();
   return (
     <div className="relative h-full">
-      <div className="h-full overflow-auto text-sm">
+      <div className="flex h-full flex-col gap-3 overflow-auto p-4 text-sm *:shrink-0">
         <Section title="Investigação">
           <Choice
             name="Dificuldade"
@@ -182,6 +207,14 @@ export function Settings() {
         </Section>
         <Section title="Aparência">
           <Choice
+            name="Hora do dia na sala"
+            value={theme}
+            options={themes}
+            onChange={(value) => {
+              setPreferences({ theme: value });
+            }}
+          />
+          <Choice
             name="Papel de parede"
             value={wallpaper}
             options={wallpapers}
@@ -192,7 +225,7 @@ export function Settings() {
           <Choice
             name="Cor de destaque"
             value={accent}
-            options={accents}
+            options={accentsFor(theme)}
             onChange={(value) => {
               setPreferences({ accent: value });
             }}

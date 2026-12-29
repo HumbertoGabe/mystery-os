@@ -174,7 +174,7 @@ test("settings stay after reloading", async ({ page }) => {
   await expect(page.locator("html")).toHaveCSS("font-size", "20px");
   const accent = () =>
     page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--color-accent"));
-  expect(await accent()).toBe("#f08bb0");
+  expect(await accent()).toBe("#edabb4");
 });
 
 test("each tool explains itself once, and again when asked", async ({ page }) => {

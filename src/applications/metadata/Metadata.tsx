@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { investigation } from "../../case-engine/workspace.ts";
 import type { ApplicationProps } from "../../desktop/application.ts";
 import { reportStorageFailure } from "../../desktop/report-error.ts";
+import { typeOf } from "../../desktop/entries.tsx";
 import { useWindowFile } from "../../desktop/use-window-file.ts";
 import { readMetadata, type MetadataField } from "../../services/forensics/metadata.ts";
 import type { VirtualFile } from "../../services/vfs/types.ts";
 import { Button, Message } from "../../shared/components/controls.tsx";
+import { LabelObject, SpilledCupObject } from "../../shared/components/objects.tsx";
 import { errorMessages } from "../../shared/errors.ts";
 import { formatDateTime, formatSize } from "../../shared/text.ts";
 import { saveFinding } from "../investigation-actions.ts";
@@ -34,8 +36,8 @@ type Row = { label: string; technicalName?: string; value: string };
 
 function Rows({ title, rows, fileId }: { title: string; rows: Row[]; fileId: string }) {
   return (
-    <section aria-label={title} className="border-b border-border p-4 last:border-0">
-      <h3 className="mb-2 text-sm font-medium">{title}</h3>
+    <section aria-label={title} className="border-b border-border px-5 py-4 last:border-0">
+      <h4 className="mb-2 font-serif text-base font-bold">{title}</h4>
       <ul className="flex flex-col">
         {rows.map(({ label, technicalName, value }) => (
           <li
@@ -82,37 +84,44 @@ function FileMetadata(props: { file: VirtualFile; bytes: Uint8Array; timeZone?: 
     investigation.analyzed(file.id, "metadata").catch(reportStorageFailure);
   }, [file.id]);
 
+  const { icon: Icon } = typeOf(file);
   const date = (iso: string) => formatDateTime(iso, timeZone);
   const zone = timeZone === undefined ? "" : ` (${timeZone})`;
   return (
-    <div className="h-full overflow-auto">
-      <Rows
-        title="Sistema de arquivos"
-        fileId={file.id}
-        rows={[
-          { label: "Nome", value: file.name },
-          { label: "Tamanho", value: formatSize(file.size) },
-          { label: "Criado", value: `${date(file.createdAt)}${zone}` },
-          { label: "Modificado", value: `${date(file.modifiedAt)}${zone}` },
-          ...(file.accessedAt === undefined
-            ? []
-            : [{ label: "Acessado", value: `${date(file.accessedAt)}${zone}` }]),
-        ]}
-      />
-      {fields && fields.length > 0 && (
+    <div className="h-full overflow-auto p-4">
+      <article aria-label="Etiqueta" className="paper rounded-sm shadow-lg shadow-black/30">
+        <header className="flex items-center gap-4 border-b border-border px-5 py-4">
+          <Icon className="size-14 shrink-0" />
+          <h3 className="font-serif text-xl font-bold wrap-anywhere">{file.name}</h3>
+        </header>
         <Rows
-          title="Dados embutidos no arquivo"
+          title="Sistema de arquivos"
           fileId={file.id}
-          rows={fields.map(({ name, value }) => ({
-            label: fieldLabels[name] ?? name,
-            technicalName: name,
-            value,
-          }))}
+          rows={[
+            { label: "Nome", value: file.name },
+            { label: "Tamanho", value: formatSize(file.size) },
+            { label: "Criado", value: `${date(file.createdAt)}${zone}` },
+            { label: "Modificado", value: `${date(file.modifiedAt)}${zone}` },
+            ...(file.accessedAt === undefined
+              ? []
+              : [{ label: "Acessado", value: `${date(file.accessedAt)}${zone}` }]),
+          ]}
         />
-      )}
-      {fields?.length === 0 && (
-        <p className="p-4 text-sm text-text-secondary">Nenhum dado embutido foi encontrado.</p>
-      )}
+        {fields && fields.length > 0 && (
+          <Rows
+            title="Dados embutidos no arquivo"
+            fileId={file.id}
+            rows={fields.map(({ name, value }) => ({
+              label: fieldLabels[name] ?? name,
+              technicalName: name,
+              value,
+            }))}
+          />
+        )}
+        {fields?.length === 0 && (
+          <p className="p-4 text-sm text-text-secondary">Nenhum dado embutido foi encontrado.</p>
+        )}
+      </article>
     </div>
   );
 }
@@ -120,10 +129,11 @@ function FileMetadata(props: { file: VirtualFile; bytes: Uint8Array; timeZone?: 
 export function Metadata({ windowId }: ApplicationProps) {
   const source = useWindowFile(windowId);
   if (source.status === "loading") return null;
-  if (source.status === "missing") return <Message>{errorMessages.fileMissing}</Message>;
+  if (source.status === "missing")
+    return <Message art={SpilledCupObject}>{errorMessages.fileMissing}</Message>;
   if (source.status === "none") {
     return (
-      <OpenFilePrompt>
+      <OpenFilePrompt art={LabelObject}>
         Clique com o botão direito em um arquivo e escolha “Abrir com Metadados”.
       </OpenFilePrompt>
     );

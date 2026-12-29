@@ -18,6 +18,8 @@ export type Application = WindowRules & {
   opens?: readonly string[];
   /** False for windows that only make sense for an item, such as properties. */
   isListed: boolean;
+  /** Technical tools look like a screen, dark at any time of the day. */
+  isTechnical?: boolean;
   help?: ToolHelp;
 };
 

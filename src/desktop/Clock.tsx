@@ -24,7 +24,7 @@ export function Clock() {
       title={active ? "Data e hora do caso" : undefined}
       className="flex flex-col items-end px-3 text-xs leading-4 tabular-nums"
     >
-      <span>
+      <span className="text-base leading-5 font-semibold">
         {shown.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", ...timeZone })}
       </span>
       <span className="text-text-secondary">{shown.toLocaleDateString("pt-BR", timeZone)}</span>

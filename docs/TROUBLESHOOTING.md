@@ -163,6 +163,16 @@ npm ci
 - Port taken: close the game and the development server. The tests use the same ports.
 - Edge not found: the tests use the installed Microsoft Edge.
 
+## The room does not move
+
+Expected while a window is open, with the plain wallpaper, or when Windows has the animation effects off
+(Settings, Accessibility, Visual effects). The browser tests also run with reduced motion.
+
+## The game still has the old look
+
+The game open in the browser was started before the change. Close the window of `Jogar Mystery OS.cmd`,
+open it again and reload the page. The progress stays.
+
 ## Finding the cause of any other failure
 
 Run `npm run check`. It stops at the first step that fails: lint, types, unit tests, build or

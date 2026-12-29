@@ -134,3 +134,8 @@ export const SearchIcon = icon(
     <path d="m15 15 5 5" />
   </>,
 );
+export const OpenLockIcon = icon(
+  <path d="M6 10.5h12v9.5H6zM8.5 10.5V8a3.5 3.5 0 0 1 6.8-1.2M12 14v2.5" />,
+);
+export const PhoneIcon = icon(<path d="M7.5 3.5h9v17h-9zM11 17.8h2" />);
+export const UsbIcon = icon(<path d="M9 3.5h6V9H9zM7.5 9h9v11.5h-9zM12 13v3.5" />);

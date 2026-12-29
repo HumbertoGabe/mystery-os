@@ -16,7 +16,10 @@ export type Mailbox = {
   timeZone: string;
   messages: Mail[];
 };
-export type ChatMessage = WithFiles<Conversation["messages"][number]>;
+export type ChatMessage = WithFiles<Conversation["messages"][number]> & {
+  /** Not opened by the player yet. */
+  isNew: boolean;
+};
 export type Chat = Omit<Conversation, "messages"> & {
   deviceName: string;
   timeZone: string;
@@ -85,14 +88,18 @@ export function createCommunications(db: MysteryDatabase): Communications {
       }),
 
     chats: () =>
-      read(async ({ id: caseId, content }, { revealedDeviceIds }) => {
+      read(async ({ id: caseId, content }, { revealedDeviceIds, openedIds }) => {
         const chats: Chat[] = [];
         for (const { messages, ...conversation } of content.conversations) {
           const device = content.devices.find(({ id }) => id === conversation.deviceId);
           if (!device || !revealedDeviceIds.includes(device.id)) continue;
           const list: ChatMessage[] = [];
           for (const { attachmentIds, ...message } of messages) {
-            list.push({ ...message, attachments: await attachments(caseId, attachmentIds) });
+            list.push({
+              ...message,
+              attachments: await attachments(caseId, attachmentIds),
+              isNew: !openedIds.includes(message.id),
+            });
           }
           const { name: deviceName, timeZone } = device;
           chats.push({ ...conversation, deviceName, timeZone, messages: list });

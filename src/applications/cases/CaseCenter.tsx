@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ComponentType } from "react";
 import type { CaseDetails, CaseSummary } from "../../case-engine/cases.ts";
 import { cases, investigation } from "../../case-engine/workspace.ts";
 import { applicationIds, type ApplicationProps } from "../../desktop/application.ts";
@@ -6,12 +6,24 @@ import { useDesktop } from "../../desktop/store.ts";
 import { useLive } from "../../desktop/use-live.ts";
 import { ConfirmDialog } from "../../shared/components/ConfirmDialog.tsx";
 import { Button, Message } from "../../shared/components/controls.tsx";
+import { DeviceIcon, PhoneIcon, UsbIcon, type IconProps } from "../../shared/components/icons.tsx";
+import {
+  BriefcaseObject,
+  FolderObject,
+  LaptopObject,
+  PenDriveObject,
+  PhoneObject,
+} from "../../shared/components/objects.tsx";
 import { MarkdownView } from "../../shared/markdown/MarkdownView.tsx";
 import { importData, importFile, type ImportOutcome } from "./import-case.ts";
 
 const statusLabels = { new: "Novo", active: "Em andamento", closed: "Encerrado" };
 const difficultyLabels = { 1: "Fácil", 2: "Média", 3: "Difícil" };
-const deviceLabels = { laptop: "Notebook", phone: "Celular", usb: "Pen drive" };
+const devicesByKind = {
+  laptop: { label: "Notebook", icon: DeviceIcon, object: LaptopObject },
+  phone: { label: "Celular", icon: PhoneIcon, object: PhoneObject },
+  usb: { label: "Pen drive", icon: UsbIcon, object: PenDriveObject },
+};
 
 async function openCase(caseId: string): Promise<void> {
   // Counts the last seconds for the case that was open until now.
@@ -19,7 +31,11 @@ async function openCase(caseId: string): Promise<void> {
   await cases.open(caseId);
 }
 
-function ImportButton({ onOutcome }: { onOutcome: (outcome: ImportOutcome) => void }) {
+function ImportButton(props: {
+  tone: "primary" | "quiet";
+  onOutcome: (outcome: ImportOutcome) => void;
+}) {
+  const { tone, onOutcome } = props;
   const ref = useRef<HTMLInputElement>(null);
   const [isBusy, setIsBusy] = useState(false);
 
@@ -47,30 +63,158 @@ function ImportButton({ onOutcome }: { onOutcome: (outcome: ImportOutcome) => vo
           event.target.value = "";
         }}
       />
-      <Button tone="primary" disabled={isBusy} onClick={() => ref.current?.click()}>
+      <Button tone={tone} disabled={isBusy} onClick={() => ref.current?.click()}>
         {isBusy ? "Importando…" : "Importar caso"}
       </Button>
     </>
   );
 }
 
+function Difficulty({ level }: { level: CaseSummary["difficulty"] }) {
+  return (
+    <span className="inline-flex items-center gap-1">
+      <span className="mr-1">Dificuldade: {difficultyLabels[level]}</span>
+      {([1, 2, 3] as const).map((step) => (
+        <span
+          key={step}
+          aria-hidden="true"
+          className={`h-2 w-4 border border-current ${step <= level ? "bg-current" : ""}`}
+        />
+      ))}
+    </span>
+  );
+}
+
+function PlaceButton(props: {
+  icon: ComponentType<IconProps>;
+  name: string;
+  detail: string;
+  label: string;
+  onClick: () => void;
+}) {
+  const { icon: Icon, name, detail, label, onClick } = props;
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className="flex items-center gap-3 rounded-xl border border-border bg-background px-4 py-2.5 text-left text-sm hover:bg-elevated"
+    >
+      <Icon className="size-10 shrink-0" />
+      <span>
+        <span className="block font-semibold">{name}</span>
+        <span className="text-text-secondary">{detail}</span>
+      </span>
+    </button>
+  );
+}
+
+const sectionTitle = "mb-2 font-serif text-lg font-bold";
+
 function Details({ details, onReset }: { details: CaseDetails; onReset: () => void }) {
   const open = useDesktop((state) => state.open);
-  const { id, title, summary, status, isActive, briefing, people, devices, folderId, notices } = details;
+  const { id, title, summary, status, isActive, briefing, people, devices, folderId, notices } =
+    details;
   const showFolder = (directoryId: string) => {
     open(applicationIds.explorer, { params: { directoryId } });
   };
 
   return (
-    <article aria-label={title} className="flex min-w-0 flex-1 flex-col">
-      <header className="flex flex-wrap items-center gap-3 border-b border-border p-4">
-        <div className="min-w-0 flex-1">
-          <h3 className="text-lg font-semibold wrap-anywhere">{title}</h3>
-          <p className="text-xs text-text-secondary">
-            {details.estimatedMinutes} min · Dificuldade: {difficultyLabels[details.difficulty]} ·
-            Versão {details.version}
-          </p>
+    <article
+      aria-label={title}
+      className="paper relative m-3 flex min-w-0 flex-1 flex-col rounded-lg border-10 border-[#ddbb82] shadow-xl shadow-black/40"
+    >
+      {/* The clip that holds the pages. */}
+      <span
+        aria-hidden="true"
+        className="absolute -top-4 left-7 h-14 w-5 rounded-full border-4 border-[#6f8794]"
+      />
+      <header className="border-b border-border py-5 pr-6 pl-18">
+        <h3 className="font-serif text-2xl leading-8 font-bold wrap-anywhere">{title}</h3>
+        <p className="mt-1 flex flex-wrap gap-x-5 text-sm text-text-secondary">
+          <span>
+            {details.estimatedMinutes} min, versão {details.version}
+          </span>
+          <Difficulty level={details.difficulty} />
+        </p>
+      </header>
+      {status === "new" ? (
+        <p className="min-h-0 flex-1 overflow-auto p-6 leading-7 select-text">{summary}</p>
+      ) : (
+        <div className="min-h-0 flex-1 overflow-auto">
+          {notices.length > 0 && (
+            <section
+              aria-label="Novidades"
+              className="border-b border-border px-6 py-4 text-sm select-text"
+            >
+              <h4 className={sectionTitle}>Novidades</h4>
+              <ul className="flex flex-col gap-2">
+                {notices.toReversed().map(({ title: heading, body }, index) => (
+                  <li key={notices.length - index} className="border-l-4 border-stamp/70 pl-3">
+                    <p className="font-semibold">{heading}</p>
+                    <p className="text-text-secondary">{body}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <div className="*:mx-0">
+            <MarkdownView text={briefing.body} />
+          </div>
+          {isActive && (
+            <section className="border-t border-border px-6 py-4">
+              <h4 className={sectionTitle}>Dispositivos e arquivos</h4>
+              <ul className="flex flex-wrap gap-2.5">
+                {devices.flatMap(({ name, kind, rootIds }) =>
+                  rootIds.map((rootId) => (
+                    <li key={rootId}>
+                      <PlaceButton
+                        icon={devicesByKind[kind].object}
+                        name={name}
+                        detail={devicesByKind[kind].label}
+                        label={`${name} (${devicesByKind[kind].label})`}
+                        onClick={() => {
+                          showFolder(rootId);
+                        }}
+                      />
+                    </li>
+                  )),
+                )}
+                <li>
+                  <PlaceButton
+                    icon={FolderObject}
+                    name="Pasta do caso"
+                    detail="Suas cópias e notas"
+                    label="Pasta do caso"
+                    onClick={() => {
+                      showFolder(folderId);
+                    }}
+                  />
+                </li>
+              </ul>
+            </section>
+          )}
+          {people.length > 0 && (
+            <section className="border-t border-border px-6 py-4 text-sm select-text">
+              <h4 className={sectionTitle}>Pessoas</h4>
+              <dl className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-x-6 gap-y-3">
+                {people.map((person) => (
+                  <div key={person.id}>
+                    <dt className="font-semibold">{person.name}</dt>
+                    <dd className="text-text-secondary">{person.description}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
         </div>
+      )}
+      <footer className="flex flex-wrap gap-2.5 border-t border-border px-6 py-3">
+        {!isActive && (
+          <Button tone="primary" onClick={() => void openCase(id)}>
+            {status === "new" ? "Iniciar caso" : "Abrir caso"}
+          </Button>
+        )}
         {isActive && (
           <Button
             tone="primary"
@@ -82,98 +226,55 @@ function Details({ details, onReset }: { details: CaseDetails; onReset: () => vo
           </Button>
         )}
         {status !== "new" && <Button onClick={onReset}>Reiniciar</Button>}
-        {!isActive && (
-          <Button tone="primary" onClick={() => void openCase(id)}>
-            {status === "new" ? "Iniciar caso" : "Abrir caso"}
-          </Button>
-        )}
-      </header>
-      {status === "new" ? (
-        <p className="p-4 text-sm leading-6 select-text">{summary}</p>
-      ) : (
-        <div className="min-h-0 flex-1 overflow-auto">
-          {notices.length > 0 && (
-            <section aria-label="Novidades" className="border-b border-border p-4 text-sm select-text">
-              <h4 className="mb-2 font-medium">Novidades</h4>
-              <ul className="flex flex-col gap-2">
-                {notices.toReversed().map(({ title: heading, body }, index) => (
-                  <li key={notices.length - index}>
-                    <p>{heading}</p>
-                    <p className="text-text-secondary">{body}</p>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          <MarkdownView text={briefing.body} />
-          {isActive && (
-            <section className="border-t border-border p-4">
-              <h4 className="mb-2 text-sm font-medium">Dispositivos e arquivos</h4>
-              <ul className="flex flex-wrap gap-2">
-                {devices.flatMap(({ name, kind, rootIds }) =>
-                  rootIds.map((rootId) => (
-                    <li key={rootId}>
-                      <Button
-                        onClick={() => {
-                          showFolder(rootId);
-                        }}
-                      >
-                        {name} ({deviceLabels[kind]})
-                      </Button>
-                    </li>
-                  )),
-                )}
-                <li>
-                  <Button
-                    onClick={() => {
-                      showFolder(folderId);
-                    }}
-                  >
-                    Pasta do caso
-                  </Button>
-                </li>
-              </ul>
-            </section>
-          )}
-          {people.length > 0 && (
-            <section className="border-t border-border p-4 text-sm select-text">
-              <h4 className="mb-2 font-medium">Pessoas</h4>
-              <dl className="flex flex-col gap-2">
-                {people.map((person) => (
-                  <div key={person.id}>
-                    <dt>{person.name}</dt>
-                    <dd className="text-text-secondary">{person.description}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          )}
-        </div>
-      )}
+      </footer>
     </article>
   );
 }
 
+const folderColors = { new: "bg-[#8daa9b]", active: "bg-[#ddbb82]", closed: "bg-[#96a6af]" };
+
+/** Folders with a tab. The open case is pulled out of the pile. */
 function CaseList(props: {
   items: CaseSummary[];
   selectedId: string | undefined;
   onSelect: (id: string) => void;
 }) {
   return (
-    <ul className="min-h-0 flex-1 overflow-auto p-2">
-      {props.items.map(({ id, title, status, isActive }) => (
-        <li key={id}>
+    <ul className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-auto p-3 pr-1">
+      {props.items.map(({ id, title, status, isActive, difficulty, deviceKinds }) => (
+        <li key={id} className={isActive ? "pl-4" : "pr-4"}>
           <button
             type="button"
             aria-current={id === props.selectedId}
             onClick={() => {
               props.onSelect(id);
             }}
-            className="w-full rounded px-3 py-2 text-left text-sm hover:bg-elevated aria-[current=true]:bg-elevated"
+            className="group block w-full text-left text-sm text-[#2b2318] outline-none"
           >
-            <span className="block truncate">{title}</span>
-            <span className={`text-xs ${isActive ? "text-accent" : "text-text-secondary"}`}>
+            <span
+              className={`relative z-1 inline-block rounded-t-lg px-4 pt-1 text-xs leading-5 font-bold ${folderColors[status]}`}
+            >
               {isActive ? "Aberto agora" : statusLabels[status]}
+            </span>
+            <span
+              className={`flex min-h-24 flex-col gap-1.5 rounded-xl rounded-tl-none p-4 shadow-md shadow-black/40 group-hover:brightness-105 group-focus-visible:outline-3 group-focus-visible:outline-accent group-aria-[current=true]:ring-3 group-aria-[current=true]:ring-bar-active ${folderColors[status]}`}
+            >
+              <span className="line-clamp-2 font-serif text-lg leading-6 font-bold wrap-anywhere">
+                {title}
+              </span>
+              <Difficulty level={difficulty} />
+              {deviceKinds.length > 0 && (
+                <span className="flex gap-2">
+                  {deviceKinds.map((kind, index) => {
+                    const { icon: Icon, label } = devicesByKind[kind];
+                    return (
+                      <span key={index} title={label}>
+                        <Icon className="size-5" />
+                      </span>
+                    );
+                  })}
+                </span>
+              )}
             </span>
           </button>
         </li>
@@ -210,17 +311,17 @@ export function CaseCenter({ windowId }: ApplicationProps) {
     <div className="relative flex h-full">
       {items.length === 0 ? (
         <div className="flex-1">
-          <Message>
+          <Message art={BriefcaseObject}>
             <p>Nenhum caso instalado. Importe um arquivo .mystery para começar.</p>
-            <ImportButton onOutcome={handleOutcome} />
+            <ImportButton tone="primary" onOutcome={handleOutcome} />
           </Message>
         </div>
       ) : (
         <>
-          <nav aria-label="Casos" className="flex w-52 shrink-0 flex-col border-r border-border">
+          <nav aria-label="Casos" className="flex w-[30%] max-w-80 min-w-52 shrink-0 flex-col">
             <CaseList items={items} selectedId={selectedId} onSelect={select} />
-            <div className="border-t border-border p-3">
-              <ImportButton onOutcome={handleOutcome} />
+            <div className="p-3">
+              <ImportButton tone="quiet" onOutcome={handleOutcome} />
             </div>
           </nav>
           {details && (

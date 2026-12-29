@@ -34,7 +34,7 @@ function Places({ places, currentId, onGo }: SidebarProps & { places: Place[] })
             onClick={() => {
               onGo(id);
             }}
-            className="flex h-8 w-full items-center gap-2 rounded px-2 text-left text-sm hover:bg-elevated aria-[current=true]:bg-elevated"
+            className="row flex h-9 w-full items-center gap-2 px-2.5 text-left text-sm aria-[current=true]:font-semibold"
           >
             <Icon className="size-4 shrink-0 text-text-secondary" />
             <span className="truncate">{name}</span>

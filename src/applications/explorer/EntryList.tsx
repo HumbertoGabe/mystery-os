@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from
 import { typeOf } from "../../desktop/entries.tsx";
 import type { VirtualEntry } from "../../services/vfs/types.ts";
 import { formatDateTime, formatSize } from "../../shared/text.ts";
+import { EvidenceChip, useCollected } from "../collected.tsx";
 import type { SortKey } from "./sorting.ts";
 
 const COLUMNS = "grid grid-cols-[minmax(8rem,1fr)_9rem_7rem_5rem] items-center gap-3";
@@ -12,7 +13,13 @@ const headers: { key: SortKey; label: string }[] = [
   { key: "size", label: "Tamanho" },
 ];
 
-function RenameField({ entry, onDone }: { entry: VirtualEntry; onDone: (name: string | null) => void }) {
+function RenameField({
+  entry,
+  onDone,
+}: {
+  entry: VirtualEntry;
+  onDone: (name: string | null) => void;
+}) {
   const [name, setName] = useState(entry.name);
   const ref = useRef<HTMLInputElement>(null);
   const isDone = useRef(false);
@@ -48,7 +55,7 @@ function RenameField({ entry, onDone }: { entry: VirtualEntry; onDone: (name: st
       onDoubleClick={(event) => {
         event.stopPropagation();
       }}
-      className="w-full min-w-0 rounded border border-accent bg-background px-1 text-sm select-text"
+      className="w-full min-w-0 rounded-md border border-accent bg-background px-1 text-sm select-text"
     />
   );
 }
@@ -72,6 +79,7 @@ type EntryListProps = {
 export function EntryList(props: EntryListProps) {
   const { entries, isGrid, sort, selectedId, renamingId, places, timeZone } = props;
   const { onSort, onSelect, onOpen, onMenu, onRename } = props;
+  const collected = useCollected();
   const ref = useRef<HTMLDivElement>(null);
 
   const moveSelection = (event: KeyboardEvent) => {
@@ -110,7 +118,9 @@ export function EntryList(props: EntryListProps) {
               className="py-1.5 text-left hover:text-text-primary"
             >
               {label}
-              {sort.key === key && <span aria-hidden="true">{sort.isDescending ? " ↓" : " ↑"}</span>}
+              {sort.key === key && (
+                <span aria-hidden="true">{sort.isDescending ? " ↓" : " ↑"}</span>
+              )}
             </button>
           ))}
         </div>
@@ -128,7 +138,7 @@ export function EntryList(props: EntryListProps) {
           if (event.target === event.currentTarget) onMenu(event, null);
         }}
         className={`min-h-0 flex-1 overflow-auto p-1 outline-none ${
-          isGrid ? "grid auto-rows-min grid-cols-[repeat(auto-fill,6.5rem)] gap-1" : ""
+          isGrid ? "grid auto-rows-min grid-cols-[repeat(auto-fill,7rem)] gap-1" : ""
         }`}
       >
         {entries.map((entry) => {
@@ -145,7 +155,9 @@ export function EntryList(props: EntryListProps) {
               />
             ) : (
               <span
-                className={isGrid ? "line-clamp-2 w-full text-xs wrap-anywhere" : "truncate"}
+                className={
+                  isGrid ? "line-clamp-2 w-full text-xs wrap-anywhere" : "truncate font-medium"
+                }
                 title={entry.name}
               >
                 {entry.name}
@@ -169,20 +181,24 @@ export function EntryList(props: EntryListProps) {
                 onSelect(entry.id);
                 onMenu(event, entry);
               }}
-              className={`rounded text-sm outline-none ${
-                isGrid ? "flex flex-col items-center gap-1.5 p-2 text-center" : `${COLUMNS} h-8 px-2`
-              } ${isSelected ? "bg-accent/20" : "hover:bg-elevated"} ${entry.isHidden ? "opacity-60" : ""}`}
+              className={`row text-sm outline-none ${
+                isGrid
+                  ? "flex flex-col items-center gap-1.5 p-2 text-center"
+                  : `${COLUMNS} h-10 px-2`
+              } ${entry.isHidden ? "opacity-60" : ""}`}
             >
               {isGrid ? (
                 <>
-                  <Icon className="size-9 shrink-0 text-accent" />
+                  <Icon className="size-12 shrink-0" />
                   {name}
+                  <EvidenceChip number={collected.ofEntry(entry)} />
                 </>
               ) : (
                 <>
                   <span className="flex min-w-0 items-center gap-2">
-                    <Icon className="size-4 shrink-0 text-accent" />
+                    <Icon className="size-7 shrink-0" />
                     {name}
+                    <EvidenceChip number={collected.ofEntry(entry)} />
                     {place && <span className="truncate text-xs text-text-secondary">{place}</span>}
                   </span>
                   <span className="text-text-secondary tabular-nums">

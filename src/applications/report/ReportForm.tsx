@@ -60,31 +60,36 @@ export function ReportForm({ caseId, draft, evidence, hints, onSubmitted }: Repo
 
   return (
     <div className="relative flex h-full flex-col text-sm">
-      <header className="border-b border-border px-5 py-3">
-        <h3 className="text-base font-semibold wrap-anywhere">{title}</h3>
-        <p className="text-xs text-text-secondary">
-          Tudo é salvo enquanto você escreve. O caso só se encerra quando você entregar o laudo.
-        </p>
-      </header>
-      <div className="min-h-0 flex-1 overflow-auto">
-        {questions.map((question, index) => (
-          <QuestionForm
-            key={question.id}
-            number={index + 1}
-            question={question}
-            answer={answerTo(question.id)}
-            evidence={evidence}
-            hints={hints?.[question.id]}
-            onHint={() => {
-              if (hints?.[question.id]?.nextLevel === 3) setAnswerHintFor(question.id);
-              else takeHint(question.id);
-            }}
-            onChange={(answer) => {
-              setAnswers((current) => ({ ...current, [question.id]: answer }));
-              reports.saveAnswer(answer).catch(reportStorageFailure);
-            }}
-          />
-        ))}
+      <div className="min-h-0 flex-1 overflow-auto bg-black/20 p-5">
+        <div className="paper mx-auto max-w-[80ch] rounded-sm px-9 pt-8 pb-3 shadow-xl shadow-black/40">
+          <header className="border-b border-border pb-3">
+            <div className="mb-3 border-b-3 border-double border-current pb-3 text-center">
+              <p className="font-serif text-3xl font-bold">Laudo pericial</p>
+              <h3 className="mt-1 text-base wrap-anywhere">{title}</h3>
+            </div>
+            <p className="text-text-secondary">
+              Tudo é salvo enquanto você escreve. O caso só se encerra quando você entregar o laudo.
+            </p>
+          </header>
+          {questions.map((question, index) => (
+            <QuestionForm
+              key={question.id}
+              number={index + 1}
+              question={question}
+              answer={answerTo(question.id)}
+              evidence={evidence}
+              hints={hints?.[question.id]}
+              onHint={() => {
+                if (hints?.[question.id]?.nextLevel === 3) setAnswerHintFor(question.id);
+                else takeHint(question.id);
+              }}
+              onChange={(answer) => {
+                setAnswers((current) => ({ ...current, [question.id]: answer }));
+                reports.saveAnswer(answer).catch(reportStorageFailure);
+              }}
+            />
+          ))}
+        </div>
       </div>
       {showsCheck && (
         <section aria-label="Conferência" className="border-t border-border bg-elevated px-5 py-3">

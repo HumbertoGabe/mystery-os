@@ -80,7 +80,7 @@ export function HexGrid({ bytes, topRow, onTopRow, selection, onSelect }: HexGri
 
   const isSelected = (offset: number) =>
     selection !== null && offset >= selection.start && offset <= selection.end;
-  const cellStyle = (offset: number) => (isSelected(offset) ? "bg-accent text-background" : "");
+  const cellStyle = (offset: number) => (isSelected(offset) ? "bg-accent text-on-accent" : "");
 
   return (
     <div className="flex h-full">

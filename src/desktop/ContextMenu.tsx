@@ -1,11 +1,13 @@
 import type { MouseEvent } from "react";
 import { create } from "zustand";
 import { Menu, type MenuItem } from "./Menu.tsx";
+import { usePreferences } from "./preferences.ts";
 import { useDesktop } from "./store.ts";
 
-const WIDTH = 288;
-const ITEM_HEIGHT = 32;
-const FRAME = 10;
+// Sizes in rem, as in Menu.tsx.
+const WIDTH = 19;
+const ITEM_HEIGHT = 2;
+const PADDING = 1.25;
 
 type OpenMenu = { id: string; x: number; y: number; items: MenuItem[] };
 
@@ -31,14 +33,17 @@ export function openContextMenu(event: MouseEvent, items: MenuItem[]): void {
 export function ContextMenu() {
   const menu = useContextMenu((state) => state.menu);
   const area = useDesktop((state) => state.area);
+  const scale = usePreferences((state) => state.scale) / 100;
   if (!menu) return null;
-  const height = menu.items.length * ITEM_HEIGHT + FRAME;
+  const rem = 16 * scale;
+  const width = WIDTH * rem;
+  const height = (menu.items.length * ITEM_HEIGHT + PADDING) * rem;
   return (
     <div
       className="absolute"
       style={{
-        width: WIDTH,
-        left: Math.max(0, Math.min(menu.x, area.width - WIDTH)),
+        width,
+        left: Math.max(0, Math.min(menu.x, area.width - width)),
         top: Math.max(0, Math.min(menu.y, area.height - height)),
       }}
     >

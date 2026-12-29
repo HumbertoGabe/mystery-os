@@ -142,8 +142,8 @@ describe("backup", () => {
 describe("preferences", () => {
   it("keeps what is valid, and replaces what is not", async () => {
     expect(await readPreferences(await newDatabase())).toEqual(defaultPreferences);
-    await db.settings.put({ key: "preferences", value: '{"accent":"teal","scale":7}' });
-    expect(await readPreferences(db)).toEqual({ ...defaultPreferences, accent: "teal" });
+    await db.settings.put({ key: "preferences", value: '{"accent":"sky","scale":7}' });
+    expect(await readPreferences(db)).toEqual({ ...defaultPreferences, accent: "sky" });
     await db.settings.put({ key: "preferences", value: "{" });
     expect(await readPreferences(db)).toEqual(defaultPreferences);
   });

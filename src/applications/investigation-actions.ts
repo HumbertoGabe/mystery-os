@@ -34,6 +34,7 @@ function announce(collected: Collected | null): void {
   notify(
     isNew ? `${nameOf(collected)} salva` : `Já é a ${nameOf(collected).toLowerCase()}`,
     isModified ? warning : evidence.title,
+    { isStamp: isNew },
   );
 }
 

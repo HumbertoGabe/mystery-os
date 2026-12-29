@@ -18,6 +18,7 @@ import type { Finding } from "../../services/evidence/types.ts";
 import type { VirtualFile } from "../../services/vfs/types.ts";
 import { Button, IconButton, inputStyle, Message } from "../../shared/components/controls.tsx";
 import { CloseIcon } from "../../shared/components/icons.tsx";
+import { SpilledCupObject } from "../../shared/components/objects.tsx";
 import { errorMessages } from "../../shared/errors.ts";
 import { decodeUtf8, formatSize } from "../../shared/text.ts";
 import { saveFinding, saveFindingTo } from "../investigation-actions.ts";
@@ -126,7 +127,7 @@ function Workbench({ file, bytes }: { file?: VirtualFile; bytes?: Uint8Array }) 
           {file && isFromFile ? `Conteúdo de ${file.name}` : "Texto digitado"}
         </label>
         {typed === null && fileText === null ? (
-          <p className="flex items-center gap-3 rounded border border-border bg-background p-2">
+          <p className="flex items-center gap-3 rounded-lg border border-border bg-background p-2">
             <span className="flex-1">
               O arquivo inteiro será decodificado ({formatSize(input.length)}).
             </span>
@@ -223,7 +224,7 @@ function Workbench({ file, bytes }: { file?: VirtualFile; bytes?: Uint8Array }) 
           </p>
         )}
         {hasOutput && (
-          <output className="min-h-16 flex-1 overflow-auto rounded border border-border bg-background p-2 font-mono text-[0.8125rem] leading-6 wrap-anywhere whitespace-pre-wrap select-text">
+          <output className="min-h-16 flex-1 overflow-auto rounded-lg border border-success/70 bg-background p-3 font-mono text-[0.8125rem] leading-6 text-success wrap-anywhere whitespace-pre-wrap select-text">
             {text === null ? hexRows(output) : text.slice(0, SHOWN_CHARS)}
           </output>
         )}
@@ -269,7 +270,8 @@ function Workbench({ file, bytes }: { file?: VirtualFile; bytes?: Uint8Array }) 
 export function Decoder({ windowId }: ApplicationProps) {
   const source = useWindowFile(windowId);
   if (source.status === "loading") return null;
-  if (source.status === "missing") return <Message>{errorMessages.fileMissing}</Message>;
+  if (source.status === "missing")
+    return <Message art={SpilledCupObject}>{errorMessages.fileMissing}</Message>;
   if (source.status === "none") return <Workbench />;
   return <Workbench key={source.file.blobId} file={source.file} bytes={source.bytes} />;
 }

@@ -1,6 +1,7 @@
 import { Component, type ReactNode } from "react";
 import { describeError, logError } from "../services/diagnostics/errors.ts";
 import { Button, Message } from "../shared/components/controls.tsx";
+import { SpilledCupObject } from "../shared/components/objects.tsx";
 import { errorMessages } from "../shared/errors.ts";
 
 type Props = { appId: string; children: ReactNode };
@@ -20,7 +21,7 @@ export class AppBoundary extends Component<Props, { hasFailed: boolean }> {
   override render() {
     if (!this.state.hasFailed) return this.props.children;
     return (
-      <Message>
+      <Message art={SpilledCupObject}>
         <div role="alert">
           <p>{errorMessages.applicationFailed.title}</p>
           <p className="max-w-sm">{errorMessages.applicationFailed.body}</p>

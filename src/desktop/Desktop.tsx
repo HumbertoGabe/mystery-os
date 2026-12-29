@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { CaseCard } from "./CaseCard.tsx";
 import { CaseNotices } from "./CaseNotices.tsx";
 import { ContextMenu, openContextMenu } from "./ContextMenu.tsx";
 import { DesktopIcons } from "./DesktopIcons.tsx";
@@ -7,7 +8,7 @@ import { Notifications } from "./notifications.tsx";
 import { listenToShortcuts } from "./shortcuts.ts";
 import { isAnyWindowVisible, TASKBAR_HEIGHT, useDesktop } from "./store.ts";
 import { Taskbar } from "./Taskbar.tsx";
-import { Wallpaper } from "./Wallpaper.tsx";
+import { Dimmer, Wallpaper } from "./Wallpaper.tsx";
 import { Window } from "./Window.tsx";
 
 function Windows() {
@@ -65,6 +66,8 @@ export function Desktop() {
         <div className="absolute inset-0" onPointerDown={unfocus}>
           <Wallpaper />
           <DesktopIcons />
+          <CaseCard />
+          <Dimmer />
         </div>
         {/* Keeps window layers below the taskbar, menus and notifications. */}
         <div className="absolute isolate">
@@ -78,22 +81,28 @@ export function Desktop() {
           setIsStartOpen((current) => !current);
         }}
       />
-      <div style={{ bottom: TASKBAR_HEIGHT }} className="pointer-events-none absolute inset-x-0 top-0">
+      <div
+        style={{ bottom: TASKBAR_HEIGHT }}
+        className="pointer-events-none absolute inset-x-0 top-0"
+      >
         <CaseNotices />
         <Notifications />
         {isStartOpen && (
-          <div className="pointer-events-auto absolute bottom-2 left-2 w-72">
+          <div className="pointer-events-auto absolute bottom-3 left-3 w-132 max-w-[calc(100vw-1.5rem)]">
             <Menu
               label="Menu iniciar"
+              columns={2}
               triggerRef={startRef}
               onClose={closeStart}
-              items={applications.filter(({ isListed }) => isListed).map(({ id, title, icon }) => ({
-                label: title,
-                icon,
-                onSelect: () => {
-                  open(id);
-                },
-              }))}
+              items={applications
+                .filter(({ isListed }) => isListed)
+                .map(({ id, title, icon }) => ({
+                  label: title,
+                  icon,
+                  onSelect: () => {
+                    open(id);
+                  },
+                }))}
             />
           </div>
         )}

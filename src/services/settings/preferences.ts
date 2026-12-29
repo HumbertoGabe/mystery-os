@@ -4,8 +4,9 @@ import type { MysteryDatabase } from "../../storage/database.ts";
 // Every field has a fallback, so a value from another version never keeps the game from opening.
 const schema = z.object({
   difficulty: z.enum(["relaxed", "normal", "realistic"]).catch("normal"),
-  wallpaper: z.enum(["contours", "grid", "plain"]).catch("contours"),
-  accent: z.enum(["blue", "teal", "violet", "amber", "rose"]).catch("blue"),
+  theme: z.enum(["night", "morning"]).catch("night"),
+  wallpaper: z.enum(["room", "plain"]).catch("room"),
+  accent: z.enum(["lamp", "green", "sky", "lilac", "rose"]).catch("lamp"),
   /** Percent. */
   scale: z.union([z.literal(90), z.literal(100), z.literal(110), z.literal(125)]).catch(100),
   hasSound: z.boolean().catch(true),

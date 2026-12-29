@@ -14,6 +14,7 @@ Describes what exists today. The full design is in
 | `src/desktop/session.ts` | Validation and repair of the saved session |
 | `src/desktop/store.ts` | Desktop state, saving and browser resize |
 | `src/desktop/*.tsx` | Shell, windows, taskbar, menus, clock, wallpaper, notifications |
+| `src/desktop/room/` | The room behind the desktop, at night and in the morning |
 | `src/applications/registry.ts` | Every application the desktop can open |
 | `src/desktop/associations.ts` | Which application opens each extension |
 | `src/services/vfs/` | Virtual file system |
@@ -207,9 +208,28 @@ keeps what was given.
 none. In the relaxed mode, `reports.submit` answers `NOT_CONFIRMED` and changes nothing until it is called
 with `isFinal`. A closed report keeps the number of hints and the mode.
 
+## Look
+
+The design is in `docs/design/sala-de-pericia/`, with the reason for each choice. It replaces section 11.3 of
+the blueprint. The timeline in its third picture is not built.
+
+- **Colors.** `src/index.css` defines them as Tailwind tokens. A component never asks for the time of the day or
+  for where it is: `[data-theme="morning"]`, `.in-use`, `.tech`, `.paper` and `.bubble` change the same names
+  for what is inside them. Text needs a contrast of 4.5:1 with its background.
+- **Objects.** `objects.tsx` has the drawings on the shelves, also used for file types and empty screens.
+  `icons.tsx` has the plain line icons for buttons. A new application needs an object of 84 × 84 that stands on
+  the bottom edge.
+- **Shelves.** `shelves.ts` chooses the columns so that every icon fits the height. Windows open beside the
+  shelves when there is room.
+- **Motion.** The room moves only with `.alive`, while no window is visible, and never with reduced motion.
+- **Counters and marks.** `badges.ts` and `collected.tsx` read only what the player already received. A new case
+  shows no devices, since how many there are would be a spoiler.
+- **Icons of files** follow the extension and never the content, so a disguised file stays disguised.
+
 ## Preferences
 
 One JSON record in the `settings` table. Each field that is missing or invalid falls back to its default.
+That is also how the colors and wallpapers of older versions become the current ones.
 They load before the first render. The scale changes the font size of the page, so sizes in the interface must
 be in `rem` and not in pixels. The minimum and initial sizes of the windows grow with it.
 

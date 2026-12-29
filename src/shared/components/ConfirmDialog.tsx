@@ -24,10 +24,10 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
         event.stopPropagation();
         if (event.key === "Escape") onClose();
       }}
-      className="absolute inset-0 z-10 grid place-content-center bg-background/70"
+      className="absolute inset-0 z-10 grid place-content-center rounded-b-2xl bg-black/50"
     >
-      <div className="w-80 rounded-md border border-border bg-elevated p-4 text-sm shadow-xl">
-        <p>{text}</p>
+      <div className="paper w-88 rounded-sm p-5 text-sm shadow-2xl shadow-black/60">
+        <p className="font-serif text-lg leading-6 font-bold">{text}</p>
         <p className="mt-1 text-text-secondary">{detail}</p>
         {children !== undefined && <div className="mt-3">{children}</div>}
         <div className="mt-4 flex justify-end gap-2">

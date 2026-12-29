@@ -7,7 +7,8 @@ import { useWindowFile } from "../../desktop/use-window-file.ts";
 import { readLock } from "../../services/crypto/locks.ts";
 import type { VirtualFile } from "../../services/vfs/types.ts";
 import { Button, IconButton, inputStyle, Message } from "../../shared/components/controls.tsx";
-import { CloseIcon, LockIcon } from "../../shared/components/icons.tsx";
+import { CloseIcon, LockIcon, OpenLockIcon } from "../../shared/components/icons.tsx";
+import { SafeObject, SpilledCupObject } from "../../shared/components/objects.tsx";
 import { errorMessages, investigationErrorMessages } from "../../shared/errors.ts";
 import { reportInvestigationError } from "../investigation-actions.ts";
 import { OpenFilePrompt } from "../OpenFilePrompt.tsx";
@@ -32,16 +33,21 @@ function UnlockForm(props: {
 
   return (
     <form
-      className="flex max-w-md flex-col gap-3"
+      className="mx-auto flex max-w-md flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
         if (state !== "busy") void unlock();
       }}
     >
-      <p className="flex items-center gap-2 font-medium wrap-anywhere">
-        <LockIcon className="size-5 shrink-0 text-accent" />
-        {file.name}
-      </p>
+      <span className="relative self-center">
+        <SafeObject className="size-28" />
+        <span
+          className={`absolute -right-3 bottom-0 grid size-11 place-content-center rounded-full ${opened ? "bg-[#b5ddc0] text-[#1f4a36]" : "bg-[#ece4ce] text-[#7a3440]"}`}
+        >
+          {opened ? <OpenLockIcon className="size-6" /> : <LockIcon className="size-6" />}
+        </span>
+      </span>
+      <p className="font-semibold wrap-anywhere">{file.name}</p>
       <label className="flex flex-col gap-1 text-text-secondary">
         Senha
         <input
@@ -65,8 +71,11 @@ function UnlockForm(props: {
         )}
       </div>
       {opened && (
-        <div className="flex items-center gap-3 rounded border border-success/50 p-3">
-          <p className="min-w-0 flex-1 wrap-anywhere">{opened.name} foi salvo {opened.parentId === file.parentId ? "na mesma pasta" : "na pasta do caso"}.</p>
+        <div className="flex items-center gap-3 rounded-lg border border-success/60 bg-success/10 p-3">
+          <p className="min-w-0 flex-1 wrap-anywhere">
+            {opened.name} foi salvo{" "}
+            {opened.parentId === file.parentId ? "na mesma pasta" : "na pasta do caso"}.
+          </p>
           <Button
             onClick={() => {
               openEntry(opened);
@@ -84,8 +93,11 @@ function Passwords({ caseId, onUse }: { caseId: string; onUse: (text: string) =>
   const passwords = useLive(`passwords:${caseId}`, () => investigation.passwords(caseId)) ?? [];
   const [text, setText] = useState("");
   return (
-    <aside aria-label="Senhas do caso" className="flex w-60 shrink-0 flex-col border-l border-border">
-      <h3 className="p-3 pb-1 font-medium">Senhas do caso</h3>
+    <aside
+      aria-label="Senhas do caso"
+      className="flex w-60 shrink-0 flex-col border-l border-border"
+    >
+      <h3 className="p-3 pb-1 font-serif text-base font-bold">Senhas do caso</h3>
       {passwords.length === 0 && (
         <p className="px-3 text-xs text-text-secondary">
           As senhas que funcionarem aparecem aqui. Você também pode anotar outras.
@@ -100,7 +112,7 @@ function Passwords({ caseId, onUse }: { caseId: string; onUse: (text: string) =>
               onClick={() => {
                 onUse(password);
               }}
-              className="min-w-0 flex-1 truncate rounded px-2 py-1 text-left font-mono text-[0.8125rem] hover:bg-elevated"
+              className="min-w-0 flex-1 truncate rounded-lg px-2 py-1 text-left font-mono text-[0.8125rem] hover:bg-elevated"
             >
               {password}
             </button>
@@ -144,10 +156,11 @@ export function Vault({ windowId }: ApplicationProps) {
   const [password, setPassword] = useState("");
 
   let content = null;
-  if (source.status === "missing") content = <Message>{errorMessages.fileMissing}</Message>;
+  if (source.status === "missing")
+    content = <Message art={SpilledCupObject}>{errorMessages.fileMissing}</Message>;
   if (source.status === "none") {
     content = (
-      <OpenFilePrompt>
+      <OpenFilePrompt art={SafeObject}>
         O Cofre abre arquivos protegidos por senha. Clique com o botão direito em um deles e escolha
         “Abrir com Cofre”.
       </OpenFilePrompt>

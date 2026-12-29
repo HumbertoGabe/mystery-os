@@ -3,15 +3,16 @@ import { investigation } from "../case-engine/workspace.ts";
 import { extensionOf } from "../services/vfs/names.ts";
 import type { VirtualEntry } from "../services/vfs/types.ts";
 import { vfs } from "../services/vfs/workspace.ts";
+import type { IconProps } from "../shared/components/icons.tsx";
 import {
-  FileIcon,
-  FolderIcon,
-  ImageIcon,
-  LockIcon,
-  TableIcon,
-  TextIcon,
-  type IconProps,
-} from "../shared/components/icons.tsx";
+  BlankPageObject,
+  FolderObject,
+  PackageObject,
+  PageObject,
+  PictureObject,
+  SafeObject,
+  TableObject,
+} from "../shared/components/objects.tsx";
 import { errorMessages } from "../shared/errors.ts";
 import { applicationIds } from "./application.ts";
 import { findAssociation } from "./associations.ts";
@@ -22,14 +23,15 @@ import { useDesktop } from "./store.ts";
 
 type FileType = { label: string; icon: ComponentType<IconProps> };
 
-const image: FileType = { label: "Imagem", icon: ImageIcon };
+const image: FileType = { label: "Imagem", icon: PictureObject };
 const fileTypes: Partial<Record<string, FileType>> = {
-  txt: { label: "Texto", icon: TextIcon },
-  md: { label: "Markdown", icon: TextIcon },
-  log: { label: "Registro", icon: TextIcon },
-  cofre: { label: "Arquivo protegido", icon: LockIcon },
-  csv: { label: "Tabela", icon: TableIcon },
-  tsv: { label: "Tabela", icon: TableIcon },
+  txt: { label: "Texto", icon: PageObject },
+  md: { label: "Markdown", icon: PageObject },
+  log: { label: "Registro", icon: PageObject },
+  cofre: { label: "Arquivo protegido", icon: SafeObject },
+  zip: { label: "Arquivo ZIP", icon: PackageObject },
+  csv: { label: "Tabela", icon: TableObject },
+  tsv: { label: "Tabela", icon: TableObject },
   png: image,
   jpg: image,
   jpeg: image,
@@ -41,10 +43,14 @@ const fileTypes: Partial<Record<string, FileType>> = {
 
 /** Judged by the name alone, as a desktop would. The bytes may tell another story. */
 export function typeOf(entry: VirtualEntry): FileType {
-  if (entry.kind === "directory") return { label: "Pasta", icon: FolderIcon };
-  const extension = extensionOf(entry.name);
+  if (entry.kind === "directory") return { label: "Pasta", icon: FolderObject };
+  return typeOfName(entry.name);
+}
+
+export function typeOfName(name: string): FileType {
+  const extension = extensionOf(name);
   const label = extension === "" ? "Arquivo" : `Arquivo ${extension.toUpperCase()}`;
-  return fileTypes[extension] ?? { label, icon: FileIcon };
+  return fileTypes[extension] ?? { label, icon: BlankPageObject };
 }
 
 /** Other applications examine the file without showing its content. */

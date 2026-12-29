@@ -1,10 +1,11 @@
 import { applicationIds } from "../desktop/application.ts";
 import { useDesktop } from "../desktop/store.ts";
 import { Button, Message } from "../shared/components/controls.tsx";
+import { BriefcaseObject } from "../shared/components/objects.tsx";
 
 export function NoCase({ children }: { children: string }) {
   return (
-    <Message>
+    <Message art={BriefcaseObject}>
       <p>{children}</p>
       <Button
         tone="primary"

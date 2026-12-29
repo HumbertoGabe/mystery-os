@@ -9,7 +9,8 @@ Installed versions. `package-lock.json` is authoritative. Requires Node.js 22.18
 | Package | Version | Purpose |
 |---|---|---|
 | react, react-dom | 19.3.1 | Interface |
-| @fontsource-variable/inter | 6.0.1 | Interface font, bundled locally |
+| @fontsource-variable/figtree | 6.0.0 | Interface font, bundled locally |
+| @fontsource/averia-serif-libre | 6.0.0 | Font of titles, bundled locally |
 | @fontsource-variable/jetbrains-mono | 6.0.1 | Font for technical data, bundled locally |
 | exifr | 7.1.3 | Reads embedded image metadata |
 | zustand | 5.1.1 | Window, context menu and notification state |

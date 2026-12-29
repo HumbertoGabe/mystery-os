@@ -8,8 +8,10 @@ import { useLive } from "../../desktop/use-live.ts";
 import { foldText } from "../../services/vfs/names.ts";
 import { IconButton, inputStyle, Message } from "../../shared/components/controls.tsx";
 import { EvidenceIcon } from "../../shared/components/icons.tsx";
+import { PhoneObject, SleepingCatObject } from "../../shared/components/objects.tsx";
 import { formatDateTime } from "../../shared/text.ts";
 import { Attachments } from "../Attachments.tsx";
+import { EvidenceChip, useCollected } from "../collected.tsx";
 import { saveMessage } from "../investigation-actions.ts";
 import { NoCase } from "../NoCase.tsx";
 
@@ -20,11 +22,25 @@ function split(sentAt: string, timeZone: string) {
 }
 
 function matches({ sender, text, attachments }: ChatMessage, wanted: string): boolean {
-  return foldText([sender, text, ...attachments.map(({ name }) => name)].join("\n")).includes(wanted);
+  return foldText([sender, text, ...attachments.map(({ name }) => name)].join("\n")).includes(
+    wanted,
+  );
+}
+
+function Avatar({ name, isOwner }: { name: string; isOwner: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`grid size-9 shrink-0 place-content-center rounded-full font-bold text-[#2b2318] ${isOwner ? "bg-[#e3b878]" : "bg-[#a9cfc2]"}`}
+    >
+      {Array.from(name)[0]?.toUpperCase()}
+    </span>
+  );
 }
 
 function ChatView({ caseId, chat, messageId }: { caseId: string; chat: Chat; messageId?: string }) {
   const { title, participants, deviceName, timeZone, messages } = chat;
+  const collected = useCollected();
   const found = useRef<HTMLLIElement>(null);
   const ids = messages.map(({ id }) => id).join(" ");
 
@@ -37,11 +53,15 @@ function ChatView({ caseId, chat, messageId }: { caseId: string; chat: Chat; mes
 
   return (
     <section aria-label={`Conversa: ${title}`} className="flex min-w-0 flex-1 flex-col">
-      <header className="border-b border-border px-4 py-3">
-        <h3 className="font-semibold wrap-anywhere">{title}</h3>
-        <p className="text-xs text-text-secondary wrap-anywhere">
-          {deviceName} · {participants.join(", ")} · {timeZone}
-        </p>
+      <header className="flex items-center gap-3 border-b border-border bg-elevated/60 px-4 py-3">
+        <Avatar name={title} isOwner={false} />
+        <div className="min-w-0 flex-1">
+          <h3 className="font-serif text-lg leading-6 font-bold wrap-anywhere">{title}</h3>
+          <p className="text-xs text-text-secondary wrap-anywhere">
+            <span className="font-semibold text-accent">Extraída de: {deviceName}</span> ·{" "}
+            {participants.join(", ")} · {timeZone}
+          </p>
+        </div>
       </header>
       <ol className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto p-4">
         {messages.map(({ id, sender, sentAt, text, attachments }, index) => {
@@ -53,27 +73,31 @@ function ChatView({ caseId, chat, messageId }: { caseId: string; chat: Chat; mes
           return (
             <li key={id} ref={id === messageId ? found : undefined} className="flex flex-col">
               {isNewDay && (
-                <p className="my-2 self-center rounded-full bg-elevated px-3 py-0.5 text-xs text-text-secondary">
+                <p className="my-2 self-center rounded-full bg-background px-3.5 py-0.5 text-xs text-text-secondary">
                   {day}
                 </p>
               )}
               <div
-                className={`group flex max-w-[80%] items-start gap-1 ${isOwner ? "flex-row-reverse self-end" : "self-start"}`}
+                className={`group flex max-w-[85%] items-end gap-2 ${isOwner ? "flex-row-reverse self-end" : "self-start"}`}
               >
+                <Avatar name={sender} isOwner={isOwner} />
                 <div
-                  className={`min-w-0 rounded-lg px-3 py-2 text-sm ${isOwner ? "bg-accent/20" : "bg-elevated"} ${id === messageId ? "ring-2 ring-accent" : ""}`}
+                  className={`bubble min-w-0 rounded-2xl px-3.5 py-2 text-sm ${isOwner ? "bg-[#6b563d]" : "bg-[#41665f]"} ${id === messageId ? "ring-3 ring-accent" : ""}`}
                 >
-                  <p className="text-xs font-medium text-accent">{sender}</p>
+                  <p className="text-xs font-bold">{sender}</p>
                   {text !== "" && (
-                    <p className="leading-6 wrap-anywhere whitespace-pre-wrap select-text">{text}</p>
+                    <p className="leading-6 wrap-anywhere whitespace-pre-wrap select-text">
+                      {text}
+                    </p>
                   )}
                   <Attachments files={attachments} />
                   <p className="mt-1 text-right text-xs text-text-secondary">{time}</p>
                 </div>
+                <EvidenceChip number={collected.ofItem(id)} />
                 <IconButton
                   label="Salvar como evidência"
                   onClick={() => void saveMessage(caseId, id)}
-                  className="opacity-40 group-hover:opacity-100 focus-visible:opacity-100"
+                  className="opacity-60 group-hover:opacity-100 focus-visible:opacity-100"
                 >
                   <EvidenceIcon />
                 </IconButton>
@@ -86,8 +110,7 @@ function ChatView({ caseId, chat, messageId }: { caseId: string; chat: Chat; mes
   );
 }
 
-const rowStyle =
-  "w-full rounded px-3 py-2 text-left text-sm hover:bg-elevated aria-[current=true]:bg-elevated";
+const rowStyle = "row w-full px-3 py-2 text-left text-sm";
 
 export function MessagesApp({ windowId }: ApplicationProps) {
   const params = useDesktop((state) => state.windows[windowId]?.params);
@@ -98,7 +121,11 @@ export function MessagesApp({ windowId }: ApplicationProps) {
   if (data === null) return <NoCase>Abra um caso para ler conversas.</NoCase>;
   const { caseId, chats } = data;
   if (chats.length === 0) {
-    return <Message>Nenhum dispositivo deste caso tem conversas até agora.</Message>;
+    return (
+      <Message art={SleepingCatObject}>
+        Nenhum dispositivo deste caso tem conversas até agora.
+      </Message>
+    );
   }
 
   const selected = chats.find(({ id }) => id === params?.chat);
@@ -144,7 +171,7 @@ export function MessagesApp({ windowId }: ApplicationProps) {
                   }}
                   className={rowStyle}
                 >
-                  <span className="block truncate font-medium">{chat.title}</span>
+                  <span className="block truncate font-semibold">{chat.title}</span>
                   <span className="block truncate text-xs text-text-secondary">
                     {chat.deviceName}
                     {last && ` · ${formatDateTime(last.sentAt, chat.timeZone)}`}
@@ -182,7 +209,7 @@ export function MessagesApp({ windowId }: ApplicationProps) {
         />
       ) : (
         <div className="flex-1">
-          <Message>Escolha uma conversa para ler.</Message>
+          <Message art={PhoneObject}>Escolha uma conversa para ler.</Message>
         </div>
       )}
     </div>

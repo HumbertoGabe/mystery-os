@@ -1,0 +1,371 @@
+import type { ReactNode } from "react";
+import type { IconProps } from "./icons.tsx";
+
+/** Drawn things of the room, unlike the plain line icons. They stand on the bottom edge. */
+function object(children: ReactNode, viewBox = "0 0 84 84") {
+  return function RoomObject({ className = "size-6" }: IconProps) {
+    return (
+      <svg viewBox={viewBox} aria-hidden="true" className={className}>
+        {children}
+      </svg>
+    );
+  };
+}
+
+export const BrandObject = object(
+  <>
+    <circle cx="38" cy="36" r="25" fill="#EDB765" />
+    <circle cx="38" cy="36" r="19" fill="#23393A" />
+    <path d="M27 42q-2-17 11-17t11 17M33 47q-3-14 5-14t5 14M38 41v8" fill="none" stroke="#EDB765" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M57 56 72 72" fill="none" stroke="#B98550" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" />
+  </>,
+);
+
+export const BriefcaseObject = object(
+  <>
+    <path d="M30 32v-8q0-5 5-5h14q5 0 5 5v8" fill="none" stroke="#5A3A2C" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+    <rect x="7" y="30" width="70" height="52" rx="7" fill="#A56B47" />
+    <rect x="7" y="30" width="70" height="24" rx="7" fill="#B97C54" />
+    <path d="M7 50h70v5H7z" fill="#8A5638" />
+    <rect x="17" y="30" width="8" height="52" fill="#8A5638" />
+    <rect x="59" y="30" width="8" height="52" fill="#8A5638" />
+    <rect x="36" y="46" width="12" height="14" rx="3" fill="#E8C27A" />
+    <circle cx="42" cy="53" r="2" fill="#6E4A26" />
+  </>,
+);
+
+export const PhoneObject = object(
+  <>
+    <rect x="18" y="8" width="40" height="74" rx="8" fill="#38474F" />
+    <rect x="22" y="15" width="32" height="56" rx="3" fill="#A9CBC6" />
+    <circle cx="38" cy="76.5" r="2.2" fill="#8FA0A6" />
+    <rect x="26" y="22" width="20" height="10" rx="4" fill="#F5ECD6" />
+    <rect x="31" y="37" width="20" height="10" rx="4" fill="#6C9C95" />
+    <path d="M46 44h28q6 0 6 6v14q0 6-6 6H60l-8 8v-8h-6q-6 0-6-6V50q0-6 6-6z" fill="#EDB765" />
+    <circle cx="51" cy="57" r="2.6" fill="#6B4720" />
+    <circle cx="60" cy="57" r="2.6" fill="#6B4720" />
+    <circle cx="69" cy="57" r="2.6" fill="#6B4720" />
+  </>,
+);
+
+export const CipherWheelObject = object(
+  <>
+    <circle cx="42" cy="45" r="36" fill="#A56B47" />
+    <circle cx="42" cy="45" r="31" fill="#EADFC4" />
+    <path d="M42 17v5" fill="none" stroke="#8A6A48" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(0 42 45)" />
+    <path d="M42 17v5" fill="none" stroke="#8A6A48" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(15 42 45)" />
+    <path d="M42 17v5" fill="none" stroke="#8A6A48" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(30 42 45)" />
+    <path d="M42 17v5" fill="none" stroke="#8A6A48" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(45 42 45)" />
+    <path d="M42 17v5" fill="none" stroke="#8A6A48" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(60 42 45)" />
+    <path d="M42 17v5" fill="none" stroke="#8A6A48" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(75 42 45)" />
+    <path d="M42 17v5" fill="none" stroke="#8A6A48" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(90 42 45)" />
+    <path d="M42 17v5" fill="none" stroke="#8A6A48" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(105 42 45)" />
+    <path d="M42 17v5" fill="none" stroke="#8A6A48" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(120 42 45)" />
+    <path d="M42 17v5" fill="none" stroke="#8A6A48" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(135 42 45)" />
+    <path d="M42 17v5" fill="none" stroke="#8A6A48" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(150 42 45)" />
+    <path d="M42 17v5" fill="none" stroke="#8A6A48" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(165 42 45)" />
+    <path d="M42 17v5" fill="none" stroke="#8A6A48" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(180 42 45)" />
+    <path d="M42 17v5" fill="none" stroke="#8A6A48" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(195 42 45)" />
+    <path d="M42 17v5" fill="none" stroke="#8A6A48" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(210 42 45)" />
+    <path d="M42 17v5" fill="none" stroke="#8A6A48" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(225 42 45)" />
+    <path d="M42 17v5" fill="none" stroke="#8A6A48" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(240 42 45)" />
+    <path d="M42 17v5" fill="none" stroke="#8A6A48" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(255 42 45)" />
+    <path d="M42 17v5" fill="none" stroke="#8A6A48" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(270 42 45)" />
+    <path d="M42 17v5" fill="none" stroke="#8A6A48" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(285 42 45)" />
+    <path d="M42 17v5" fill="none" stroke="#8A6A48" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(300 42 45)" />
+    <path d="M42 17v5" fill="none" stroke="#8A6A48" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(315 42 45)" />
+    <path d="M42 17v5" fill="none" stroke="#8A6A48" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(330 42 45)" />
+    <path d="M42 17v5" fill="none" stroke="#8A6A48" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(345 42 45)" />
+    <circle cx="42" cy="45" r="20" fill="#7FA58F" />
+    <path d="M42 28v4" fill="none" stroke="#F5ECD6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(7 42 45)" />
+    <path d="M42 28v4" fill="none" stroke="#F5ECD6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(37 42 45)" />
+    <path d="M42 28v4" fill="none" stroke="#F5ECD6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(67 42 45)" />
+    <path d="M42 28v4" fill="none" stroke="#F5ECD6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(97 42 45)" />
+    <path d="M42 28v4" fill="none" stroke="#F5ECD6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(127 42 45)" />
+    <path d="M42 28v4" fill="none" stroke="#F5ECD6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(157 42 45)" />
+    <path d="M42 28v4" fill="none" stroke="#F5ECD6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(187 42 45)" />
+    <path d="M42 28v4" fill="none" stroke="#F5ECD6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(217 42 45)" />
+    <path d="M42 28v4" fill="none" stroke="#F5ECD6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(247 42 45)" />
+    <path d="M42 28v4" fill="none" stroke="#F5ECD6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(277 42 45)" />
+    <path d="M42 28v4" fill="none" stroke="#F5ECD6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(307 42 45)" />
+    <path d="M42 28v4" fill="none" stroke="#F5ECD6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(337 42 45)" />
+    <circle cx="42" cy="45" r="5" fill="#E8C27A" />
+    <path d="M42 10l5 9H37z" fill="#B5505A" />
+    <rect x="30" y="79" width="24" height="4" rx="2" fill="#6B4531" />
+  </>,
+);
+
+export const EvidenceBagObject = object(
+  <>
+    <path d="M14 20h56l4 58q0 4-4 4H14q-4 0-4-4z" fill="#C9D9D6" opacity=".92" />
+    <rect x="12" y="14" width="60" height="13" rx="2" fill="#B5505A" />
+    <path d="M20 20.500h44" fill="none" stroke="#E9B9B5" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+    <rect x="18" y="33" width="30" height="16" rx="2" fill="#F5ECD6" />
+    <path d="M23 39h20M23 44h13" fill="none" stroke="#A79C80" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    <g transform="rotate(24 48 62)">
+    <path d="M44 62h22M60 62v7M66 62v6" fill="none" stroke="#B98B3E" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx="36" cy="62" r="9" fill="#D9A84E" />
+    <circle cx="36" cy="62" r="4" fill="#C9D9D6" />
+    </g>
+  </>,
+);
+
+export const FileBoxObject = object(
+  <>
+    <path d="M12 24h24l6 8h32v50H12z" fill="#7FA58F" />
+    <path d="M18 18h46v40H18z" fill="#EFE8D2" transform="rotate(-4 40 40)" />
+    <path d="M27 28h28M27 35h22" fill="none" stroke="#B9AF93" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M6 42h72l-6 40H12z" fill="#9CC0A7" />
+    <rect x="30" y="54" width="24" height="12" rx="2" fill="#EFE8D2" />
+    <path d="M35 60h14" fill="none" stroke="#7FA58F" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+  </>,
+);
+
+export const FolderObject = object(
+  <>
+    <path d="M8 20h26l7 9h35v45q0 4-4 4H12q-4 0-4-4z" fill="#C99B5B" />
+    <path d="M8 36h68v38q0 4-4 4H12q-4 0-4-4z" fill="#E3BC7C" />
+  </>,
+);
+
+export const CalculatorObject = object(
+  <>
+    <rect x="16" y="8" width="52" height="74" rx="7" fill="#D8CDB2" />
+    <rect x="22" y="15" width="40" height="16" rx="3" fill="#54685F" />
+    <path d="M39 18l-3 10M48 18l-3 10M34 21h16M33 25.500h16" fill="none" stroke="#CBE3B5" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    <rect x="22" y="37" width="11" height="7.5" rx="2" fill="#8E8468" />
+    <rect x="36.5" y="37" width="11" height="7.5" rx="2" fill="#8E8468" />
+    <rect x="51" y="37" width="11" height="7.5" rx="2" fill="#B5505A" />
+    <rect x="22" y="47.5" width="11" height="7.5" rx="2" fill="#8E8468" />
+    <rect x="36.5" y="47.5" width="11" height="7.5" rx="2" fill="#8E8468" />
+    <rect x="51" y="47.5" width="11" height="7.5" rx="2" fill="#B5505A" />
+    <rect x="22" y="58" width="11" height="7.5" rx="2" fill="#8E8468" />
+    <rect x="36.5" y="58" width="11" height="7.5" rx="2" fill="#8E8468" />
+    <rect x="51" y="58" width="11" height="7.5" rx="2" fill="#B5505A" />
+    <rect x="22" y="68.5" width="11" height="7.5" rx="2" fill="#8E8468" />
+    <rect x="36.5" y="68.5" width="11" height="7.5" rx="2" fill="#8E8468" />
+    <rect x="51" y="68.5" width="11" height="7.5" rx="2" fill="#EDB765" />
+  </>,
+);
+
+export const MicroscopeObject = object(
+  <>
+    <path d="M16 82q0-8 10-8h34q10 0 10 8z" fill="#4C5F69" />
+    <path d="M50 74Q74 62 64 40 58 28 44 28" fill="none" stroke="#6F8794" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
+    <rect x="22" y="58" width="34" height="6" rx="2" fill="#4C5F69" />
+    <g transform="rotate(-24 38 34)">
+    <rect x="29" y="10" width="18" height="30" rx="3" fill="#D8E0E0" />
+    <rect x="31" y="4" width="14" height="9" rx="2" fill="#4C5F69" />
+    <rect x="29" y="28" width="18" height="5" fill="#E8C27A" />
+    <rect x="33" y="40" width="10" height="12" rx="2" fill="#879FAB" />
+    </g>
+    <circle cx="62" cy="50" r="6" fill="#E8C27A" />
+    <rect x="32" y="54" width="15" height="4" fill="#A9CBC6" />
+  </>,
+);
+
+export const LaptopObject = object(
+  <>
+    <rect x="14" y="20" width="56" height="42" rx="5" fill="#4C5F69" />
+    <rect x="19" y="25" width="46" height="32" rx="2" fill="#A9CBC6" />
+    <path d="M33 50V38l7-6 7 6v12z" fill="#6C9C95" />
+    <path d="M6 62h72l-4 12H10z" fill="#879FAB" />
+    <rect x="34" y="64" width="16" height="4" rx="2" fill="#5C727E" />
+  </>,
+);
+
+export const LetterObject = object(
+  <>
+    <rect x="6" y="28" width="72" height="52" rx="4" fill="#EADFC4" />
+    <path d="M6 32 36 58h12L78 32v44q0 4-4 4H10q-4 0-4-4z" fill="#F5ECD6" />
+    <path d="M8 28h68q3 2 1 4L46 58q-4 3-8 0L7 32q-2-2 1-4z" fill="#DCCDA8" />
+    <circle cx="42" cy="56" r="11" fill="#B5505A" />
+    <circle cx="42" cy="56" r="7.5" fill="#C9656D" />
+    <path d="M39 56l2.5 2.5 4.500-5" fill="none" stroke="#F6DDD9" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+  </>,
+);
+
+export const LabelObject = object(
+  <>
+    <g transform="rotate(-14 42 46)">
+    <path d="M12 40 28 24h46q4 0 4 4v32q0 4-4 4H28L12 48z" fill="#E5C58B" />
+    <circle cx="26" cy="44" r="4.5" fill="#5B4630" />
+    <path d="M40 36h28M40 44h28M40 52h16" fill="none" stroke="#94713F" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    </g>
+    <path d="M19 47Q0 58 8 70t24 8" fill="none" stroke="#B5505A" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+  </>,
+);
+
+export const NotebookObject = object(
+  <>
+    <rect x="14" y="14" width="50" height="68" rx="4" fill="#6F87A0" />
+    <rect x="20" y="14" width="44" height="68" rx="3" fill="#F0E7CF" />
+    <path d="M28 28h28M28 37h28M28 46h28M28 55h18" fill="none" stroke="#BDB192" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M11 22h9" fill="none" stroke="#4C5F69" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M11 33h9" fill="none" stroke="#4C5F69" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M11 44h9" fill="none" stroke="#4C5F69" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M11 55h9" fill="none" stroke="#4C5F69" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M11 66h9" fill="none" stroke="#4C5F69" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M11 77h9" fill="none" stroke="#4C5F69" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    <g transform="rotate(28 66 54)">
+    <rect x="61" y="26" width="10" height="40" fill="#EDB765" />
+    <rect x="61" y="20" width="10" height="7" rx="2" fill="#C9656D" />
+    <path d="M61 66h10l-5 12z" fill="#EADFC4" />
+    </g>
+  </>,
+);
+
+export const ClipboardObject = object(
+  <>
+    <rect x="13" y="10" width="58" height="72" rx="5" fill="#A56B47" />
+    <rect x="19" y="18" width="46" height="58" rx="2" fill="#F5ECD6" />
+    <rect x="30" y="5" width="24" height="12" rx="4" fill="#879FAB" />
+    <path d="M26 30h32M26 38h32M26 46h20" fill="none" stroke="#A79C80" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx="52" cy="62" r="8.5" fill="#B5505A" />
+    <path d="M48.500 62l2.500 2.500 4.500-5" fill="none" stroke="#F6DDD9" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+  </>,
+);
+
+export const TableObject = object(
+  <>
+    <rect x="12" y="8" width="60" height="70" rx="4" fill="#F0E7CF" />
+    <rect x="12" y="8" width="60" height="15" rx="4" fill="#7FA58F" />
+    <path d="M12 38h60M12 52h60M12 65h60M32 23v55M52 23v55" fill="none" stroke="#B9AF93" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+  </>,
+);
+
+export const ComputerObject = object(
+  <>
+    <rect x="8" y="12" width="68" height="54" rx="7" fill="#D3C7AB" />
+    <rect x="15" y="19" width="54" height="38" rx="5" fill="#26403B" />
+    <path d="M24 30l8 7-8 7" fill="none" stroke="#A9DDAA" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M38 45h14" fill="none" stroke="#A9DDAA" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx="66" cy="61.5" r="2" fill="#B5505A" />
+    <path d="M30 66h24l4 10H26z" fill="#B5A98A" />
+    <rect x="16" y="75" width="52" height="7" rx="3" fill="#D3C7AB" />
+  </>,
+);
+
+export const PageObject = object(
+  <>
+    <rect x="15" y="6" width="54" height="72" rx="4" fill="#F0E7CF" stroke="#B8AB86" strokeWidth="1.5" />
+    <path d="M25 22h34M25 34h34M25 46h34M25 58h20" fill="none" stroke="#A79C80" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+  </>,
+);
+
+export const SafeObject = object(
+  <>
+    <rect x="8" y="14" width="68" height="62" rx="6" fill="#6F8794" />
+    <rect x="14" y="20" width="56" height="50" rx="4" fill="#879FAB" />
+    <rect x="14" y="76" width="12" height="6" fill="#4C5F69" />
+    <rect x="58" y="76" width="12" height="6" fill="#4C5F69" />
+    <circle cx="38" cy="45" r="16" fill="#5C727E" />
+    <circle cx="38" cy="45" r="11" fill="#D8E0E0" />
+    <path d="M38 45V37" fill="none" stroke="#B5505A" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M28 45h2M48 45h-2M38 55v-2" fill="none" stroke="#5C727E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M62 36v18" fill="none" stroke="#E8C27A" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+  </>,
+);
+
+export const PictureObject = object(
+  <>
+    <rect x="8" y="14" width="68" height="60" rx="3" fill="#B98550" />
+    <rect x="15" y="21" width="54" height="46" fill="#A9C6CF" />
+    <circle cx="56" cy="33" r="6" fill="#F5E3AE" />
+    <path d="M15 67V55l14-14 14 14 8-7 18 14v5z" fill="#6F9A78" />
+    <path d="M15 67v-5q20-8 54 0v5z" fill="#4F7665" />
+    <path d="M22 74h8l-5 8h-7zM54 74h8l4 8h-7z" fill="#8A5638" />
+  </>,
+);
+
+export const PackageObject = object(
+  <>
+    <rect x="10" y="18" width="64" height="58" rx="5" fill="#B98550" />
+    <rect x="10" y="18" width="64" height="14" rx="5" fill="#A06F40" />
+    <rect x="37" y="18" width="10" height="58" fill="#E3BC7C" />
+    <path d="M42 24v4M42 34v4M42 44v4" fill="none" stroke="#8A5638" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+    <rect x="35" y="52" width="14" height="14" rx="3" fill="#8A5638" />
+  </>,
+);
+
+export const CardIndexObject = object(
+  <>
+    <rect x="14" y="12" width="46" height="34" rx="3" fill="#EADFC4" transform="rotate(-5 37 29)" />
+    <rect x="18" y="18" width="46" height="30" rx="3" fill="#F5ECD6" />
+    <path d="M24 26h16M24 33h12" stroke="#A79C80" strokeWidth="2.5" strokeLinecap="round" />
+    <rect x="8" y="40" width="68" height="42" rx="5" fill="#8A5638" />
+    <rect x="13" y="45" width="58" height="32" rx="3" fill="#B97C54" />
+    <rect x="29" y="50" width="26" height="10" rx="2" fill="#F5ECD6" />
+    <circle cx="42" cy="68" r="3.5" fill="#E8C27A" />
+    <path d="m68 34 9 10" stroke="#5A3A2C" strokeWidth="6" strokeLinecap="round" />
+    <circle cx="59" cy="24" r="12" fill="#A9CBC6" fillOpacity=".75" stroke="#4C5F69" strokeWidth="5" />
+  </>,
+);
+
+export const ControlPanelObject = object(
+  <>
+    <path d="M30 28v-7q0-5 5-5h14q5 0 5 5v7" fill="none" stroke="#5A3A2C" strokeWidth="5" />
+    <rect x="8" y="26" width="68" height="56" rx="7" fill="#A56B47" />
+    <rect x="14" y="32" width="56" height="44" rx="4" fill="#EADFC4" />
+    <path d="M26 39v30M42 39v30M58 39v30" stroke="#A79C80" strokeWidth="3" strokeLinecap="round" />
+    <rect x="19" y="56" width="14" height="8" rx="2.5" fill="#B5505A" />
+    <rect x="35" y="42" width="14" height="8" rx="2.5" fill="#6C9C95" />
+    <rect x="51" y="50" width="14" height="8" rx="2.5" fill="#EDB765" />
+  </>,
+);
+
+export const PenDriveObject = object(
+  <>
+    <g transform="rotate(-18 42 48)">
+      <rect x="32" y="10" width="20" height="24" rx="2" fill="#D8E0E0" />
+      <path d="M38 17v6M46 17v6" stroke="#6F8794" strokeWidth="4" />
+      <rect x="26" y="32" width="32" height="48" rx="7" fill="#4C5F69" />
+      <rect x="26" y="46" width="32" height="8" fill="#EDB765" />
+      <circle cx="42" cy="69" r="4" fill="#A9CBC6" />
+    </g>
+  </>,
+);
+
+export const BlankPageObject = object(
+  <>
+    <path d="M15 10q0-4 4-4h34l16 16v52q0 4-4 4H19q-4 0-4-4z" fill="#F0E7CF" stroke="#B8AB86" strokeWidth="1.5" />
+    <path d="M53 6l16 16H57q-4 0-4-4z" fill="#CFC3A0" />
+  </>,
+);
+
+export const BadgeObject = object(
+  <>
+    <path d="m28 4 14 20L56 4" fill="none" stroke="#B5505A" strokeWidth="6" strokeLinejoin="round" />
+    <rect x="12" y="22" width="60" height="58" rx="6" fill="#F0E7CF" />
+    <rect x="34" y="27" width="16" height="5" rx="2.5" fill="#A79C80" />
+    <rect x="20" y="39" width="20" height="23" rx="2" fill="#A9CBC6" />
+    <circle cx="30" cy="47" r="4.5" fill="#4C5F69" />
+    <path d="M22 62q0-9 8-9t8 9z" fill="#4C5F69" />
+    <path d="M47 43h17M47 52h17M21 71h42" stroke="#A79C80" strokeWidth="3" strokeLinecap="round" />
+  </>,
+);
+
+export const SpilledCupObject = object(
+  <>
+    <path d="M4 76q0-7 14-7h42q18 0 18 7 0 6-37 6T4 76z" fill="#8A5F42" />
+    <path d="M46 44q0-16 12-16t11 17" fill="none" stroke="#A9C6BE" strokeWidth="6" />
+    <path d="M30 42h38q8 0 8 9v15q0 9-8 9H30z" fill="#BBD4CB" />
+    <ellipse cx="30" cy="58.500" rx="7" ry="16.500" fill="#A9C6BE" />
+    <ellipse cx="30" cy="60" rx="4.500" ry="12.500" fill="#8A5F42" />
+  </>,
+);
+
+export const SleepingCatObject = object(
+  <>
+    <path d="M618 706q-26-2-20-26 8-34 52-42 62-14 104 12 34 22 26 56z" fill="#C98B58" />
+    <path d="M672 640q8 14 4 26M698 636q9 14 5 30M724 641q9 12 6 28" fill="none" stroke="#A96E42" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M590 706q-10-30 4-46l4-20 16 11q11-3 22 0l15-12 5 22q12 22-2 38-12 12-34 11-20 1-30-4z" fill="#DDA573" stroke="#B5764A" strokeWidth="2" />
+    <path d="M600 650l2-6 8 6zM650 645l-2 8-7-5z" fill="#B5706A" />
+    <path d="M606 676q6 5 12 0M632 676q6 5 12 0" fill="none" stroke="#5B3A2A" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M622 683h7l-3.500 4z" fill="#9C5650" />
+    <path d="M625.500 687v3M600 688l-14-2M601 692l-13 3M650 688l14-2M649 692l13 3" fill="none" stroke="#8A5B3E" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M776 700q-40 16-98 6-20-4-14-12" fill="none" stroke="#B5764A" strokeWidth="14" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M664 694l4 6" fill="none" stroke="#F0DCC0" strokeWidth="13" strokeLinecap="round" strokeLinejoin="round" />
+  </>,
+  "578 622 212 98",
+);

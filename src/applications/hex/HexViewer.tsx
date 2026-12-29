@@ -14,6 +14,7 @@ import {
 import { describeType } from "../../services/forensics/signatures.ts";
 import type { VirtualFile } from "../../services/vfs/types.ts";
 import { Button, inputStyle, Message } from "../../shared/components/controls.tsx";
+import { MicroscopeObject, SpilledCupObject } from "../../shared/components/objects.tsx";
 import { errorMessages } from "../../shared/errors.ts";
 import { saveFinding } from "../investigation-actions.ts";
 import { OpenFilePrompt } from "../OpenFilePrompt.tsx";
@@ -215,10 +216,11 @@ function FileBytes({ file, bytes }: { file: VirtualFile; bytes: Uint8Array }) {
 export function HexViewer({ windowId }: ApplicationProps) {
   const source = useWindowFile(windowId);
   if (source.status === "loading") return null;
-  if (source.status === "missing") return <Message>{errorMessages.fileMissing}</Message>;
+  if (source.status === "missing")
+    return <Message art={SpilledCupObject}>{errorMessages.fileMissing}</Message>;
   if (source.status === "none") {
     return (
-      <OpenFilePrompt>
+      <OpenFilePrompt art={MicroscopeObject}>
         Os bytes mostram o que o arquivo é de verdade. Clique com o botão direito em um arquivo e
         escolha “Abrir com Visualizador hexadecimal”.
       </OpenFilePrompt>

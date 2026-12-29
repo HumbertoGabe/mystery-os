@@ -71,6 +71,18 @@ describe("openWindow", () => {
     expect(windowOf(state, "d").title).toBe("Vários (2)");
   });
 
+  it("opens windows beside the shelves, as far as they fit", () => {
+    const wide = { width: 1920, height: 1000 };
+    let state = emptyWindowManager;
+    for (const id of ["a", "b", "c"]) state = openWindow(state, multiple, wide, id);
+    for (const { bounds } of Object.values(state.windows)) {
+      expect(bounds.x).toBeGreaterThanOrEqual(380);
+    }
+    const { width } = windowOf(state, "a").bounds;
+    const narrow = openWindow(emptyWindowManager, multiple, { ...wide, width: width + 200 }, "a");
+    expect(windowOf(narrow, "a").bounds.x).toBe(200);
+  });
+
   it("keeps every window inside the area, however many are open", () => {
     const state = withWindows(...Array.from({ length: 60 }, (_, index) => `w${String(index)}`));
     for (const { bounds } of Object.values(state.windows)) {

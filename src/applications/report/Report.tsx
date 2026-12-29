@@ -48,8 +48,7 @@ export function Report({ windowId }: ApplicationProps) {
   if (!current && !chosen) {
     return <NoCase>Abra um caso para responder aos quesitos.</NoCase>;
   }
-  const tabStyle =
-    "w-full rounded px-3 py-2 text-left text-sm hover:bg-elevated aria-[current=true]:bg-elevated";
+  const tabStyle = "row w-full px-3 py-2 text-left text-sm";
   return (
     <div className="flex h-full">
       {closed.length > 0 && (
@@ -85,8 +84,10 @@ export function Report({ windowId }: ApplicationProps) {
       <div className="min-w-0 flex-1">
         {chosen ? (
           <div className="flex h-full flex-col">
-            <div className="min-h-0 flex-1 overflow-auto">
-              <ReportDocument report={chosen} />
+            <div className="min-h-0 flex-1 overflow-auto bg-black/20 p-5">
+              <div className="paper mx-auto max-w-[80ch] rounded-sm shadow-xl shadow-black/40">
+                <ReportDocument report={chosen} />
+              </div>
             </div>
             <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-3 text-sm">
               <BackupButton />

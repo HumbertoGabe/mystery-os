@@ -1,8 +1,9 @@
 // Pure window logic. All coordinates are relative to the usable area,
 // which is the browser viewport without the taskbar.
 
-export const TITLE_BAR_HEIGHT = 36;
-const CASCADE_START = { x: 160, y: 48 };
+export const TITLE_BAR_HEIGHT = 48;
+/** Beside the shelves of the desktop, so that its icons stay at hand. */
+const CASCADE_START = { x: 380, y: 36 };
 const CASCADE_STEP = 32;
 
 export type Size = { width: number; height: number };
@@ -79,7 +80,8 @@ function uniqueTitle(state: WindowManagerState, title: string, ownId: string): s
 }
 
 function cascade(count: number, start: number, room: number): number {
-  return room <= 0 ? 0 : (start + count * CASCADE_STEP) % (room + 1);
+  const first = clamp(start, 0, Math.max(0, room));
+  return first + ((count * CASCADE_STEP) % (Math.max(0, room - first) + 1));
 }
 
 export type WindowDetails = { title?: string; params?: Record<string, string> };

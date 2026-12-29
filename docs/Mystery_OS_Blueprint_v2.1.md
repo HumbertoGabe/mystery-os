@@ -567,6 +567,8 @@ Stacking order is the `stack` array, and focus is one ID. This avoids conflictin
 
 ## 11.3 Visual direction
 
+> Replaced on 2026-12-28 by the approved design in `docs/design/sala-de-pericia/`. The table below is history.
+
 A calm, professional workstation. Compact layouts, subtle borders, restrained motion, one accent color. It must not copy Windows or macOS, and it must avoid the green-on-black "movie hacker" look.
 
 | Token | Value |

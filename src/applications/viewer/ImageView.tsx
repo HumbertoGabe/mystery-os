@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { Button, Message } from "../../shared/components/controls.tsx";
+import { SpilledCupObject } from "../../shared/components/objects.tsx";
 import { errorMessages } from "../../shared/errors.ts";
 
 import { cropImage, turnImage } from "./canvas.ts";
@@ -119,13 +120,13 @@ export function ImageView({ bytes, name, onCrop }: ImageViewProps) {
     return () => area?.removeEventListener("wheel", listener);
   }, []);
 
-  if (hasFailed) return <Message>{errorMessages.imageUnreadable}</Message>;
+  if (hasFailed) return <Message art={SpilledCupObject}>{errorMessages.imageUnreadable}</Message>;
   return (
     <div className="flex h-full flex-col">
       <div
         ref={areaRef}
         // The row takes the height of the window: a tall image would stretch an automatic one.
-        className={`grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] overflow-auto bg-background ${zoom === null ? "" : "cursor-grab active:cursor-grabbing"}`}
+        className={`grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] overflow-auto bg-[#1a2928] p-4 ${zoom === null ? "" : "cursor-grab active:cursor-grabbing"}`}
         onPointerDown={(event) => {
           // Outside the image there may be a scrollbar, which needs the pointer.
           if (event.button === 0 && event.target === ref.current) {
@@ -150,7 +151,7 @@ export function ImageView({ bytes, name, onCrop }: ImageViewProps) {
             setHasFailed(true);
           }}
           style={{ filter, ...(zoom !== null && natural && { width: natural.width * zoom }) }}
-          className={`m-auto ${zoom === null ? "max-h-full max-w-full" : "max-w-none"}`}
+          className={`m-auto shadow-xl shadow-black/60 ${zoom === null ? "max-h-full max-w-full" : "max-w-none"}`}
         />
       </div>
       {showsLight && (

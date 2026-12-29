@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type ComponentType, type KeyboardEvent, type RefObject } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type KeyboardEvent,
+  type RefObject,
+} from "react";
 import type { IconProps } from "../shared/components/icons.tsx";
 
 export type MenuItem = {
@@ -14,9 +21,11 @@ type MenuProps = {
   onClose: () => void;
   /** The button that toggles this menu, which handles its own clicks. */
   triggerRef?: RefObject<HTMLElement | null>;
+  /** Two for a long menu. The order goes down each one. */
+  columns?: 1 | 2;
 };
 
-export function Menu({ label, items, onClose, triggerRef }: MenuProps) {
+export function Menu({ label, items, onClose, triggerRef, columns = 1 }: MenuProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [previousFocus] = useState(() => document.activeElement);
 
@@ -52,9 +61,14 @@ export function Menu({ label, items, onClose, triggerRef }: MenuProps) {
   const handleKeyDown = (event: KeyboardEvent) => {
     const buttons = enabledItems();
     const index = buttons.findIndex((button) => button === document.activeElement);
+    const perColumn = Math.ceil(items.length / columns);
     const targets: Partial<Record<string, number>> = {
       ArrowDown: (index + 1) % buttons.length,
       ArrowUp: (index - 1 + buttons.length) % buttons.length,
+      ...(columns === 2 && {
+        ArrowRight: Math.min(index + perColumn, buttons.length - 1),
+        ArrowLeft: Math.max(index - perColumn, 0),
+      }),
       Home: 0,
       End: buttons.length - 1,
     };
@@ -75,7 +89,14 @@ export function Menu({ label, items, onClose, triggerRef }: MenuProps) {
         event.preventDefault();
         event.stopPropagation();
       }}
-      className="rounded-md border border-border bg-elevated p-1 shadow-xl shadow-black/40"
+      style={
+        columns === 2
+          ? { gridTemplateRows: `repeat(${String(Math.ceil(items.length / 2))}, auto)` }
+          : undefined
+      }
+      className={`rounded-xl border-2 border-frame bg-surface p-2 shadow-2xl shadow-black/50 ${
+        columns === 2 ? "grid grid-flow-col grid-cols-2 gap-x-2" : ""
+      }`}
     >
       {items.map(({ label: itemLabel, icon: Icon, isDisabled = false, onSelect }) => (
         <button
@@ -87,9 +108,11 @@ export function Menu({ label, items, onClose, triggerRef }: MenuProps) {
             closeAndReturnFocus();
             onSelect();
           }}
-          className="flex h-8 w-full items-center gap-3 rounded px-3 text-left text-sm hover:bg-border focus:bg-border disabled:bg-transparent disabled:text-text-secondary/50"
+          className={`flex w-full items-center gap-3 rounded-lg px-3 text-left text-sm hover:bg-elevated focus:bg-elevated disabled:bg-transparent disabled:text-text-secondary/60 ${
+            Icon ? "h-12 font-medium" : "h-8"
+          }`}
         >
-          {Icon && <Icon className="size-5 shrink-0 text-accent" />}
+          {Icon && <Icon className="size-9 shrink-0" />}
           <span className="truncate">{itemLabel}</span>
         </button>
       ))}

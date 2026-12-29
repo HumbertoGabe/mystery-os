@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CloseIcon, HelpIcon, MaximizeIcon, MinimizeIcon, RestoreIcon } from "../shared/components/icons.tsx";
+import {
+  CloseIcon,
+  HelpIcon,
+  MaximizeIcon,
+  MinimizeIcon,
+  RestoreIcon,
+} from "../shared/components/icons.tsx";
 import { AppBoundary } from "./AppBoundary.tsx";
 import type { Application } from "./application.ts";
 import { openContextMenu } from "./ContextMenu.tsx";
@@ -39,7 +45,7 @@ function TitleButton(props: { label: string; onClick: () => void; children: Reac
       aria-label={props.label}
       title={props.label}
       onClick={props.onClick}
-      className="grid h-7 w-8 place-content-center rounded text-text-secondary hover:bg-border hover:text-text-primary"
+      className="grid size-8 place-content-center rounded-lg text-text-secondary hover:bg-elevated hover:text-text-primary"
     >
       {props.children}
     </button>
@@ -51,9 +57,7 @@ function selectionMenu(container: Element): MenuItem[] | null {
   const selected = getSelection();
   const text = selected?.toString() ?? "";
   if (text === "" || !container.contains(selected?.anchorNode ?? null)) return null;
-  return [
-    { label: "Copiar texto", onSelect: () => void navigator.clipboard.writeText(text) },
-  ];
+  return [{ label: "Copiar texto", onSelect: () => void navigator.clipboard.writeText(text) }];
 }
 
 type WindowProps = { window: WindowState; application: Application };
@@ -65,7 +69,7 @@ export function Window({ window, application }: WindowProps) {
   const { focus, minimize, toggleMaximize, close, move } = useDesktop.getState();
   const ref = useRef<HTMLElement>(null);
   const isMaximized = mode === "maximized";
-  const { icon: Icon, component: Content, help } = application;
+  const { icon: Icon, component: Content, help, isTechnical = false } = application;
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const isFirstTime = usePreferences(({ seenCards }) => !seenCards.includes(application.id));
   const showsHelp = isHelpOpen || isFirstTime;
@@ -118,8 +122,8 @@ export function Window({ window, application }: WindowProps) {
     >
       <div
         className={`flex size-full flex-col overflow-clip bg-surface shadow-black/50 ${
-          isMaximized ? "" : "rounded-lg border"
-        } ${isFocused ? "border-text-secondary/50 shadow-2xl" : "border-border shadow-lg"}`}
+          isMaximized ? "" : "rounded-2xl border-2"
+        } ${isFocused ? "in-use border-frame shadow-2xl" : "border-border shadow-lg"} ${isTechnical ? "tech" : ""}`}
       >
         <header
           {...titleDrag}
@@ -127,13 +131,11 @@ export function Window({ window, application }: WindowProps) {
             if (!(event.target as Element).closest("button")) toggleMaximize(id);
           }}
           style={{ height: TITLE_BAR_HEIGHT }}
-          className={`flex shrink-0 touch-none items-center gap-2 border-b border-border pr-1 pl-3 ${
-            isFocused ? "bg-elevated" : ""
-          }`}
+          className="flex shrink-0 touch-none items-center gap-2.5 border-b border-border bg-title pr-2 pl-3"
         >
-          <Icon className={`size-4 shrink-0 ${isFocused ? "text-accent" : "text-text-secondary"}`} />
+          <Icon className="size-7 shrink-0" />
           <h2
-            className={`min-w-0 flex-1 truncate text-sm ${isFocused ? "" : "text-text-secondary"}`}
+            className={`min-w-0 flex-1 truncate ${isTechnical ? "font-mono text-sm font-semibold" : "font-serif text-lg"} ${isFocused ? "font-bold" : "text-text-secondary"}`}
           >
             {title}
           </h2>

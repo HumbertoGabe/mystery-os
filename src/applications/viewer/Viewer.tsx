@@ -3,25 +3,25 @@ import { useDesktop } from "../../desktop/store.ts";
 import { useWindowFile } from "../../desktop/use-window-file.ts";
 import { extensionOf } from "../../services/vfs/names.ts";
 import { Button, Message } from "../../shared/components/controls.tsx";
+import { PictureObject, SpilledCupObject } from "../../shared/components/objects.tsx";
 import { errorMessages } from "../../shared/errors.ts";
 import { decodeText } from "../../shared/text.ts";
 import { saveCrop } from "../investigation-actions.ts";
+import { imageExtensions } from "./extensions.ts";
 import { ImageView } from "./ImageView.tsx";
 import { MarkdownView } from "../../shared/markdown/MarkdownView.tsx";
 import { TableView } from "./TableView.tsx";
-
-export const imageExtensions = ["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg"];
-export const viewerExtensions = [...imageExtensions, "md", "csv", "tsv", "log"];
 
 export function Viewer({ windowId }: ApplicationProps) {
   const source = useWindowFile(windowId);
   const { open } = useDesktop.getState();
 
   if (source.status === "loading") return null;
-  if (source.status === "missing") return <Message>{errorMessages.fileMissing}</Message>;
+  if (source.status === "missing")
+    return <Message art={SpilledCupObject}>{errorMessages.fileMissing}</Message>;
   if (source.status === "none") {
     return (
-      <Message>
+      <Message art={PictureObject}>
         <p>Escolha um arquivo para ver: texto, Markdown, imagem ou tabela CSV.</p>
         <Button
           tone="primary"
@@ -50,15 +50,19 @@ export function Viewer({ windowId }: ApplicationProps) {
   const text = decodeText(bytes);
   if (extension === "md") {
     return (
-      <div className="h-full overflow-auto">
-        <MarkdownView text={text} />
+      <div className="h-full overflow-auto p-4">
+        <div className="paper mx-auto max-w-[80ch] rounded-sm shadow-lg shadow-black/30">
+          <MarkdownView text={text} />
+        </div>
       </div>
     );
   }
   if (extension === "csv" || extension === "tsv") return <TableView text={text} />;
   return (
-    <pre className="h-full overflow-auto p-4 text-sm leading-6 wrap-anywhere whitespace-pre-wrap select-text">
-      {text}
-    </pre>
+    <div className="h-full overflow-auto p-4">
+      <pre className="paper min-h-full rounded-sm p-5 font-mono text-[0.8125rem] leading-6 wrap-anywhere whitespace-pre-wrap shadow-lg shadow-black/30 select-text">
+        {text}
+      </pre>
+    </div>
   );
 }

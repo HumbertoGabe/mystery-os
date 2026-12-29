@@ -36,10 +36,13 @@ fica de fora: isso é com você.
 ### Evidências
 
 - Escreva etiquetas para separar as evidências, e use o filtro no alto da lista.
+- O que você já salvou aparece marcado com o número da evidência nos arquivos, nos e-mails e nas mensagens.
 - **Nova nota** cria uma anotação ligada à evidência. Também dá para ligar uma que já existe.
 
 Você não consegue estragar um dispositivo: nele tudo é só para leitura. Para mexer em um arquivo, faça uma
 cópia para a estação de trabalho.
+
+Na área de trabalho, os números sobre E-mail e Mensagens mostram o que você ainda não abriu.
 
 O caso reage ao que você faz. Pode chegar um aviso, um e-mail, um dispositivo ou um quesito novo.
 
@@ -85,7 +88,13 @@ Um caso feito antes das dicas não mostra o botão.
 
 O laudo mostra quantas dicas foram usadas e o modo.
 
-Também dá para mudar o papel de parede, a cor de destaque, o tamanho da interface e o som dos avisos.
+Também dá para mudar:
+
+- **Hora do dia na sala:** noite, escura e com chuva, ou manhã, clara e com sol.
+- **Papel de parede:** a sala de perícia ou uma cor lisa.
+- A cor de destaque, o tamanho da interface e o som dos avisos.
+
+A chuva e o gato param enquanto há uma janela aberta, para não distrair.
 
 ## Backup
 

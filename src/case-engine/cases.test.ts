@@ -103,6 +103,13 @@ describe("opening", () => {
     expect(await cases.list()).toMatchObject([{ status: "active", isActive: true }]);
   });
 
+  it("tells the kinds of the devices only after they are received", async () => {
+    await cases.importPackage(packed);
+    expect(await cases.list()).toMatchObject([{ status: "new", deviceKinds: [] }]);
+    await cases.open("smoke-case");
+    expect(await cases.list()).toMatchObject([{ deviceKinds: ["laptop"] }]);
+  });
+
   it("creates a protected folder for the case and keeps it on a second opening", async () => {
     await cases.importPackage(packed);
     await cases.open("smoke-case");

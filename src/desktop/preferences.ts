@@ -9,20 +9,24 @@ import { database } from "../services/vfs/workspace.ts";
 import { reportStorageFailure } from "./report-error.ts";
 import { setScale } from "./store.ts";
 
-/** All light enough for dark text over them, and visible on the background. */
-export const accentColors: Record<Preferences["accent"], { label: string; value: string }> = {
-  blue: { label: "Azul", value: "#6ea8fe" },
-  teal: { label: "Verde-água", value: "#5cc8c2" },
-  violet: { label: "Violeta", value: "#b39dfa" },
-  amber: { label: "Âmbar", value: "#e8b765" },
-  rose: { label: "Rosa", value: "#f08bb0" },
+type Accent = { label: string } & Record<Preferences["theme"], string>;
+
+/** One for dark surfaces, under dark text, and one for light surfaces and paper, under white text. */
+export const accentColors: Record<Preferences["accent"], Accent> = {
+  lamp: { label: "Da sala", night: "#e0b878", morning: "#2f5d54" },
+  green: { label: "Verde", night: "#a9cfb2", morning: "#3b5e2e" },
+  sky: { label: "Azul", night: "#9cc7dc", morning: "#2c5878" },
+  lilac: { label: "Lilás", night: "#c9b6e8", morning: "#5c4580" },
+  rose: { label: "Rosa", night: "#edabb4", morning: "#8e3542" },
 };
 
 export const usePreferences = create<Preferences>()(() => defaultPreferences);
 
-function apply({ accent, scale }: Preferences): void {
-  const { style } = document.documentElement;
-  style.setProperty("--color-accent", accentColors[accent].value);
+function apply({ theme, accent, scale }: Preferences): void {
+  const { style, dataset } = document.documentElement;
+  dataset.theme = theme;
+  style.setProperty("--accent-on-dark", accentColors[accent].night);
+  style.setProperty("--accent-on-light", accentColors[accent].morning);
   // Every size in the interface is in rem, except the frame of the windows.
   style.fontSize = `${String(scale)}%`;
   setScale(scale / 100);

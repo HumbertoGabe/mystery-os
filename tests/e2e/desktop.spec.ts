@@ -103,13 +103,13 @@ test("clicking a window brings it to the front", async ({ page }) => {
   await expect(taskbarItem(page, WINDOW_TITLE)).toHaveAttribute("aria-current", "true");
 
   const box = await boxOf(back);
-  await page.mouse.click(box.x + 8, box.y + 80);
+  await page.mouse.click(box.x + 200, box.y + 12);
 
   await expect(taskbarItem(page, TEXT_APP)).toHaveAttribute("aria-current", "true");
   const front = await boxOf(appWindow(page, WINDOW_TITLE));
   const isOnTop = await back.evaluate(
     (element, point) => element.contains(document.elementFromPoint(point.x, point.y)),
-    { x: front.x + 20, y: front.y + 60 },
+    { x: front.x + 60, y: front.y + 60 },
   );
   expect(isOnTop).toBe(true);
 });

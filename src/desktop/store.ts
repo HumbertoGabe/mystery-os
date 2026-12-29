@@ -5,7 +5,7 @@ import { notify } from "./notifications.tsx";
 import { parseSession, serializeSession, type DesktopSession } from "./session.ts";
 import * as manager from "./window-manager.ts";
 
-export const TASKBAR_HEIGHT = 48;
+export const TASKBAR_HEIGHT = 58;
 const SESSION_KEY = "mystery-os.desktop";
 const SAVE_DELAY_MS = 200;
 

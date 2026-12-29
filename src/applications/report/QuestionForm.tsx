@@ -107,6 +107,14 @@ function AnswerField({ question, answer, onChange }: FieldProps) {
   );
 }
 
+export function QuestionNumber({ number }: { number: number }) {
+  return (
+    <span className="absolute left-0 grid size-9 place-content-center rounded-full border-2 border-accent font-serif text-lg font-bold text-accent">
+      {number}
+    </span>
+  );
+}
+
 export function QuestionForm(props: {
   number: number;
   question: VisibleQuestion;
@@ -119,11 +127,12 @@ export function QuestionForm(props: {
   const { number, question, answer, evidence, hints, onHint, onChange } = props;
   const attached = answer.evidenceIds.filter((id) => evidence.some((item) => item.id === id));
   return (
-    <fieldset className="border-b border-border p-5">
+    <fieldset className="relative border-b border-border py-5 pl-13 last:border-0">
       <legend className="sr-only">{question.text}</legend>
-      <h4 aria-hidden="true" className="mb-3 font-medium wrap-anywhere">
-        {number}. {question.text}
-      </h4>
+      <div aria-hidden="true">
+        <QuestionNumber number={number} />
+        <h4 className="mb-3 pt-1.5 text-base font-semibold wrap-anywhere">{question.text}</h4>
+      </div>
       <AnswerField
         question={question}
         answer={answer.answer}

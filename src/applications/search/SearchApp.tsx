@@ -5,22 +5,35 @@ import { openEntry, typeOf } from "../../desktop/entries.tsx";
 import { useDesktop } from "../../desktop/store.ts";
 import { useLive } from "../../desktop/use-live.ts";
 import { Button, inputStyle, Message } from "../../shared/components/controls.tsx";
-import { ChatIcon, MailIcon } from "../../shared/components/icons.tsx";
+import {
+  CardIndexObject,
+  LetterObject,
+  PhoneObject,
+  SleepingCatObject,
+} from "../../shared/components/objects.tsx";
 import { formatDateTime } from "../../shared/text.ts";
 
-function Result(props: { icon: ReactNode; title: string; place: string; excerpt?: string; onOpen: () => void }) {
+function Result(props: {
+  icon: ReactNode;
+  title: string;
+  place: string;
+  excerpt?: string;
+  onOpen: () => void;
+}) {
   const { icon, title, place, excerpt, onOpen } = props;
   return (
     <li>
       <button
         type="button"
         onClick={onOpen}
-        className="flex w-full items-start gap-3 rounded px-3 py-2 text-left text-sm hover:bg-elevated"
+        className="row flex w-full items-start gap-3 px-3 py-2 text-left text-sm"
       >
-        <span className="mt-0.5 shrink-0 text-accent">{icon}</span>
+        <span className="mt-0.5 shrink-0">{icon}</span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium">{title}</span>
-          {excerpt !== undefined && excerpt !== title && <span className="block wrap-anywhere">{excerpt}</span>}
+          <span className="block truncate font-semibold">{title}</span>
+          {excerpt !== undefined && excerpt !== title && (
+            <span className="block wrap-anywhere">{excerpt}</span>
+          )}
           <span className="block truncate text-xs text-text-secondary">{place}</span>
         </span>
       </button>
@@ -32,7 +45,7 @@ function Group({ title, count, children }: { title: string; count: number; child
   if (count === 0) return null;
   return (
     <section aria-label={title} className="p-2">
-      <h3 className="px-3 py-1 text-xs font-medium text-text-secondary">
+      <h3 className="px-3 py-1 font-serif text-base font-bold">
         {title} ({count})
       </h3>
       <ul>{children}</ul>
@@ -46,7 +59,7 @@ function Results({ text }: { text: string }) {
   if (!results) return null;
   const { files, mails, chats, isPartial } = results;
   if (files.length + mails.length + chats.length === 0) {
-    return <Message>Nada encontrado para “{text}”.</Message>;
+    return <Message art={SleepingCatObject}>Nada encontrado para “{text}”.</Message>;
   }
   return (
     <>
@@ -56,7 +69,7 @@ function Results({ text }: { text: string }) {
           return (
             <Result
               key={entry.id}
-              icon={<Icon className="size-4" />}
+              icon={<Icon className="size-8" />}
               title={entry.name}
               place={path}
               {...(excerpt !== undefined && { excerpt })}
@@ -71,7 +84,7 @@ function Results({ text }: { text: string }) {
         {mails.map(({ mailbox, mail, excerpt }) => (
           <Result
             key={mail.id}
-            icon={<MailIcon className="size-4" />}
+            icon={<LetterObject className="size-8" />}
             title={mail.subject || "(sem assunto)"}
             excerpt={excerpt}
             place={`${mailbox.name}, ${mail.folder} · ${formatDateTime(mail.sentAt, mailbox.timeZone)}`}
@@ -85,7 +98,7 @@ function Results({ text }: { text: string }) {
         {chats.map(({ chat, message, excerpt }) => (
           <Result
             key={message.id}
-            icon={<ChatIcon className="size-4" />}
+            icon={<PhoneObject className="size-8" />}
             title={`${message.sender}, em ${chat.title}`}
             excerpt={excerpt}
             place={`${chat.deviceName} · ${formatDateTime(message.sentAt, chat.timeZone)}`}
@@ -133,7 +146,7 @@ export function SearchApp({ windowId }: ApplicationProps) {
       </form>
       <div className="min-h-0 flex-1 overflow-auto">
         {text === "" ? (
-          <Message>
+          <Message art={CardIndexObject}>
             <p className="max-w-sm">
               Procura em arquivos de texto, nomes, e-mails, conversas e nas suas notas. O que está
               oculto, protegido ou compactado fica de fora.

@@ -6,6 +6,7 @@ import { useWindowFile } from "../../desktop/use-window-file.ts";
 import { sha256 } from "../../services/crypto/hash.ts";
 import type { VirtualFile } from "../../services/vfs/types.ts";
 import { Button, inputStyle, Message } from "../../shared/components/controls.tsx";
+import { CalculatorObject, SpilledCupObject } from "../../shared/components/objects.tsx";
 import { errorMessages } from "../../shared/errors.ts";
 import { formatSize } from "../../shared/text.ts";
 import { saveFinding } from "../investigation-actions.ts";
@@ -46,13 +47,13 @@ function FileHash({ file, bytes }: { file: VirtualFile; bytes: Uint8Array }) {
   return (
     <div className="flex h-full flex-col gap-4 overflow-auto p-5 text-sm">
       <div>
-        <h3 className="font-medium wrap-anywhere">{file.name}</h3>
+        <h3 className="text-base font-semibold wrap-anywhere">{file.name}</h3>
         <p className="text-xs text-text-secondary">{formatSize(file.size)}</p>
       </div>
       <div>
         <p className="mb-1 text-text-secondary">SHA-256</p>
         <p className="flex items-center gap-3">
-          <output className="min-w-0 flex-1 font-mono text-[0.8125rem] leading-6 wrap-anywhere select-text">
+          <output className="min-w-0 flex-1 rounded-lg border border-border bg-[#26403b] p-3 font-mono text-sm leading-6 text-[#cbe3b5] wrap-anywhere select-text">
             {hash ?? "Calculando…"}
           </output>
           <Button
@@ -90,12 +91,13 @@ function FileHash({ file, bytes }: { file: VirtualFile; bytes: Uint8Array }) {
 export function HashCalculator({ windowId }: ApplicationProps) {
   const source = useWindowFile(windowId);
   if (source.status === "loading") return null;
-  if (source.status === "missing") return <Message>{errorMessages.fileMissing}</Message>;
+  if (source.status === "missing")
+    return <Message art={SpilledCupObject}>{errorMessages.fileMissing}</Message>;
   if (source.status === "none") {
     return (
-      <OpenFilePrompt>
-        O hash muda se um único byte mudar. Clique com o botão direito em um arquivo e escolha “Abrir
-        com Calculadora de hash”.
+      <OpenFilePrompt art={CalculatorObject}>
+        O hash muda se um único byte mudar. Clique com o botão direito em um arquivo e escolha
+        “Abrir com Calculadora de hash”.
       </OpenFilePrompt>
     );
   }

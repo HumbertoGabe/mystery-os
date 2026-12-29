@@ -110,6 +110,21 @@ describe("mail", () => {
   });
 });
 
+describe("conversations", () => {
+  it("are new until the player opens their messages", async () => {
+    await install();
+    await cases.open(CASE);
+    const news = async () =>
+      (await communications.chats())?.chats.flatMap(({ messages }) =>
+        messages.flatMap(({ id, isNew }) => (isNew ? [id] : [])),
+      ) ?? [];
+    const before = await news();
+    expect(before.length).toBeGreaterThan(0);
+    await investigation.openedMessages(CASE, before);
+    expect(await news()).toEqual([]);
+  });
+});
+
 describe("messages as evidence", () => {
   beforeEach(async () => {
     await install();

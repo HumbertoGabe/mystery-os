@@ -13,9 +13,10 @@ import { useLive } from "../../desktop/use-live.ts";
 import type { VirtualEntry } from "../../services/vfs/types.ts";
 import { vfs } from "../../services/vfs/workspace.ts";
 import { ConfirmDialog } from "../../shared/components/ConfirmDialog.tsx";
-import { Button, IconButton, Message } from "../../shared/components/controls.tsx";
+import { Button, IconButton, inputStyle, Message } from "../../shared/components/controls.tsx";
 import {
   BackIcon,
+  DeviceIcon,
   ForwardIcon,
   GridIcon,
   HiddenIcon,
@@ -24,6 +25,7 @@ import {
   TrashIcon,
   UpIcon,
 } from "../../shared/components/icons.tsx";
+import { SpilledCupObject } from "../../shared/components/objects.tsx";
 import { vfsErrorMessages } from "../../shared/errors.ts";
 import { WORKSTATION } from "../../storage/database.ts";
 import {
@@ -48,7 +50,11 @@ async function searchVolume(volumeId: string, text: string) {
   const places: Record<string, string> = {};
   for (const { id } of found.value) {
     const above = await vfs.ancestors(id);
-    if (above.ok) places[id] = `/${above.value.slice(1).map(({ name }) => name).join("/")}`;
+    if (above.ok)
+      places[id] = `/${above.value
+        .slice(1)
+        .map(({ name }) => name)
+        .join("/")}`;
   }
   return { entries: found.value, places };
 }
@@ -302,7 +308,7 @@ export function Explorer({ windowId }: ApplicationProps) {
 
   return (
     <div className="relative flex h-full flex-col" onKeyDown={handleKeyDown}>
-      <div className="flex items-center gap-1 border-b border-border p-1.5">
+      <div className="flex items-center gap-1 border-b border-border p-2">
         <IconButton label="Voltar" disabled={past.length === 0} onClick={goBack}>
           <BackIcon />
         </IconButton>
@@ -328,7 +334,7 @@ export function Explorer({ windowId }: ApplicationProps) {
                   onClick={() => {
                     go(id);
                   }}
-                  className="truncate rounded px-1.5 py-1 hover:bg-elevated"
+                  className="truncate rounded-lg px-1.5 py-1 font-semibold hover:bg-elevated"
                 >
                   {part}
                 </button>
@@ -345,7 +351,7 @@ export function Explorer({ windowId }: ApplicationProps) {
               setSelectedId(null);
               setSearchText(event.target.value);
             }}
-            className="h-8 w-44 min-w-24 shrink rounded border border-border bg-background px-2 text-sm select-text"
+            className={`${inputStyle} w-60 min-w-24 shrink`}
           />
         )}
         {isInTrash ? (
@@ -385,11 +391,21 @@ export function Explorer({ windowId }: ApplicationProps) {
           {isGrid ? <ListIcon /> : <GridIcon />}
         </IconButton>
       </div>
+      {volume?.access === "read" && (
+        <div className="flex items-center gap-3 bg-device px-4 py-2 text-sm text-device-text">
+          <DeviceIcon className="size-6 shrink-0" />
+          <p>
+            <strong className="block font-semibold">{volume.name}</strong>
+            Dispositivo do caso, protegido. Para mexer em um arquivo, copie para a estação de
+            trabalho.
+          </p>
+        </div>
+      )}
       <div className="flex min-h-0 flex-1">
         <Sidebar currentId={directoryId} onGo={go} />
         {location?.status === "missing" ? (
           <div className="flex-1">
-            <Message>
+            <Message art={SpilledCupObject}>
               <p>{vfsErrorMessages[location.error.code].body}</p>
               <Button
                 onClick={() => {
@@ -423,7 +439,7 @@ export function Explorer({ windowId }: ApplicationProps) {
           />
         )}
       </div>
-      <footer className="flex justify-between border-t border-border px-3 py-1 text-xs text-text-secondary">
+      <footer className="flex justify-between border-t border-border px-4 py-2 text-xs text-text-secondary">
         <span>{directoryId === TRASH_ID && entries.length === 0 ? "Lixeira vazia" : summary}</span>
         {volume?.access === "read" && <span>Somente leitura</span>}
       </footer>

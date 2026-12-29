@@ -7,8 +7,11 @@ import { reportStorageFailure } from "../../desktop/report-error.ts";
 import { useDesktop } from "../../desktop/store.ts";
 import { useLive } from "../../desktop/use-live.ts";
 import { Button, inputStyle, Message } from "../../shared/components/controls.tsx";
+import { EvidenceIcon } from "../../shared/components/icons.tsx";
+import { LetterObject } from "../../shared/components/objects.tsx";
 import { formatDateTime } from "../../shared/text.ts";
 import { Attachments } from "../Attachments.tsx";
+import { EvidenceChip, useCollected } from "../collected.tsx";
 import { saveMessage } from "../investigation-actions.ts";
 import { NoCase } from "../NoCase.tsx";
 import { foldersOf, searchMail, threadsOf, type Thread } from "./threads.ts";
@@ -16,9 +19,15 @@ import { foldersOf, searchMail, threadsOf, type Thread } from "./threads.ts";
 const nameOnly = (address: string) => address.replace(/\s*<[^>]*>$/, "") || address;
 const subjectOf = ({ subject }: Mail) => subject || "(sem assunto)";
 
-function MailMessage({ caseId, mail, timeZone }: { caseId: string; mail: Mail; timeZone: string }) {
+function MailMessage(props: {
+  caseId: string;
+  mail: Mail;
+  timeZone: string;
+  number: number | undefined;
+}) {
+  const { caseId, mail, timeZone, number } = props;
   return (
-    <article aria-label={subjectOf(mail)} className="border-b border-border p-4 last:border-0">
+    <article aria-label={subjectOf(mail)} className="border-b border-border p-5 last:border-0">
       <header className="flex items-start gap-3">
         <dl className="grid min-w-0 flex-1 grid-cols-[auto_1fr] gap-x-3 text-xs leading-5 select-text">
           <dt className="text-text-secondary">De</dt>
@@ -35,7 +44,10 @@ function MailMessage({ caseId, mail, timeZone }: { caseId: string; mail: Mail; t
           <dd>{formatDateTime(mail.sentAt, timeZone)}</dd>
         </dl>
         {mail.deviceId !== INBOX && (
-          <Button onClick={() => void saveMessage(caseId, mail.id)}>Salvar como evidência</Button>
+          <div className="flex flex-col items-end gap-2">
+            <Button onClick={() => void saveMessage(caseId, mail.id)}>Salvar como evidência</Button>
+            <EvidenceChip number={number} />
+          </div>
         )}
       </header>
       <p className="mt-4 max-w-[75ch] text-sm leading-6 wrap-anywhere whitespace-pre-wrap select-text">
@@ -53,6 +65,7 @@ function ThreadView(props: {
   onSelect: (thread: Thread) => void;
 }) {
   const { caseId, mailbox, thread, onSelect } = props;
+  const collected = useCollected();
   const ids = thread.messages.map(({ id }) => id).join(" ");
   useEffect(() => {
     investigation.openedMessages(caseId, ids.split(" ")).catch(reportStorageFailure);
@@ -62,9 +75,12 @@ function ThreadView(props: {
     ({ id, folder }) => id === thread.id && folder !== thread.folder,
   );
   return (
-    <section aria-label="Conversa" className="min-w-0 flex-1 overflow-auto">
-      <header className="border-b border-border px-4 py-3">
-        <h3 className="text-base font-semibold wrap-anywhere select-text">
+    <section
+      aria-label="Conversa"
+      className="paper m-3 min-w-0 flex-1 overflow-auto rounded-sm shadow-lg shadow-black/30"
+    >
+      <header className="border-b border-border px-5 py-4">
+        <h3 className="font-serif text-xl font-bold wrap-anywhere select-text">
           {subjectOf(thread.messages[0])}
         </h3>
         {elsewhere.length > 0 && (
@@ -86,18 +102,24 @@ function ThreadView(props: {
         )}
       </header>
       {thread.messages.map((mail) => (
-        <MailMessage key={mail.id} caseId={caseId} mail={mail} timeZone={mailbox.timeZone} />
+        <MailMessage
+          key={mail.id}
+          caseId={caseId}
+          mail={mail}
+          timeZone={mailbox.timeZone}
+          number={collected.ofItem(mail.id)}
+        />
       ))}
     </section>
   );
 }
 
-const rowStyle =
-  "w-full rounded px-3 py-2 text-left text-sm hover:bg-elevated aria-[current=true]:bg-elevated";
+const rowStyle = "row w-full px-3 py-2 text-left text-sm";
 
 export function MailApp({ windowId }: ApplicationProps) {
   const params = useDesktop((state) => state.windows[windowId]?.params);
   const [query, setQuery] = useState("");
+  const collected = useCollected();
   const data = useLive("mail", () => communications.mail());
 
   if (data === undefined) return null;
@@ -132,7 +154,10 @@ export function MailApp({ windowId }: ApplicationProps) {
 
   return (
     <div className="flex h-full">
-      <nav aria-label="Caixas de e-mail" className="w-48 shrink-0 overflow-auto border-r border-border p-2">
+      <nav
+        aria-label="Caixas de e-mail"
+        className="w-48 shrink-0 overflow-auto border-r border-border p-2"
+      >
         {mailboxes.map(({ id, name, messages }) => {
           const newCount = id === INBOX ? messages.filter(({ isNew }) => isNew).length : 0;
           return (
@@ -150,7 +175,7 @@ export function MailApp({ windowId }: ApplicationProps) {
                 {newCount > 0 && (
                   <span
                     aria-label={newCount === 1 ? "1 nova" : `${String(newCount)} novas`}
-                    className="rounded-full bg-accent px-1.5 text-xs text-background"
+                    className="min-w-5 rounded-full bg-stamp px-1.5 text-center text-xs leading-5 font-bold text-white"
                   >
                     {newCount}
                   </span>
@@ -167,7 +192,7 @@ export function MailApp({ windowId }: ApplicationProps) {
                           setQuery("");
                           show({ mailbox: id, folder: name });
                         }}
-                        className={`${rowStyle} py-1.5 text-text-secondary aria-[current=true]:text-text-primary`}
+                        className={`${rowStyle} py-1.5 text-text-secondary aria-[current=true]:font-semibold aria-[current=true]:text-text-primary`}
                       >
                         {name}
                       </button>
@@ -216,6 +241,9 @@ export function MailApp({ windowId }: ApplicationProps) {
                 >
                   <span className={`flex gap-2 ${isBold ? "font-semibold" : ""}`}>
                     <span className="min-w-0 flex-1 truncate">{nameOnly(latest.from)}</span>
+                    {messages.some(({ id }) => collected.ofItem(id) !== undefined) && (
+                      <EvidenceIcon className="size-4 shrink-0 text-accent" />
+                    )}
                     {messages.length > 1 && (
                       <span className="text-text-secondary">{messages.length}</span>
                     )}
@@ -244,7 +272,7 @@ export function MailApp({ windowId }: ApplicationProps) {
         />
       ) : (
         <div className="flex-1">
-          <Message>Escolha um e-mail para ler.</Message>
+          <Message art={LetterObject}>Escolha um e-mail para ler.</Message>
         </div>
       )}
     </div>

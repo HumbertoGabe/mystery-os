@@ -1,4 +1,5 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ComponentType, ReactNode } from "react";
+import type { IconProps } from "./icons.tsx";
 
 type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label" | "title"> & {
   label: string;
@@ -10,7 +11,7 @@ export function IconButton({ label, className = "", ...props }: IconButtonProps)
       type="button"
       aria-label={label}
       title={label}
-      className={`grid size-8 shrink-0 place-content-center rounded text-text-secondary enabled:hover:bg-elevated enabled:hover:text-text-primary disabled:opacity-35 aria-pressed:bg-elevated aria-pressed:text-accent ${className}`}
+      className={`grid size-8 shrink-0 place-content-center rounded-lg text-text-secondary enabled:hover:bg-elevated enabled:hover:text-text-primary disabled:opacity-35 aria-pressed:bg-elevated aria-pressed:text-accent ${className}`}
       {...props}
     />
   );
@@ -21,28 +22,30 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const tones = {
-  primary: "bg-accent text-background hover:bg-accent/85",
+  primary: "bg-accent text-on-accent hover:bg-accent/85",
   quiet: "border border-border hover:bg-elevated",
-  danger: "bg-danger text-background hover:bg-danger/85",
+  danger: "bg-stamp text-white hover:bg-stamp/85",
 };
 
 export function Button({ tone = "quiet", className = "", ...props }: ButtonProps) {
   return (
     <button
       type="button"
-      className={`rounded px-3 py-1.5 text-sm font-medium disabled:opacity-40 aria-pressed:border-accent ${tones[tone]} ${className}`}
+      className={`rounded-lg px-3.5 py-1.5 text-sm font-semibold disabled:opacity-40 aria-pressed:border-accent ${tones[tone]} ${className}`}
       {...props}
     />
   );
 }
 
 export const inputStyle =
-  "rounded border border-border bg-background px-2 py-1.5 text-sm text-text-primary select-text disabled:opacity-60";
+  "rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm text-text-primary select-text disabled:opacity-60";
 
 /** Centered explanation for an empty or unavailable view. */
-export function Message({ children }: { children: ReactNode }) {
+export function Message(props: { children: ReactNode; art?: ComponentType<IconProps> }) {
+  const { children, art: Art } = props;
   return (
     <div className="grid h-full place-content-center justify-items-center gap-3 p-6 text-center text-sm text-text-secondary">
+      {Art && <Art className="h-20 w-auto max-w-44" />}
       {children}
     </div>
   );

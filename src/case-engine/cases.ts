@@ -38,6 +38,8 @@ export type CaseSummary = {
   difficulty: 1 | 2 | 3;
   status: "new" | CaseProgress["status"];
   isActive: boolean;
+  /** Kinds of the devices already received. Empty in a new case, which must not give them away. */
+  deviceKinds: Device["kind"][];
 };
 
 export type CaseDetails = CaseSummary & {
@@ -46,6 +48,7 @@ export type CaseDetails = CaseSummary & {
   /** Only the devices the player already received. */
   devices: (Pick<Device, "id" | "name" | "kind"> & { rootIds: string[] })[];
   folderId: string;
+  investigationMs: number;
   /** What the case told the player, oldest first. */
   notices: Notice[];
 };
@@ -226,7 +229,8 @@ export function createCases(db: MysteryDatabase): Cases {
     await db.volumes.bulkDelete(volumeIds);
   }
 
-  async function summarize({ id, manifest }: StoredCase): Promise<CaseSummary> {
+  async function summarize({ id, manifest, content }: StoredCase): Promise<CaseSummary> {
+    const progress = await db.progress.get(id);
     const { title, summary, version, estimatedMinutes, difficulty } = manifest;
     return {
       id,
@@ -235,8 +239,11 @@ export function createCases(db: MysteryDatabase): Cases {
       version,
       estimatedMinutes,
       difficulty,
-      status: (await db.progress.get(id))?.status ?? "new",
+      status: progress?.status ?? "new",
       isActive: (await db.settings.get("activeCaseId"))?.value === id,
+      deviceKinds: content.devices
+        .filter((device) => progress?.revealedDeviceIds.includes(device.id))
+        .map(({ kind }) => kind),
     };
   }
 
@@ -257,6 +264,7 @@ export function createCases(db: MysteryDatabase): Cases {
       people: stored.content.people,
       devices,
       folderId: caseFolderId(caseId),
+      investigationMs: progress?.investigationMs ?? 0,
       notices: progress?.notices ?? [],
     };
   }

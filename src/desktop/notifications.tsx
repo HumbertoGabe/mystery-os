@@ -4,20 +4,29 @@ import { CloseIcon } from "../shared/components/icons.tsx";
 
 const VISIBLE_MS = 7000;
 
-type Notification = { id: string; title: string; body: string };
+type Notification = {
+  id: string;
+  title: string;
+  body: string;
+  /** Looks like the stamp of the chain of custody. */
+  isStamp?: boolean;
+};
 
 const useNotifications = create<{ items: Notification[] }>()(() => ({ items: [] }));
 
-export function notify(title: string, body: string): void {
-  const item = { id: crypto.randomUUID(), title, body };
+export function notify(title: string, body: string, options: { isStamp?: boolean } = {}): void {
+  const item = { id: crypto.randomUUID(), title, body, ...options };
   useNotifications.setState(({ items }) => ({ items: [...items, item] }));
 }
+
+export const useHasStamp = () =>
+  useNotifications(({ items }) => items.some(({ isStamp }) => isStamp));
 
 function dismiss(id: string): void {
   useNotifications.setState(({ items }) => ({ items: items.filter((item) => item.id !== id) }));
 }
 
-function Toast({ id, title, body }: Notification) {
+function Toast({ id, title, body, isStamp = false }: Notification) {
   const [isHeld, setIsHeld] = useState(false);
 
   useEffect(() => {
@@ -43,11 +52,20 @@ function Toast({ id, title, body }: Notification) {
       onPointerLeave={release}
       onFocus={hold}
       onBlur={release}
-      className="pointer-events-auto flex w-80 gap-3 rounded-md border border-border bg-elevated py-3 pr-2 pl-4 shadow-xl shadow-black/40"
+      className={`paper pointer-events-auto relative flex w-80 gap-3 rounded-sm shadow-xl shadow-black/50 ${
+        isStamp
+          ? "stamped my-2 -rotate-2 p-5 text-center before:pointer-events-none before:absolute before:inset-2 before:rounded-sm before:border-2 before:border-stamp/75"
+          : "border-l-6 border-l-stamp py-3 pr-2 pl-4"
+      }`}
     >
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium">{title}</p>
-        <p className="mt-0.5 text-sm text-text-secondary">{body}</p>
+        <p className={isStamp ? "font-serif text-xl font-bold text-danger" : "font-semibold"}>
+          {title}
+        </p>
+        {isStamp && (
+          <p className="font-serif font-bold text-danger">registrada na cadeia de custódia</p>
+        )}
+        <p className="mt-0.5 text-sm wrap-anywhere text-text-secondary">{body}</p>
       </div>
       <button
         type="button"
@@ -55,7 +73,7 @@ function Toast({ id, title, body }: Notification) {
         onClick={() => {
           dismiss(id);
         }}
-        className="grid size-7 shrink-0 place-content-center rounded text-text-secondary hover:bg-border hover:text-text-primary"
+        className={`grid size-7 shrink-0 place-content-center rounded-lg text-text-secondary hover:bg-elevated hover:text-text-primary ${isStamp ? "absolute top-3 right-3" : ""}`}
       >
         <CloseIcon />
       </button>
