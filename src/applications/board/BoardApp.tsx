@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { CaseDetails } from "../../case-engine/cases.ts";
-import { cases, investigation } from "../../case-engine/workspace.ts";
+import { cases, investigation, reports } from "../../case-engine/workspace.ts";
 import { applicationIds, type ApplicationProps } from "../../desktop/application.ts";
 import { isEditable, openMenuUnder } from "../../desktop/ContextMenu.tsx";
 import { useDesktop } from "../../desktop/store.ts";
@@ -26,7 +26,13 @@ import { useBoard } from "./use-board.ts";
 
 async function load() {
   const details = await cases.active();
-  return details && { details, items: await investigation.list(details.id) };
+  if (!details) return null;
+  return {
+    details,
+    items: await investigation.list(details.id),
+    // After a wrong report that told nothing, the player may go on.
+    isReadOnly: details.status === "closed" && !(await reports.canReopen(details.id)),
+  };
 }
 
 type Unplaced = Card extends infer T ? (T extends Card ? Omit<T, "x" | "y"> : never) : never;
@@ -45,8 +51,14 @@ const pinNear = (board: Board, card: Unplaced, nearId: string | undefined): Boar
   return addCard(board, { ...card, ...freeSpot(board, { x: near?.x ?? 0, y: near?.y ?? 0 }) });
 };
 
-function Workspace(props: { windowId: string; details: CaseDetails; items: EvidenceItem[] }) {
-  const { windowId, details, items } = props;
+type WorkspaceProps = {
+  windowId: string;
+  details: CaseDetails;
+  items: EvidenceItem[];
+  isReadOnly: boolean;
+};
+
+function Workspace({ windowId, details, items, isReadOnly }: WorkspaceProps) {
   const params = useDesktop((state) => state.windows[windowId]?.params);
   const { setDetails, showIn } = useDesktop.getState();
   const { board, change, undo, canUndo } = useBoard(details.id);
@@ -55,7 +67,6 @@ function Workspace(props: { windowId: string; details: CaseDetails; items: Evide
   const removed = useRef(new Set<string>());
   if (!board) return null;
 
-  const isReadOnly = details.status === "closed";
   const evidence = new Map(items.map((item) => [item.id, item]));
   const selection: Selection = { cardId: params?.cardId, linkId: params?.linkId };
   const select = ({ cardId, linkId }: Selection) => {
@@ -223,7 +234,12 @@ function Workspace(props: { windowId: string; details: CaseDetails; items: Evide
             )}
           </>
         )}
-        {!isReadOnly && (
+        {isReadOnly ? (
+          <p className="text-sm text-text-secondary">
+            <strong className="text-text-primary">Caso encerrado.</strong> O quadro ficou guardado só
+            para consulta.
+          </p>
+        ) : (
           <Button disabled={!canUndo} title="Ctrl+Z" className="ml-auto" onClick={undo}>
             Desfazer
           </Button>
@@ -306,6 +322,7 @@ export function BoardApp({ windowId }: ApplicationProps) {
       windowId={windowId}
       details={data.details}
       items={data.items}
+      isReadOnly={data.isReadOnly}
     />
   );
 }

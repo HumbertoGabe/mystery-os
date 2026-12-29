@@ -63,6 +63,16 @@ it("changes nothing in a case that is closed or not open", async () => {
   expect(await boards.read(CASE)).toEqual(emptyBoard);
 });
 
+it("goes on with a case that closed unproven and showed no resolution", async () => {
+  await db.cases.toCollection().modify(({ content }) => {
+    delete content.report.resolution;
+  });
+  await createReports(db, clock).submit(CASE, { isFinal: true });
+  const board = await boards.change(CASE, (now) => addCard(now, noteCard));
+  expect(board?.cards).toEqual([noteCard]);
+  expect(await cases.active()).toMatchObject({ status: "active" });
+});
+
 it("lets go of evidence that was removed", async () => {
   const id = await collect("f-0002");
   await boards.change(CASE, (now) => pin(now, id));

@@ -59,6 +59,8 @@ O **Quadro** é o mural da investigação. Tudo nele é seu: o jogo não diz se 
   relação ou escreva a sua, e diga se você tem certeza ou só desconfia.
 - Clique em um cartão para destacar só as ligações dele. **Organizar** arruma tudo, e **Desfazer** volta atrás.
 - Duas evidências se desmentem? Ligue as duas e marque **Não combinam**. Se isso importar, o caso responde.
+- Os botões **+** ficam no **Mural**, não na **Linha do tempo**. Depois de um laudo errado, o quadro continua livre.
+  Quando o caso termina, com tudo comprovado ou porque você viu a resolução, ele fica só para consulta e avisa.
 
 Na **Linha do tempo**, anote cada data que achar e de qual relógio ela veio. O jogo põe tudo na ordem certa, mesmo
 com fusos diferentes, e mostra quanto tempo passou entre uma coisa e outra.

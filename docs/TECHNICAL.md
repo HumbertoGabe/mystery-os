@@ -217,7 +217,8 @@ The player asked for it. The blueprint had left it for phase 2.
 
 - The board is `progress.board`, an optional field, so older progress and backups need no upgrade, and resetting the
   case removes it. `case-engine/boards.ts` is the only one that reads or writes it. A closed case can be looked at but
-  not changed.
+  not changed, and the board says so. The exception is a case that `reports.reopen` would accept: its board stays
+  free, and the first change reopens the case.
 - `change` takes a function of the current board, not a new board, since two windows may change it. `useBoard` shows
   the change at once and saves after it. Changes with the same tag in a row are undone together.
 - Evidence that was removed is pruned on every read: its cards, and where it was a photo or a proof.

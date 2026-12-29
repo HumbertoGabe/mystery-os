@@ -165,6 +165,10 @@ test("a case without a resolution says so, and can be reopened after it closed",
   await page.getByRole("button", { name: "Desistir e ver o final" }).click();
   await expect(conclusion(page)).toContainText("Final errado");
   await expect(report(page).getByRole("region", { name: "Resolução" })).toHaveCount(0);
+  await openApp(page, "Quadro");
+  const board = appWindow(page, "Quadro");
+  await expect(board.getByRole("button", { name: "+ Pessoa" })).toBeVisible();
+  await board.getByRole("button", { name: "Fechar" }).click();
 
   await report(page).getByRole("button", { name: "Tentar de novo" }).click();
   await expect(question(page, /Qual opção/).getByRole("radio", { name: "Opção A" })).toBeChecked();

@@ -61,6 +61,18 @@ class ReportFailure extends Error {
   }
 }
 
+/** Closed unproven, and never showed a resolution. Runs inside the caller's transaction. */
+export async function isReopenable(db: MysteryDatabase, caseId: string): Promise<boolean> {
+  if ((await db.progress.get(caseId))?.status !== "closed") return false;
+  const all = await db.reports.where("caseId").equals(caseId).sortBy("submittedAt");
+  const last = all.at(-1);
+  return (
+    last !== undefined &&
+    last.resolution === undefined &&
+    (last.hiddenQuestions > 0 || last.questions.some(({ result }) => result !== "proven"))
+  );
+}
+
 export function createReports(db: MysteryDatabase, clock: TimeSource): Reports {
   const transact = <T>(mode: "r" | "rw", work: () => Promise<T>): Promise<T> =>
     db.transaction(mode, db.tables, async () => work());
@@ -82,18 +94,6 @@ export function createReports(db: MysteryDatabase, clock: TimeSource): Reports {
       answers: await db.answers.where("caseId").equals(caseId).toArray(),
       evidenceById: new Map(evidence.map((item) => [item.id, item])),
     };
-  }
-
-  /** Inside a transaction. */
-  async function isReopenable(caseId: string): Promise<boolean> {
-    if ((await db.progress.get(caseId))?.status !== "closed") return false;
-    const all = await db.reports.where("caseId").equals(caseId).sortBy("submittedAt");
-    const last = all.at(-1);
-    return (
-      last !== undefined &&
-      last.resolution === undefined &&
-      (last.hiddenQuestions > 0 || last.questions.some(({ result }) => result !== "proven"))
-    );
   }
 
   async function attempt<T>(work: () => Promise<T>): Promise<Result<T, ReportError>> {
@@ -221,11 +221,11 @@ export function createReports(db: MysteryDatabase, clock: TimeSource): Reports {
         });
       }),
 
-    canReopen: (caseId) => transact("r", () => isReopenable(caseId)),
+    canReopen: (caseId) => transact("r", () => isReopenable(db, caseId)),
 
     reopen: (caseId) =>
       transact("rw", async () => {
-        if (!(await isReopenable(caseId))) return false;
+        if (!(await isReopenable(db, caseId))) return false;
         await db.progress.update(caseId, { status: "active" });
         return true;
       }),

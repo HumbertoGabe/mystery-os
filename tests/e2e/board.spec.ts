@@ -140,3 +140,30 @@ test("the timeline puts clocks of different zones in order", async ({ page }) =>
   await events.getByRole("button", { name: "Evidência 1" }).click();
   await expect(appWindow(page, "Evidências")).toBeVisible();
 });
+
+test("the board is free after a wrong report, and says why it is not after the end", async ({
+  page,
+}) => {
+  await start(page);
+  const board = appWindow(page, "Quadro");
+  const notice = board.getByText("Caso encerrado");
+  const addPerson = board.getByRole("button", { name: "+ Pessoa" });
+  await openApp(page, "Laudo pericial");
+  await appWindow(page, "Laudo pericial").getByRole("button", { name: "Entregar laudo" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Entregar" }).click();
+  const failed = page.getByRole("alertdialog", { name: "Laudo não confirmado" });
+  await expect(failed).toBeVisible();
+  await expect(addPerson).toBeAttached();
+  await expect(notice).toHaveCount(0);
+
+  await failed.getByRole("button", { name: "Desistir e ver a resolução" }).click();
+  await page
+    .getByRole("alertdialog", { name: "Desistir do caso" })
+    .getByRole("button", { name: "Desistir e ver a resolução" })
+    .click();
+  await openApp(page, "Quadro");
+  await expect(notice).toBeVisible();
+  await expect(addPerson).toHaveCount(0);
+  await board.getByRole("button", { name: "Linha do tempo" }).click();
+  await expect(notice).toBeVisible();
+});

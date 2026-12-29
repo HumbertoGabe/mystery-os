@@ -1,10 +1,14 @@
 import { contradictionsOf, emptyBoard, prune, type Board } from "../services/board/board.ts";
 import { openProgress, react, type TimeSource } from "../services/evidence/log.ts";
 import type { MysteryDatabase } from "../storage/database.ts";
+import { isReopenable } from "./reports.ts";
 
 export interface Boards {
   read(caseId: string): Promise<Board>;
-  /** Resolves to the saved board, or to null if the player may not work on this case now. */
+  /**
+   * Resolves to the saved board, or to null if the player may not work on this case now.
+   * A case that can be reopened is, since the player went back to work on it.
+   */
   change(caseId: string, change: (board: Board) => Board): Promise<Board | null>;
 }
 
@@ -20,7 +24,11 @@ export function createBoards(db: MysteryDatabase, clock: TimeSource): Boards {
 
     change: (caseId, change) =>
       db.transaction("rw", db.tables, async () => {
-        const progress = await openProgress(db, clock, caseId);
+        let progress = await openProgress(db, clock, caseId);
+        if (progress === "CASE_CLOSED" && (await isReopenable(db, caseId))) {
+          await db.progress.update(caseId, { status: "active" });
+          progress = await openProgress(db, clock, caseId);
+        }
         if (typeof progress === "string") return null;
         const itemOf = new Map(
           (await evidenceOf(caseId)).map(({ id, source }) => [id, source.itemId]),
