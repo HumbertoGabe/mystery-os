@@ -86,7 +86,10 @@ export function RecordingView({ recording, minutes, onMinutes, onCrop }: Recordi
           bytes={frame.bytes}
           name={frame.file}
           onCrop={(image) => {
-            onCrop(image, `${showTime(frame.at)}${corrected === null ? "" : `, corrigido ${corrected}`}`);
+            onCrop(
+              image,
+              `${showTime(frame.at)}${corrected === null ? "" : `, corrigido ${corrected}`}`,
+            );
           }}
         />
       </div>

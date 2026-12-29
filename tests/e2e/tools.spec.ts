@@ -13,7 +13,10 @@ async function openApp(page: Page, name: string) {
   await page.getByRole("menuitem", { name, exact: true }).click();
 }
 
-async function start(page: Page, file: string | { name: string; mimeType: string; buffer: Buffer }) {
+async function start(
+  page: Page,
+  file: string | { name: string; mimeType: string; buffer: Buffer },
+) {
   await page.goto("/");
   await turnOffMiniGames(page);
   await openApp(page, "Central de casos");
@@ -65,14 +68,21 @@ test("identifies, searches and marks bytes", async ({ page }) => {
 
   await app.getByLabel("Posição em hexadecimal").fill("0");
   await app.getByRole("button", { name: "Ir", exact: true }).click();
-  await app.locator("[data-offset='3']").first().click({ modifiers: ["Shift"] });
+  await app
+    .locator("[data-offset='3']")
+    .first()
+    .click({ modifiers: ["Shift"] });
   await expect(app.getByRole("status")).toContainText("4 bytes em 00000000");
   await app.getByRole("button", { name: "Salvar achado: bytes marcados" }).click();
   await expect(toast(page)).toBeVisible();
 
   await app.getByRole("button", { name: "Textos" }).click();
   await app.getByLabel("Filtrar textos").fill("SEGREDO");
-  await app.getByRole("list").getByRole("button", { name: /^[0-9a-f]{8}$/ }).first().click();
+  await app
+    .getByRole("list")
+    .getByRole("button", { name: /^[0-9a-f]{8}$/ })
+    .first()
+    .click();
   await expect(app.getByRole("status")).toContainText("bytes em");
 });
 
@@ -104,7 +114,9 @@ test("chains decoding steps, and keeps the result", async ({ page }) => {
 test("the Terminal agrees with the other tools", async ({ page }) => {
   await start(page, fixture);
   await openWith(page, "foto.jpg", "Calculadora de hash");
-  const hash = await appWindow(page, "foto.jpg").getByText(/^[0-9a-f]{64}$/).textContent();
+  const hash = await appWindow(page, "foto.jpg")
+    .getByText(/^[0-9a-f]{64}$/)
+    .textContent();
 
   await openApp(page, "Terminal");
   const terminal = appWindow(page, "Terminal");
@@ -115,7 +127,9 @@ test("the Terminal agrees with the other tools", async ({ page }) => {
   await expect(command).toHaveValue('cd "/Notebook de teste/');
   await command.pressSequentially('Documentos"');
   await command.press("Enter");
-  await expect(terminal.getByText("/Notebook de teste/Documentos $", { exact: true })).toBeVisible();
+  await expect(
+    terminal.getByText("/Notebook de teste/Documentos $", { exact: true }),
+  ).toBeVisible();
   await command.fill("sha256sum foto.jpg");
   await command.press("Enter");
   await expect(log).toContainText(`${hash ?? ""}  foto.jpg`);
@@ -186,4 +200,37 @@ test("scrolls 20 MB of bytes without stopping", async ({ page }) => {
   await app.getByLabel("O que procurar").fill("FIM-DO-ARQUIVO");
   await app.getByRole("button", { name: "Próximo" }).click();
   await expect(app.getByRole("status")).toContainText("14 bytes em 013fffec");
+});
+
+test("a tool takes any file, passes it on and saves that nothing was found", async ({ page }) => {
+  await start(page, fixture);
+  await openApp(page, "Metadados");
+  const tool = appWindow(page, "Metadados");
+  await tool.getByRole("button", { name: "Entendi" }).click();
+  await tool.getByLabel("Filtrar arquivos").fill("leia-me");
+  await tool.getByRole("button", { name: /leia-me\.txt/ }).click();
+
+  const app = appWindow(page, "leia-me.txt");
+  await expect(app.getByText(/em Notebook de teste › Documentos/)).toBeVisible();
+  await app.getByRole("button", { name: "Salvar achado: Resultado" }).click();
+  await expect(toast(page)).toContainText("Achado salvo");
+  // Saving what was found also saves the file.
+  await expect(app.getByText("Evidência 1")).toBeVisible();
+
+  await app.getByRole("button", { name: "Outra ferramenta" }).click();
+  await expect(page.getByRole("menuitem", { name: "Metadados" })).toHaveCount(0);
+  await page.getByRole("menuitem", { name: "Visualizador hexadecimal" }).click();
+  const hex = appWindow(page, "leia-me.txt (2)");
+  await hex.getByLabel("O que procurar").fill("zebra");
+  await hex.getByRole("button", { name: "Próximo" }).click();
+  await hex.getByRole("button", { name: "Salvar achado: nada encontrado" }).click();
+  await openApp(page, "Evidências");
+  await expect(appWindow(page, "Evidências")).toContainText("Procurar “zebra”");
+
+  await page
+    .getByRole("navigation", { name: "Barra de tarefas" })
+    .getByRole("button", { name: "leia-me.txt", exact: true })
+    .click();
+  await app.getByRole("button", { name: "Outro arquivo" }).click();
+  await expect(appWindow(page, "Metadados").getByLabel("Filtrar arquivos")).toBeVisible();
 });

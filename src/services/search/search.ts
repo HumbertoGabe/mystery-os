@@ -4,7 +4,7 @@ import { INBOX } from "../../case-engine/schemas.ts";
 import type { MysteryDatabase } from "../../storage/database.ts";
 import { decodeText } from "../../shared/text.ts";
 import { extensionOf, foldText } from "../vfs/names.ts";
-import type { VirtualEntry } from "../vfs/types.ts";
+import type { VirtualEntry, VirtualFile } from "../vfs/types.ts";
 
 const MAX_TEXT_BYTES = 2 * 1024 * 1024;
 const MAX_RESULTS = 100;
@@ -57,6 +57,8 @@ export interface Search {
    */
   find(text: string, filters?: SearchFilters, order?: SearchOrder): Promise<SearchResults>;
   choices(): Promise<SearchChoices>;
+  /** Every file the player can see, with its whole path, in the order of the paths. */
+  files(): Promise<{ file: VirtualFile; path: string }[]>;
 }
 
 /** The first line with the text, cut around it. Null when there is none. */
@@ -240,6 +242,13 @@ export function createSearch(db: MysteryDatabase, communications: Communications
   }
 
   return {
+    files: () =>
+      db.transaction("r", db.tables, async () =>
+        (await visibleItems())
+          .flatMap(({ entry, path }) => (entry.kind === "file" ? [{ file: entry, path }] : []))
+          .sort((a, b) => a.path.localeCompare(b.path, "pt-BR", { numeric: true })),
+      ),
+
     find: (text, { kind, placeId, person, from = "", to } = {}, order = "newest") =>
       db.transaction("r", db.tables, async () => {
         const wanted = text.trim();

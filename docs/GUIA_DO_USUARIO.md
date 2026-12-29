@@ -226,6 +226,17 @@ O caso reage ao que você faz. Pode chegar um aviso, um e-mail, um dispositivo o
 
 ## Ferramentas
 
+Toda ferramenta aceita qualquer arquivo que você consegue ver. Abra a ferramenta e escolha na lista, ou clique com o
+botão direito no arquivo e use **Abrir com**.
+
+No alto da janela aparece o arquivo examinado e de onde ele veio. Ali você pode:
+
+- **Salvar como evidência.**
+- **Outra ferramenta:** examinar o mesmo arquivo de outro jeito.
+- **Outro arquivo:** voltar à lista.
+
+**Salvar achado** guarda o resultado junto com a evidência. Não achar nada também é um resultado, e dá para salvar.
+
 | Ferramenta | Para que serve |
 |---|---|
 | Metadados | Data, aparelho e lugar guardados dentro de um arquivo |

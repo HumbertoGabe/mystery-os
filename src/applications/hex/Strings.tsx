@@ -9,7 +9,11 @@ import { saveFinding } from "../investigation-actions.ts";
 
 const SHOWN = 500;
 
-type StringsProps = { fileId: string; bytes: Uint8Array; onShow: (start: number, end: number) => void };
+type StringsProps = {
+  fileId: string;
+  bytes: Uint8Array;
+  onShow: (start: number, end: number) => void;
+};
 
 export function Strings({ fileId, bytes, onShow }: StringsProps) {
   const [filter, setFilter] = useState("");
@@ -23,7 +27,21 @@ export function Strings({ fileId, bytes, onShow }: StringsProps) {
     investigation.analyzed(fileId, "strings").catch(reportStorageFailure);
   }, [fileId]);
 
-  if (all.length === 0) return <Message>Nenhum texto legível neste arquivo.</Message>;
+  if (all.length === 0) {
+    const value = "Nenhum texto legível neste arquivo.";
+    return (
+      <Message>
+        <p>{value}</p>
+        <Button
+          onClick={() =>
+            void saveFinding(fileId, { tool: "strings", label: "Textos do arquivo", value })
+          }
+        >
+          Salvar achado
+        </Button>
+      </Message>
+    );
+  }
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-3 border-b border-border p-2 text-xs text-text-secondary">

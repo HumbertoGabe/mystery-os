@@ -6,8 +6,8 @@ import { earn } from "../../desktop/minigames/earn.ts";
 import { notify } from "../../desktop/notifications.tsx";
 import { usePreferences } from "../../desktop/preferences.ts";
 import { reportStorageFailure } from "../../desktop/report-error.ts";
+import { useDesktop } from "../../desktop/store.ts";
 import { useLive } from "../../desktop/use-live.ts";
-import { useWindowFile } from "../../desktop/use-window-file.ts";
 import {
   codecs,
   decodeSteps,
@@ -19,12 +19,12 @@ import {
 import { formatRow, ROW_BYTES } from "../../services/forensics/hex.ts";
 import type { Finding } from "../../services/evidence/types.ts";
 import type { VirtualFile } from "../../services/vfs/types.ts";
-import { Button, IconButton, inputStyle, Message } from "../../shared/components/controls.tsx";
+import { Button, IconButton, inputStyle } from "../../shared/components/controls.tsx";
 import { CloseIcon, LockIcon } from "../../shared/components/icons.tsx";
-import { SpilledCupObject } from "../../shared/components/objects.tsx";
-import { errorMessages } from "../../shared/errors.ts";
+import { CipherWheelObject } from "../../shared/components/objects.tsx";
 import { decodeUtf8, formatSize } from "../../shared/text.ts";
 import { saveFinding, saveFindingTo } from "../investigation-actions.ts";
+import { Examination } from "../Examination.tsx";
 import { createNote, placeOf } from "../notepad/autosave.ts";
 
 const labels: Record<Codec, string> = {
@@ -318,10 +318,34 @@ function Workbench({ file, bytes }: { file?: VirtualFile; bytes?: Uint8Array }) 
 }
 
 export function Decoder({ windowId }: ApplicationProps) {
-  const source = useWindowFile(windowId);
-  if (source.status === "loading") return null;
-  if (source.status === "missing")
-    return <Message art={SpilledCupObject}>{errorMessages.fileMissing}</Message>;
-  if (source.status === "none") return <Workbench />;
-  return <Workbench key={source.file.blobId} file={source.file} bytes={source.bytes} />;
+  const hasFile = useDesktop((state) => state.windows[windowId]?.params?.fileId !== undefined);
+  const [isChoosing, setIsChoosing] = useState(hasFile);
+  // Text that was typed needs no file, so this tool starts without asking for one.
+  if (!hasFile && !isChoosing) {
+    return (
+      <div className="flex h-full flex-col">
+        <div className="flex border-b border-border px-3 py-2">
+          <Button
+            onClick={() => {
+              setIsChoosing(true);
+            }}
+          >
+            Escolher um arquivo
+          </Button>
+        </div>
+        <div className="min-h-0 flex-1">
+          <Workbench />
+        </div>
+      </div>
+    );
+  }
+  return (
+    <Examination
+      windowId={windowId}
+      art={CipherWheelObject}
+      prompt="Escolha o arquivo com o texto que você quer decodificar."
+    >
+      {({ file, bytes }) => <Workbench key={file.blobId} file={file} bytes={bytes} />}
+    </Examination>
+  );
 }

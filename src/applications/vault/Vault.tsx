@@ -3,15 +3,14 @@ import { cases, investigation } from "../../case-engine/workspace.ts";
 import type { ApplicationProps } from "../../desktop/application.ts";
 import { openEntry } from "../../desktop/entries.tsx";
 import { useLive } from "../../desktop/use-live.ts";
-import { useWindowFile } from "../../desktop/use-window-file.ts";
 import { readLock } from "../../services/crypto/locks.ts";
 import type { VirtualFile } from "../../services/vfs/types.ts";
 import { Button, IconButton, inputStyle, Message } from "../../shared/components/controls.tsx";
 import { CloseIcon, LockIcon, OpenLockIcon } from "../../shared/components/icons.tsx";
-import { SafeObject, SpilledCupObject } from "../../shared/components/objects.tsx";
-import { errorMessages, investigationErrorMessages } from "../../shared/errors.ts";
+import { SafeObject } from "../../shared/components/objects.tsx";
+import { investigationErrorMessages } from "../../shared/errors.ts";
 import { reportInvestigationError } from "../investigation-actions.ts";
-import { OpenFilePrompt } from "../OpenFilePrompt.tsx";
+import { Examination } from "../Examination.tsx";
 
 function UnlockForm(props: {
   file: VirtualFile;
@@ -47,7 +46,6 @@ function UnlockForm(props: {
           {opened ? <OpenLockIcon className="size-6" /> : <LockIcon className="size-6" />}
         </span>
       </span>
-      <p className="font-semibold wrap-anywhere">{file.name}</p>
       <label className="flex flex-col gap-1 text-text-secondary">
         Senha
         <input
@@ -151,38 +149,32 @@ function Passwords({ caseId, onUse }: { caseId: string; onUse: (text: string) =>
 }
 
 export function Vault({ windowId }: ApplicationProps) {
-  const source = useWindowFile(windowId);
   const active = useLive("active-case", () => cases.active());
   const [password, setPassword] = useState("");
-
-  let content = null;
-  if (source.status === "missing")
-    content = <Message art={SpilledCupObject}>{errorMessages.fileMissing}</Message>;
-  if (source.status === "none") {
-    content = (
-      <OpenFilePrompt art={SafeObject}>
-        O Cofre abre arquivos protegidos por senha. Clique com o botão direito em um deles e escolha
-        “Abrir com Cofre”.
-      </OpenFilePrompt>
-    );
-  }
-  if (source.status === "ready") {
-    content = readLock(source.bytes) ? (
-      <div className="p-5">
-        <UnlockForm
-          key={source.file.id}
-          file={source.file}
-          password={password}
-          onPassword={setPassword}
-        />
-      </div>
-    ) : (
-      <Message>{investigationErrorMessages.NOT_PROTECTED.body}</Message>
-    );
-  }
   return (
     <div className="flex h-full text-sm">
-      <div className="min-w-0 flex-1 overflow-auto">{content}</div>
+      <div className="min-w-0 flex-1">
+        <Examination
+          windowId={windowId}
+          art={SafeObject}
+          prompt="Escolha o arquivo protegido que você quer abrir."
+        >
+          {({ file, bytes }) =>
+            readLock(bytes) ? (
+              <div className="h-full overflow-auto p-5">
+                <UnlockForm
+                  key={file.id}
+                  file={file}
+                  password={password}
+                  onPassword={setPassword}
+                />
+              </div>
+            ) : (
+              <Message>{investigationErrorMessages.NOT_PROTECTED.body}</Message>
+            )
+          }
+        </Examination>
+      </div>
       {active && <Passwords caseId={active.id} onUse={setPassword} />}
     </div>
   );

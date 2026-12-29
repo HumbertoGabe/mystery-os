@@ -13,6 +13,7 @@ import { Button, IconButton, Message } from "../../shared/components/controls.ts
 import { CloseIcon } from "../../shared/components/icons.tsx";
 import { ScalesObject } from "../../shared/components/objects.tsx";
 import { decodeUtf8, formatSize } from "../../shared/text.ts";
+import { FilePicker } from "../FilePicker.tsx";
 import { saveFinding } from "../investigation-actions.ts";
 import { imageExtensions } from "../viewer/extensions.ts";
 
@@ -205,29 +206,38 @@ export function CompareApp({ windowId }: ApplicationProps) {
   const data = useLive(`${params?.a ?? ""}/${params?.b ?? ""}`, () => load(params?.a, params?.b));
   if (!data) return null;
   const { a, b } = data;
-  if (!a && !b) {
+  const { setDetails } = useDesktop.getState();
+  const first = a ?? b;
+  if (!first) {
     return (
-      <Message art={ScalesObject}>
-        <p className="max-w-[46ch]">
-          Clique com o botão direito em um arquivo e escolha “Abrir com Comparador”. Depois faça o
-          mesmo com o outro.
-        </p>
-      </Message>
+      <FilePicker
+        art={ScalesObject}
+        onPick={(file) => {
+          setDetails(windowId, { params: { a: file.id } });
+        }}
+      >
+        Escolha o primeiro arquivo para comparar.
+      </FilePicker>
     );
   }
   const drop = (key: "a" | "b") => {
     const kept = key === "a" ? params?.b : params?.a;
-    useDesktop.getState().setDetails(windowId, { params: kept === undefined ? {} : { a: kept } });
+    setDetails(windowId, { params: kept === undefined ? {} : { a: kept } });
   };
   const isSame = a && b && firstDifference(a.bytes, b.bytes) === null;
   return (
     <div className="flex h-full flex-col">
       <header className="flex items-center gap-2 border-b border-border p-2 text-sm">
-        {([["a", a], ["b", b]] as const).map(([key, side]) => {
+        {(
+          [
+            ["a", a],
+            ["b", b],
+          ] as const
+        ).map(([key, side]) => {
           if (!side) {
             return (
               <p key={key} className="min-w-0 flex-1 px-2 text-text-secondary">
-                Falta o outro arquivo. Clique nele com o botão direito e escolha “Abrir com Comparador”.
+                Falta o outro arquivo.
               </p>
             );
           }
@@ -236,7 +246,9 @@ export function CompareApp({ windowId }: ApplicationProps) {
             <div key={key} className="flex min-w-0 flex-1 items-center gap-2 px-1">
               <Icon className="size-7 shrink-0" />
               <span className="min-w-0 flex-1 truncate font-semibold">{side.file.name}</span>
-              <span className="shrink-0 text-xs text-text-secondary">{formatSize(side.file.size)}</span>
+              <span className="shrink-0 text-xs text-text-secondary">
+                {formatSize(side.file.size)}
+              </span>
               <IconButton
                 label={`Tirar ${side.file.name}`}
                 onClick={() => {
@@ -263,6 +275,16 @@ export function CompareApp({ windowId }: ApplicationProps) {
         )}
       </header>
       <div className="min-h-0 flex-1">
+        {!(a && b) && (
+          <FilePicker
+            art={ScalesObject}
+            onPick={(file) => {
+              setDetails(windowId, { params: { a: first.file.id, b: file.id } });
+            }}
+          >
+            {`Escolha o arquivo para comparar com ${first.file.name}.`}
+          </FilePicker>
+        )}
         {a && b && <Comparison key={`${a.file.blobId}/${b.file.blobId}`} a={a} b={b} />}
       </div>
     </div>

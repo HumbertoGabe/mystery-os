@@ -464,6 +464,12 @@ the list, and comes back if restored.
 
 ## Forensic tools
 
+- `Examination.tsx` is the start of every tool that takes one file: the chooser without a file, and then the header with
+  the file, its place and what can be done with it. `CompareApp.tsx` uses only the chooser, once for each side.
+- The chooser lists `search.files()`, which is every visible file in the order of the paths. Hidden files stay out, and
+  nothing in the list may tell one file from another beyond its name, icon and folder.
+- Tools save what they did not find too, as a finding like any other.
+
 The services are in `src/services/forensics/`, and `src/services/terminal/` interprets the commands with them.
 The interface only shows the results, so the Terminal and the windows cannot disagree.
 

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { investigation } from "../../case-engine/workspace.ts";
 import type { ApplicationProps } from "../../desktop/application.ts";
 import { reportStorageFailure } from "../../desktop/report-error.ts";
-import { useWindowFile } from "../../desktop/use-window-file.ts";
 import {
   formatByte,
   formatOffset,
@@ -14,10 +13,9 @@ import {
 import { describeType } from "../../services/forensics/signatures.ts";
 import type { VirtualFile } from "../../services/vfs/types.ts";
 import { Button, inputStyle, Message } from "../../shared/components/controls.tsx";
-import { MicroscopeObject, SpilledCupObject } from "../../shared/components/objects.tsx";
-import { errorMessages } from "../../shared/errors.ts";
+import { MicroscopeObject } from "../../shared/components/objects.tsx";
 import { saveFinding } from "../investigation-actions.ts";
-import { OpenFilePrompt } from "../OpenFilePrompt.tsx";
+import { Examination } from "../Examination.tsx";
 import { HexGrid, type ByteRange } from "./HexGrid.tsx";
 import { Strings } from "./Strings.tsx";
 
@@ -33,6 +31,8 @@ function FileBytes({ file, bytes }: { file: VirtualFile; bytes: Uint8Array }) {
   const [query, setQuery] = useState("");
   const [mode, setMode] = useState<"text" | "hex">("text");
   const [problem, setProblem] = useState("");
+  /** What was looked for and is not in the file, which may be worth saving. */
+  const [absent, setAbsent] = useState<string | null>(null);
   const type = useMemo(() => describeType(file.name, bytes), [file.name, bytes]);
 
   useEffect(() => {
@@ -44,6 +44,7 @@ function FileBytes({ file, bytes }: { file: VirtualFile; bytes: Uint8Array }) {
   }, [file.id]);
 
   const show = (start: number, end: number) => {
+    setAbsent(null);
     setTab("bytes");
     setProblem("");
     setSelection({ start, end });
@@ -54,11 +55,13 @@ function FileBytes({ file, bytes }: { file: VirtualFile; bytes: Uint8Array }) {
     // Hexadecimal, like the column on the left.
     const digits = /^(?:0x)?([0-9a-f]{1,8})h?$/i.exec(position.trim())?.[1];
     const offset = digits === undefined ? bytes.length : parseInt(digits, 16);
+    setAbsent(null);
     if (offset < bytes.length) show(offset, offset);
     else setProblem("Essa posição não existe neste arquivo.");
   };
 
   const search = () => {
+    setAbsent(null);
     const wanted = mode === "text" ? new TextEncoder().encode(query) : parseHex(query);
     if (!wanted) {
       setProblem("Escreva os bytes em pares, como 50 4B 03 04.");
@@ -67,8 +70,10 @@ function FileBytes({ file, bytes }: { file: VirtualFile; bytes: Uint8Array }) {
     if (wanted.length === 0) return;
     const after = selection ? indexOfBytes(bytes, wanted, selection.start + 1) : -1;
     const at = after === -1 ? indexOfBytes(bytes, wanted) : after;
-    if (at === -1) setProblem("Nada encontrado.");
-    else show(at, at + wanted.length - 1);
+    if (at === -1) {
+      setProblem("Nada encontrado.");
+      setAbsent(query);
+    } else show(at, at + wanted.length - 1);
   };
 
   const saveSelection = ({ start, end }: ByteRange) => {
@@ -183,6 +188,7 @@ function FileBytes({ file, bytes }: { file: VirtualFile; bytes: Uint8Array }) {
                 onTopRow={setTopRow}
                 selection={selection}
                 onSelect={(range) => {
+                  setAbsent(null);
                   setProblem("");
                   setSelection(range);
                 }}
@@ -196,7 +202,21 @@ function FileBytes({ file, bytes }: { file: VirtualFile; bytes: Uint8Array }) {
                   ? `${String(selected)} ${selected === 1 ? "byte" : "bytes"} em ${formatOffset(selection.start)}`
                   : `${bytes.length.toLocaleString("pt-BR")} bytes. Clique em um byte e use Shift para marcar vários.`)}
             </p>
-            {selection && (
+            {absent !== null && (
+              <Button
+                aria-label="Salvar achado: nada encontrado"
+                onClick={() =>
+                  void saveFinding(file.id, {
+                    tool: "hex",
+                    label: `Procurar “${absent}”`,
+                    value: "Nada encontrado.",
+                  })
+                }
+              >
+                Salvar achado
+              </Button>
+            )}
+            {selection && absent === null && (
               <Button
                 aria-label="Salvar achado: bytes marcados"
                 onClick={() => {
@@ -214,17 +234,13 @@ function FileBytes({ file, bytes }: { file: VirtualFile; bytes: Uint8Array }) {
 }
 
 export function HexViewer({ windowId }: ApplicationProps) {
-  const source = useWindowFile(windowId);
-  if (source.status === "loading") return null;
-  if (source.status === "missing")
-    return <Message art={SpilledCupObject}>{errorMessages.fileMissing}</Message>;
-  if (source.status === "none") {
-    return (
-      <OpenFilePrompt art={MicroscopeObject}>
-        Os bytes mostram o que o arquivo é de verdade. Clique com o botão direito em um arquivo e
-        escolha “Abrir com Visualizador hexadecimal”.
-      </OpenFilePrompt>
-    );
-  }
-  return <FileBytes key={source.file.blobId} file={source.file} bytes={source.bytes} />;
+  return (
+    <Examination
+      windowId={windowId}
+      art={MicroscopeObject}
+      prompt="Escolha o arquivo. Os bytes mostram o que ele é de verdade."
+    >
+      {({ file, bytes }) => <FileBytes key={file.blobId} file={file} bytes={bytes} />}
+    </Examination>
+  );
 }

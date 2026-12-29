@@ -1,7 +1,7 @@
 import type { ComponentType } from "react";
 import { investigation } from "../case-engine/workspace.ts";
 import { extensionOf } from "../services/vfs/names.ts";
-import type { VirtualEntry } from "../services/vfs/types.ts";
+import type { VirtualEntry, VirtualFile } from "../services/vfs/types.ts";
 import { vfs } from "../services/vfs/workspace.ts";
 import type { IconProps } from "../shared/components/icons.tsx";
 import {
@@ -74,6 +74,29 @@ function openWith(appId: string, entry: VirtualEntry): void {
   useDesktop.getState().open(appId, { title: entry.name, params: { fileId: entry.id } });
 }
 
+/** Changes the file of a tool that is open. Null asks the player for one. */
+export function examineIn(windowId: string, file: VirtualFile | null): void {
+  const { windows, applications, setDetails } = useDesktop.getState();
+  const appId = windows[windowId]?.appId ?? "";
+  if (file && readers.includes(appId)) investigation.opened(file.id).catch(reportStorageFailure);
+  const title = file?.name ?? applications.find(({ id }) => id === appId)?.title ?? "";
+  setDetails(windowId, { title, params: file ? { fileId: file.id } : {} });
+}
+
+const toolsFor = (entry: VirtualEntry, label: (title: string) => string, except?: string) =>
+  useDesktop
+    .getState()
+    .applications.filter(({ id, opens }) => opens && id !== except)
+    .map(({ id, title }) => ({
+      label: label(title),
+      onSelect: () => {
+        openWith(id, entry);
+      },
+    }));
+
+export const otherToolItems = (file: VirtualFile, appId: string | undefined): MenuItem[] =>
+  toolsFor(file, (title) => title, appId);
+
 export function openEntry(entry: VirtualEntry): void {
   const { applications, open } = useDesktop.getState();
   if (entry.kind === "directory") {
@@ -95,16 +118,7 @@ export function openMenuItems(entry: VirtualEntry): MenuItem[] {
     },
   ];
   if (entry.kind === "directory") return items;
-  const openers = useDesktop.getState().applications.filter(({ opens }) => opens);
-  return [
-    ...items,
-    ...openers.map(({ id, title }) => ({
-      label: `Abrir com ${title}`,
-      onSelect: () => {
-        openWith(id, entry);
-      },
-    })),
-  ];
+  return [...items, ...toolsFor(entry, (title) => `Abrir com ${title}`)];
 }
 
 export function propertiesMenuItem(entry: VirtualEntry): MenuItem {

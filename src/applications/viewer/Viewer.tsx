@@ -1,15 +1,15 @@
 import { useState } from "react";
-import { applicationIds, type ApplicationProps } from "../../desktop/application.ts";
+import type { ApplicationProps } from "../../desktop/application.ts";
 import { transcripts } from "../../case-engine/workspace.ts";
 import { useDesktop } from "../../desktop/store.ts";
 import { useLive } from "../../desktop/use-live.ts";
-import { useWindowFile } from "../../desktop/use-window-file.ts";
 import { extensionOf } from "../../services/vfs/names.ts";
-import { Button, Message } from "../../shared/components/controls.tsx";
+import { Message } from "../../shared/components/controls.tsx";
 import { PictureObject, SpilledCupObject } from "../../shared/components/objects.tsx";
 import { errorMessages } from "../../shared/errors.ts";
 import { decodeText } from "../../shared/text.ts";
 import { saveCrop } from "../investigation-actions.ts";
+import { Examination } from "../Examination.tsx";
 import { AudioView } from "./AudioView.tsx";
 import { audioExtensions, imageExtensions } from "./extensions.ts";
 import { readRecording } from "../../services/forensics/recording.ts";
@@ -52,47 +52,15 @@ function AudioFile({ file, bytes }: { file: VirtualFile; bytes: Uint8Array }) {
   );
 }
 
-export function Viewer({ windowId }: ApplicationProps) {
-  const source = useWindowFile(windowId);
-  const { open } = useDesktop.getState();
-
-  if (source.status === "loading") return null;
-  if (source.status === "missing")
-    return <Message art={SpilledCupObject}>{errorMessages.fileMissing}</Message>;
-  if (source.status === "none") {
-    return (
-      <Message art={PictureObject}>
-        <p>Escolha um arquivo para ver: texto, Markdown, imagem, áudio, tabela CSV ou gravação de câmera.</p>
-        <Button
-          tone="primary"
-          onClick={() => {
-            open(applicationIds.explorer);
-          }}
-        >
-          Abrir Explorador de arquivos
-        </Button>
-      </Message>
-    );
-  }
-
-  const { file, bytes } = source;
+function Content({ windowId, file, bytes }: RecordingFileProps) {
   const extension = extensionOf(file.name);
   if (imageExtensions.includes(extension)) {
     return (
-      <ImageView
-        key={file.blobId}
-        bytes={bytes}
-        name={file.name}
-        onCrop={(image) => void saveCrop(file.id, image)}
-      />
+      <ImageView bytes={bytes} name={file.name} onCrop={(image) => void saveCrop(file.id, image)} />
     );
   }
-  if (audioExtensions.includes(extension)) {
-    return <AudioFile key={file.blobId} {...{ file, bytes }} />;
-  }
-  if (extension === "cam") {
-    return <RecordingFile key={file.blobId} {...{ windowId, file, bytes }} />;
-  }
+  if (audioExtensions.includes(extension)) return <AudioFile file={file} bytes={bytes} />;
+  if (extension === "cam") return <RecordingFile {...{ windowId, file, bytes }} />;
   const text = decodeText(bytes);
   if (extension === "md") {
     return (
@@ -110,5 +78,17 @@ export function Viewer({ windowId }: ApplicationProps) {
         {text}
       </pre>
     </div>
+  );
+}
+
+export function Viewer({ windowId }: ApplicationProps) {
+  return (
+    <Examination
+      windowId={windowId}
+      art={PictureObject}
+      prompt="Escolha um arquivo para ver: texto, Markdown, imagem, áudio, tabela CSV ou gravação de câmera."
+    >
+      {({ file, bytes }) => <Content key={file.blobId} {...{ windowId, file, bytes }} />}
+    </Examination>
   );
 }

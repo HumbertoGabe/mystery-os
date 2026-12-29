@@ -5,15 +5,13 @@ import { useDesktop } from "../../desktop/store.ts";
 import { useLive } from "../../desktop/use-live.ts";
 import { reportStorageFailure } from "../../desktop/report-error.ts";
 import { typeOf } from "../../desktop/entries.tsx";
-import { useWindowFile } from "../../desktop/use-window-file.ts";
 import { readMetadata, type MetadataField } from "../../services/forensics/metadata.ts";
 import type { VirtualFile } from "../../services/vfs/types.ts";
-import { Button, Message } from "../../shared/components/controls.tsx";
-import { LabelObject, SpilledCupObject } from "../../shared/components/objects.tsx";
-import { errorMessages } from "../../shared/errors.ts";
+import { Button } from "../../shared/components/controls.tsx";
+import { LabelObject } from "../../shared/components/objects.tsx";
 import { formatDateTime, formatSize } from "../../shared/text.ts";
 import { saveFinding } from "../investigation-actions.ts";
-import { OpenFilePrompt } from "../OpenFilePrompt.tsx";
+import { Examination } from "../Examination.tsx";
 
 const fieldLabels: Partial<Record<string, string>> = {
   Make: "Fabricante",
@@ -137,7 +135,11 @@ function FileMetadata(props: { file: VirtualFile; bytes: Uint8Array; timeZone?: 
           </div>
         )}
         {fields?.length === 0 && (
-          <p className="p-4 text-sm text-text-secondary">Nenhum dado embutido foi encontrado.</p>
+          <Rows
+            title="Dados embutidos no arquivo"
+            fileId={file.id}
+            rows={[{ label: "Resultado", value: "Nenhum dado embutido foi encontrado." }]}
+          />
         )}
       </article>
     </div>
@@ -145,24 +147,20 @@ function FileMetadata(props: { file: VirtualFile; bytes: Uint8Array; timeZone?: 
 }
 
 export function Metadata({ windowId }: ApplicationProps) {
-  const source = useWindowFile(windowId);
-  if (source.status === "loading") return null;
-  if (source.status === "missing")
-    return <Message art={SpilledCupObject}>{errorMessages.fileMissing}</Message>;
-  if (source.status === "none") {
-    return (
-      <OpenFilePrompt art={LabelObject}>
-        Clique com o botão direito em um arquivo e escolha “Abrir com Metadados”.
-      </OpenFilePrompt>
-    );
-  }
-  const { file, bytes, timeZone } = source;
   return (
-    <FileMetadata
-      key={file.blobId}
-      file={file}
-      bytes={bytes}
-      {...(timeZone !== undefined && { timeZone })}
-    />
+    <Examination
+      windowId={windowId}
+      art={LabelObject}
+      prompt="Escolha o arquivo para ler o que está gravado dentro dele."
+    >
+      {({ file, bytes, timeZone }) => (
+        <FileMetadata
+          key={file.blobId}
+          file={file}
+          bytes={bytes}
+          {...(timeZone !== undefined && { timeZone })}
+        />
+      )}
+    </Examination>
   );
 }

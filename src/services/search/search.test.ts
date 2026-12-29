@@ -38,6 +38,14 @@ describe("excerptOf", () => {
 });
 
 describe("search", () => {
+  it("lists every visible file, and only files", async () => {
+    const paths = (await search.files()).map(({ path }) => path);
+    expect(paths).toContain("/Notebook de teste/Documentos/leia-me.txt");
+    expect(paths).not.toContain("/Notebook de teste/Documentos");
+    expect(paths.some((path) => path.includes("oculto"))).toBe(false);
+    expect(paths.some((path) => path.startsWith("/Pen drive de teste"))).toBe(false);
+  });
+
   const names = async (text: string) =>
     (await search.find(text)).matches
       .flatMap((one) => ("entry" in one ? [one.name] : []))

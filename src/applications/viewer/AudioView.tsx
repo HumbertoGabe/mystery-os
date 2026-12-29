@@ -95,7 +95,9 @@ function Player({ sound, transcript, onCrop }: PlayerProps) {
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
-    const url = URL.createObjectURL(new Blob([toWav(samples, rate).slice()], { type: "audio/wav" }));
+    const url = URL.createObjectURL(
+      new Blob([toWav(samples, rate).slice()], { type: "audio/wav" }),
+    );
     audio.src = url;
     return () => {
       audio.pause();
