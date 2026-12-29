@@ -8,7 +8,7 @@ Uma etapa por vez, com testes, documentação e envio no fim de cada uma. Sem co
 | N1: busca, visualizador, etiquetas, lembrete de backup | Feita |
 | Visual "Sala de perícia" e pasta `casos` | Feitos |
 | **H1: método para criar histórias** | **Próxima** |
-| J1: melhorias pedidas depois de jogar | Em andamento |
+| J1: melhorias pedidas depois de jogar | Feita, falta o Delicinha testar |
 | M9: caso completo, escrito em outra conversa | Depois do H1 e do J1 |
 | N2 a N4 | Depois de jogar o M9 |
 
@@ -94,7 +94,7 @@ Pedidos do Delicinha em 29/12/2026. Não precisam ser feitos todos de uma vez. A
   criar essa ligação opcional antes do M9. O botão só aparece quando o jogador já recebeu os dois aparelhos, e o
   jogo não aponta as diferenças: achar é trabalho do jogador.
 
-**8. Animações**
+**8. Animações (feito)**
 - Pedido: tudo é muito seco.
 - Ideia: movimentos curtos ao abrir, fechar, minimizar e dividir janelas, na chegada de avisos, dispositivos e
   evidências, e um momento especial na entrega do laudo.

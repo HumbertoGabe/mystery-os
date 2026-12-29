@@ -115,7 +115,7 @@ function DevicePage({ device, onBack }: { device: OwnedDevice; onBack: () => voi
   }, [isNew, rootIds]);
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="arrive flex h-full flex-col">
       <header className="flex items-center gap-4 border-b border-border bg-elevated/60 px-4 py-3">
         <Button onClick={onBack} className="flex items-center gap-1.5">
           <BackIcon />

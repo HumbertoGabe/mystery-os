@@ -123,7 +123,7 @@ function Editor({
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      <div className="paper relative m-3 flex min-h-0 flex-1 overflow-hidden rounded-sm shadow-lg shadow-black/30">
+      <div className="arrive paper relative m-3 flex min-h-0 flex-1 overflow-hidden rounded-sm shadow-lg shadow-black/30">
         {/* The spiral of the notebook. */}
         <span
           aria-hidden="true"

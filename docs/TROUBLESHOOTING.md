@@ -172,9 +172,9 @@ npm ci
 - Port taken: close the game and the development server. The tests use the same ports.
 - Edge not found: the tests use the installed Microsoft Edge.
 
-## The room does not move
+## The room does not move, or there are no animations
 
-Expected while a window is open, with the plain wallpaper, or when Windows has the animation effects off
+The room stands still while a window is open or with the plain wallpaper. Nothing at all moves when Windows has the animation effects off
 (Settings, Accessibility, Visual effects). The browser tests also run with reduced motion.
 
 ## The game still has the old look

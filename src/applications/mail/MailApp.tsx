@@ -78,7 +78,7 @@ function ThreadView(props: {
   return (
     <section
       aria-label="Conversa"
-      className="paper m-3 min-w-0 flex-1 overflow-auto rounded-sm shadow-lg shadow-black/30"
+      className="arrive paper m-3 min-w-0 flex-1 overflow-auto rounded-sm shadow-lg shadow-black/30"
     >
       <header className="border-b border-border px-5 py-4">
         <h3 className="font-serif text-xl font-bold wrap-anywhere select-text">

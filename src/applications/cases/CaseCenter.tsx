@@ -129,7 +129,7 @@ function Details({ details, onReset }: { details: CaseDetails; onReset: () => vo
   return (
     <article
       aria-label={title}
-      className="paper relative m-3 flex min-w-0 flex-1 flex-col rounded-lg border-10 border-[#ddbb82] shadow-xl shadow-black/40"
+      className="arrive paper relative m-3 flex min-w-0 flex-1 flex-col rounded-lg border-10 border-[#ddbb82] shadow-xl shadow-black/40"
     >
       {/* The clip that holds the pages. */}
       <span
@@ -359,6 +359,7 @@ export function CaseCenter({ windowId }: ApplicationProps) {
           </nav>
           {details && (
             <Details
+              key={details.id}
               details={details}
               onReset={() => {
                 setIsResetting(true);

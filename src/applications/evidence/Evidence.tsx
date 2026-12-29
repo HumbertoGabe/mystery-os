@@ -155,7 +155,7 @@ function Details(props: { item: EvidenceItem; isClosed: boolean; onRemove: () =>
   return (
     <article
       aria-label={`Evidência ${String(item.number)}`}
-      className="paper m-3 flex min-w-0 flex-1 flex-col gap-5 overflow-auto rounded-sm p-6 text-sm shadow-lg shadow-black/30"
+      className="arrive paper m-3 flex min-w-0 flex-1 flex-col gap-5 overflow-auto rounded-sm p-6 text-sm shadow-lg shadow-black/30"
     >
       <header className="flex items-start gap-6">
         <span className="shrink-0 -rotate-3 bg-[#f7f0e2] p-2 pb-6 shadow-md shadow-black/40">

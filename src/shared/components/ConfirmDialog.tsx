@@ -24,7 +24,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
         event.stopPropagation();
         if (event.key === "Escape") onClose();
       }}
-      className="absolute inset-0 z-10 flex items-center justify-center rounded-b-2xl bg-black/50 p-3"
+      className="dialog-in absolute inset-0 z-10 flex items-center justify-center rounded-b-2xl bg-black/50 p-3"
     >
       <div className="paper w-100 max-w-full rounded-sm p-5 text-sm shadow-2xl shadow-black/60">
         <p className="font-serif text-lg leading-6 font-bold">{text}</p>

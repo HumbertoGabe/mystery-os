@@ -230,6 +230,38 @@ test("two windows share the screen, by dragging or by the button", async ({ page
   expect(loose.height).toBe(before.height);
 });
 
+test("animations never hold the player back, and leave nothing behind", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await desktopIcon(page, TEXT_APP).dblclick();
+  const window = appWindow(page, TEXT_APP);
+  const full = await usableArea(page);
+  const place = await window.evaluate((element) => {
+    const { left, top } = (element as HTMLElement).style;
+    return { left, top };
+  });
+
+  // Dragging has no transition: the window is under the pointer at once.
+  const bar = await boxOf(titleBar(window, TEXT_APP));
+  await page.mouse.move(bar.x + 20, bar.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(bar.x + 120, bar.y + 60, { steps: 3 });
+  const dragged = await boxOf(window);
+  await page.mouse.up();
+  expect(Math.round(dragged.x)).toBe(Number.parseInt(place.left) + 100);
+
+  await window.getByRole("button", { name: "Maximizar" }).click();
+  await expect.poll(() => boxOf(window)).toEqual({ x: 0, y: 0, ...full });
+  await window.getByRole("button", { name: "Minimizar" }).click();
+  await expect(window).toBeHidden();
+  await taskbarItem(page, TEXT_APP).click();
+  await window.getByRole("button", { name: "Fechar" }).click();
+  // What is left of it is only a picture, which is not a window and cannot be clicked.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await desktopIcon(page, TEXT_APP).dblclick();
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  await expect(page.locator(".leaving")).toHaveCount(0);
+});
+
 test("clicking the active taskbar item minimizes it", async ({ page }) => {
   await desktopIcon(page, TEXT_APP).dblclick();
   await desktopIcon(page, WINDOW_APP).dblclick();

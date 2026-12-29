@@ -9,6 +9,7 @@ import {
 } from "../shared/components/icons.tsx";
 import { AppBoundary } from "./AppBoundary.tsx";
 import type { Application } from "./application.ts";
+import { useLeaving } from "./leave.ts";
 import { openContextMenu, openMenuUnder } from "./ContextMenu.tsx";
 import type { MenuItem } from "./Menu.tsx";
 import { setPreferences, usePreferences } from "./preferences.ts";
@@ -109,6 +110,8 @@ export function Window({ window, application }: WindowProps) {
     }
   };
 
+  useLeaving(ref, "window-out", () => useDesktop.getState().windows[id] === undefined);
+
   useEffect(() => {
     const element = ref.current;
     if (!isFocused || !element || element.contains(document.activeElement)) return;
@@ -162,7 +165,7 @@ export function Window({ window, application }: WindowProps) {
         height: bounds.height,
         zIndex: layer,
       }}
-      className="absolute outline-none"
+      className="window absolute outline-none"
     >
       <div
         className={`flex size-full flex-col overflow-clip bg-surface shadow-black/50 ${

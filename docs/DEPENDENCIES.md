@@ -2,7 +2,7 @@
 
 Installed versions. `package-lock.json` is authoritative. Requires Node.js 22.18 or newer.
 
-**Updated at:** N1, the first round of improvements after M8
+**Updated at:** J1, the improvements asked for after playing. It added no dependency
 
 ## Runtime
 

@@ -39,6 +39,8 @@ export function Report({ windowId }: ApplicationProps) {
   const chosenId = params?.reportId;
   const { setDetails } = useDesktop.getState();
   const [printCount, setPrintCount] = useState(0);
+  /** Delivered just now, in this window. */
+  const [sealedId, setSealedId] = useState<string>();
   /** Marked while the window is open, though being on the screen already counts as seen. */
   const [fresh, setFresh] = useState<string[]>([]);
   const data = useLive("report", load);
@@ -108,7 +110,10 @@ export function Report({ windowId }: ApplicationProps) {
         {chosen ? (
           <div className="flex h-full flex-col">
             <div className="min-h-0 flex-1 overflow-auto bg-black/20 p-5">
-              <div className="paper mx-auto max-w-[80ch] rounded-sm shadow-xl shadow-black/40">
+              <div
+                key={chosen.id}
+                className={`${chosen.id === sealedId ? "sealing" : "arrive"} paper mx-auto max-w-[80ch] rounded-sm shadow-xl shadow-black/40`}
+              >
                 <ReportDocument report={chosen} />
               </div>
             </div>
@@ -159,7 +164,10 @@ export function Report({ windowId }: ApplicationProps) {
               hints={hintsNow}
               newQuestionIds={fresh}
               questionId={params?.question}
-              onSubmitted={show}
+              onSubmitted={(reportId) => {
+                setSealedId(reportId);
+                show(reportId);
+              }}
             />
           )
         )}

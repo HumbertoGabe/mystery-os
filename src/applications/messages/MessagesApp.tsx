@@ -85,7 +85,7 @@ function ChatView({ caseId, chat, messageId, actions }: ChatViewProps) {
         </div>
         {actions}
       </header>
-      <ol className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto p-4">
+      <ol className="arrive flex min-h-0 flex-1 flex-col gap-2 overflow-auto p-4">
         {messages.map(({ id, sender, sentAt, text, attachments }, index) => {
           const { day, time } = split(sentAt, timeZone);
           const before = messages[index - 1];

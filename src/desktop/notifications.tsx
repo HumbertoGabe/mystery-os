@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { create } from "zustand";
+import { useLeaving } from "./leave.ts";
 import { CloseIcon } from "../shared/components/icons.tsx";
 
 const VISIBLE_MS = 7000;
@@ -34,6 +35,12 @@ function dismiss(id: string): void {
 
 function Toast({ id, title, body, isStamp = false, onOpen }: Notification) {
   const [isHeld, setIsHeld] = useState(false);
+  const ref = useRef<HTMLLIElement>(null);
+  useLeaving(
+    ref,
+    "toast-out",
+    () => !useNotifications.getState().items.some((item) => item.id === id),
+  );
 
   useEffect(() => {
     if (isHeld) return;
@@ -54,6 +61,7 @@ function Toast({ id, title, body, isStamp = false, onOpen }: Notification) {
 
   return (
     <li
+      ref={ref}
       onPointerEnter={hold}
       onPointerLeave={release}
       onFocus={hold}
@@ -63,7 +71,7 @@ function Toast({ id, title, body, isStamp = false, onOpen }: Notification) {
       } ${
         isStamp
           ? "stamped my-2 -rotate-2 p-5 text-center before:pointer-events-none before:absolute before:inset-2 before:rounded-sm before:border-2 before:border-stamp/75"
-          : "border-l-6 border-l-stamp py-3 pr-2 pl-4"
+          : "toast border-l-6 border-l-stamp py-3 pr-2 pl-4"
       }`}
     >
       <div className="min-w-0 flex-1">

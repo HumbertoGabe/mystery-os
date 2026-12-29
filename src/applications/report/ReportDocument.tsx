@@ -54,7 +54,7 @@ export function ReportDocument({ report }: { report: ClosedReport }) {
       </header>
 
       <section aria-label="Conclusão" className="border-b border-border py-5">
-        <p className="float-right mb-2 ml-5 rotate-5 rounded-md border-4 border-current px-4 py-1.5 text-center text-danger">
+        <p className="seal float-right mb-2 ml-5 rotate-5 rounded-md border-4 border-current px-4 py-1.5 text-center text-danger">
           <span className="block font-serif text-2xl leading-7 font-bold">Encerrado</span>
           <span className="text-xs font-semibold">{formatDateTime(report.submittedAt)}</span>
         </p>

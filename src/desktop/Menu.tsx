@@ -97,7 +97,7 @@ export function Menu({ label, items, onClose, triggerRef, columns = 1 }: MenuPro
           ? { gridTemplateRows: `repeat(${String(Math.ceil(items.length / 2))}, auto)` }
           : undefined
       }
-      className={`rounded-xl border-2 border-frame bg-surface p-2 shadow-2xl shadow-black/50 ${
+      className={`menu rounded-xl border-2 border-frame bg-surface p-2 shadow-2xl shadow-black/50 ${
         columns === 2 ? "grid grid-flow-col grid-cols-2 gap-x-2" : ""
       }`}
     >

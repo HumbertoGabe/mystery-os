@@ -274,7 +274,10 @@ the blueprint. The timeline in its third picture is not built.
   the bottom edge.
 - **Shelves.** `shelves.ts` chooses the columns so that every icon fits the height. Windows open beside the
   shelves when there is room.
-- **Motion.** The room moves only with `.alive`, while no window is visible, and never with reduced motion.
+- **Motion.** The room moves only with `.alive`, while no window is visible. All animations are CSS in
+  `src/index.css`, inside the media query for players who did not ask for reduced motion. They never delay an
+  action: a closed window or notice is gone at once, and `leave.ts` animates an inert copy of it.
+  `data-dragging` on the root turns off the transitions of windows, so that they stay under the pointer.
 - **Counters and marks.** `badges.ts` and `collected.tsx` read only what the player already received. A new case
   shows no devices, since how many there are would be a spoiler.
 - **Icons of files** follow the extension and never the content, so a disguised file stays disguised.
