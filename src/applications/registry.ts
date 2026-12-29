@@ -13,6 +13,7 @@ import {
   EvidenceBagObject,
   CabinetObject,
   GlobeObject,
+  ShredderObject,
   TracesObject,
   InterviewObject,
   FileBoxObject,
@@ -42,6 +43,7 @@ import { Properties } from "./properties/Properties.tsx";
 import { Report } from "./report/Report.tsx";
 import { SearchApp } from "./search/SearchApp.tsx";
 import { ArchiveApp } from "./archive/ArchiveApp.tsx";
+import { RecoveryApp } from "./recovery/RecoveryApp.tsx";
 import { TracesApp } from "./traces/TracesApp.tsx";
 import { BrowserApp } from "./browser/BrowserApp.tsx";
 import { InterviewsApp } from "./interviews/InterviewsApp.tsx";
@@ -142,6 +144,22 @@ export const applications: Application[] = [
       does: "Um mural para ligar pessoas, evidências e ideias, e uma linha do tempo.",
       when: "Puxe um fio do alfinete de um cartão até outro e diga qual é a relação. Clique em um cartão para ver só as ligações dele.",
       example: "duas evidências que se desmentem podem ser ligadas como “Não combinam”.",
+    },
+  },
+  {
+    id: "recovery",
+    title: "Recuperador",
+    icon: ShredderObject,
+    component: RecoveryApp,
+    defaultSize: { width: 860, height: 620 },
+    minSize: { width: 460, height: 340 },
+    allowsMultiple: false,
+    isListed: true,
+    needs: "deleted",
+    help: {
+      does: "Acha o que foi apagado dos aparelhos e põe de volta na pasta do caso.",
+      when: "Olhe cada aparelho que chegar. Se um texto estiver em pedaços, ponha na ordem antes de recuperar.",
+      example: "um bilhete apagado minutos depois do fato costuma dizer mais do que os que ficaram.",
     },
   },
   {

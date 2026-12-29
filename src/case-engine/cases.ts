@@ -69,11 +69,14 @@ export type CaseDetails = CaseSummary & {
 };
 
 /** Applications that not every case uses. */
-export type Feature = "sheets" | "interviews" | "requests" | "web" | "archive" | "traces";
+export type Feature = "sheets" | "interviews" | "requests" | "web" | "archive" | "traces" | "deleted";
 
 function featuresOf(stored: StoredCase, progress: CaseProgress): Feature[] {
   const tables = visibleTables(stored, progress);
   const found: Record<Feature, unknown[]> = {
+    deleted: (stored.content.deleted ?? []).filter(({ deviceId }) =>
+      progress.revealedDeviceIds.includes(deviceId),
+    ),
     archive: tables.filter(({ deviceId }) => deviceId === undefined),
     traces: tables.filter(({ deviceId }) => deviceId !== undefined),
     sheets: visibleSheets(stored, progress),
@@ -282,6 +285,7 @@ export function createCases(db: MysteryDatabase): Cases {
       ...conversations.flatMap(({ messages }) => messages.map(({ id }) => id)),
       ...interviews.flatMap(statementsOf).map(({ id }) => id),
       ...(next.stored.content.pages ?? []).map(({ id }) => id),
+      ...(next.stored.content.deleted ?? []).map(({ id }) => id),
       ...(next.stored.content.tables ?? []).flatMap(({ rows }) => rows.map(({ id }) => id)),
     ]);
     const origins = await originsOf(caseId);

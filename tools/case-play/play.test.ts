@@ -200,3 +200,11 @@ it("searches the archive and reads what devices registered", async () => {
   expect((await player.run(["traces", "1"])).output).toContain("01/03/2026, 10:10  paginas.example");
   expect((await player.run(["collect", "trace", "2", "1"])).output).toContain("PD55-0001");
 });
+
+it("recovers deleted files", async () => {
+  const player = await createPlayer(fixture);
+  expect((await player.run(["deleted"])).output).toContain("pedaço 1: mina aqui");
+  expect((await player.run(["recover", "1", "1", "2", "3"])).output).toContain("não se encaixam");
+  expect((await player.run(["recover", "1", "2", "3", "1"])).output).toContain("sequência.txt está");
+  expect((await player.run(["recover", "2"])).output).toContain("incompleto.txt está");
+});

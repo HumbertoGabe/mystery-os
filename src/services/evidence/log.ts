@@ -219,7 +219,8 @@ export async function chainOf(
   }
   const original = await db.entries.get(storedId(caseId, current));
   const stored = original ? undefined : await db.cases.get(caseId);
-  const name = original?.name ?? (stored && findRecord(stored, current)?.title) ?? "";
+  const deleted = stored?.content.deleted?.find(({ id }) => id === current);
+  const name = original?.name ?? deleted?.name ?? (stored && findRecord(stored, current)?.title) ?? "";
   chain.unshift({ itemId: current, name });
   return chain;
 }
@@ -228,8 +229,10 @@ export async function deviceOf(db: MysteryDatabase, caseId: string, itemId: stri
   const entry = await db.entries.get(storedId(caseId, itemId));
   const volumeId = entry && splitStoredId(entry.volumeId)?.itemId;
   const stored = await db.cases.get(caseId);
+  const deleted = stored?.content.deleted?.find(({ id }) => id === itemId);
   return stored?.content.devices.find(
-    ({ volumeIds }) => volumeId !== undefined && volumeIds.includes(volumeId),
+    ({ id, volumeIds }) =>
+      id === deleted?.deviceId || (volumeId !== undefined && volumeIds.includes(volumeId)),
   );
 }
 

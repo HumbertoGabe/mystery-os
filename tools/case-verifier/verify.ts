@@ -2,6 +2,7 @@ import { gradeReport, MAX_EVIDENCE, type GivenAnswer } from "../../src/case-engi
 import { readPackage } from "../../src/case-engine/package.ts";
 import { chooseHint, type GivenHint } from "../../src/case-engine/hints.ts";
 import { fireRules, holds, type RuleState } from "../../src/case-engine/rules.ts";
+import { joinPieces } from "../../src/case-engine/recovery.ts";
 import { findRows } from "../../src/case-engine/tables.ts";
 import { showCell, statementsOf, zoneOfTable } from "../../src/case-engine/places.ts";
 import { groupSize } from "../../src/case-engine/sheets.ts";
@@ -71,7 +72,7 @@ type Item = {
   place: string;
   kind: "file" | "mail" | "message" | "statement" | "page" | "record";
   /** How the player gets it, when the kind does not say it all. */
-  way?: "confrontation" | "archive search" | "device record";
+  way?: "confrontation" | "archive search" | "device record" | "recovery";
   parentId?: string;
   /** Set when the item comes out of a protected file. */
   lock?: DeclaredLock;
@@ -103,8 +104,18 @@ function declaredLocks(source: CaseSource): DeclaredLock[] {
   for (const { volumes } of source.devices) {
     for (const { children } of volumes) children.forEach(visitNode);
   }
+  for (const { pieces } of source.deleted ?? []) {
+    for (const piece of pieces) if (!(typeof piece === "object" && "lost" in piece)) visitContent(piece);
+  }
   return locks;
 }
+
+const permutations = (items: number[]): number[][] =>
+  items.length === 0
+    ? [[]]
+    : items.flatMap((item) =>
+        permutations(items.filter((one) => one !== item)).map((rest) => [item, ...rest]),
+      );
 
 /** Every file of the package and everything that comes out of them, with the game's own services. */
 async function collectItems(opened: CasePackage, locks: DeclaredLock[], failures: string[]) {
@@ -147,7 +158,17 @@ async function collectItems(opened: CasePackage, locks: DeclaredLock[], failures
     const bytes = opened.blobs.get(entry.blobId) ?? new Uint8Array();
     await add(entry.id, { kind: "file", bytes, name: entry.name, place: entry.volumeId });
   }
-  const { mail, conversations, interviews = [], pages = [], tables = [] } = opened.content;
+  const { mail, conversations, interviews = [], pages = [], tables = [], deleted = [] } = opened.content;
+  for (const { id, deviceId, name, pieces, sha256: hash } of deleted) {
+    const orders = permutations(pieces.map((_, index) => index));
+    let bytes: Uint8Array | undefined;
+    for (const order of orders) {
+      const joined = joinPieces({ pieces }, order);
+      if (joined && (await sha256(joined)) === hash) bytes = joined;
+    }
+    if (bytes) await add(id, { kind: "file", bytes, name, place: deviceId, way: "recovery" });
+    else failures.push(`${id} cannot be put together`);
+  }
   const addText = (kind: Item["kind"], id: string, place: string, lines: string[]) => {
     items.set(id, { kind, name: id, place, bytes: new TextEncoder().encode(lines.join("\n")) });
   };
@@ -407,7 +428,7 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
   }
   const opened = read.value;
   const { content, manifest } = opened;
-  const { interviews = [], requests = [], pages = [], tables = [] } = content;
+  const { interviews = [], requests = [], pages = [], tables = [], deleted = [] } = content;
 
   // 1. IDs. The reader already checked that they are unique and that references exist.
   const locks = declaredLocks(source);
@@ -427,6 +448,7 @@ export async function verifyCase(source: CaseSource, packed: Uint8Array): Promis
     ...(content.sheets?.sheets ?? []),
     ...(content.sheets?.lists ?? []),
     ...(content.sheets?.lists ?? []).flatMap(({ options }) => options),
+    ...deleted,
     ...tables,
     ...tables.flatMap(({ rows }) => rows),
     ...pages,

@@ -176,6 +176,22 @@ describe("pages", () => {
   });
 });
 
+describe("deleted files", () => {
+  it("reads what the player puts together, and nothing that was lost", async () => {
+    const withProof = (item: string, value: string) =>
+      verify(
+        change((copy) => {
+          const fact = required(copy.facts[0]);
+          fact.sources = [{ item, needsFacts: [], proof: { check: "textContains", value } }];
+        }),
+      );
+    const works = await withProof("f-0400", "no meio de uma palavra");
+    expect(works.failures.filter((line) => line.includes("f-0400"))).toEqual([]);
+    const fails = await withProof("f-0401", "perdido");
+    expect(fails.failures.join("\n")).toContain("k-0001 source 1 does not show");
+  });
+});
+
 describe("tables", () => {
   it("refuses a row that can never be told apart, and a table that never comes", async () => {
     const declared = change((copy) => {

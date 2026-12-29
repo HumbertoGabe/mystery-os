@@ -341,6 +341,21 @@ export const tableSchema = z.strictObject({
   rows: z.array(z.strictObject({ id, cells: z.array(z.string()) })).min(1).max(2000),
 });
 
+/** A file that the device no longer lists. What was lost is not in the package. */
+export const deletedSchema = z.strictObject({
+  id,
+  deviceId: id,
+  name: z.string().min(1),
+  /** The folder where it was, as the player reads it. */
+  path: z.string(),
+  deletedAt: time,
+  /** Base64. More than one is a text to put in order, and they are not in the right one. */
+  pieces: z.array(z.base64()).min(1).max(6),
+  lostBytes: z.int().min(0),
+  /** Of the pieces in the right order. */
+  sha256: z.string().regex(/^[0-9a-f]{64}$/),
+});
+
 /** Files that a package may not have, since cases from before them do not. */
 export const optionalSchemas = {
   "sheets.json": sheetsSchema,
@@ -348,6 +363,7 @@ export const optionalSchemas = {
   "requests.json": z.array(requestSchema),
   "web.json": z.array(pageSchema).max(300),
   "records.json": z.array(tableSchema),
+  "deleted.json": z.array(deletedSchema),
 } as const;
 
 /** Every JSON file inside `content.bin`, by name. */
@@ -387,6 +403,7 @@ export type SheetsContent = z.infer<typeof sheetsSchema>;
 export type Statement = z.infer<typeof statementSchema>;
 export type Interview = z.infer<typeof interviewSchema>;
 export type Page = z.infer<typeof pageSchema>;
+export type DeletedFile = z.infer<typeof deletedSchema>;
 export type RecordTable = z.infer<typeof tableSchema>;
 export type RecordRow = RecordTable["rows"][number];
 export type RecordColumn = RecordTable["columns"][number];
@@ -408,6 +425,7 @@ export type CaseContent = {
   requests?: OfficialRequest[];
   pages?: Page[];
   tables?: RecordTable[];
+  deleted?: DeletedFile[];
 };
 
 export type CasePackage = {

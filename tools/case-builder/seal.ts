@@ -1,12 +1,12 @@
 import { zipSync } from "fflate";
-import type { Ending, Question, Sealed, Sheet, SheetList } from "../../src/case-engine/schemas.ts";
+import type { DeletedFile, Ending, Question, Sealed, Sheet, SheetList } from "../../src/case-engine/schemas.ts";
 import { encrypt, IV_BYTES, KEY_BYTES } from "../../src/services/crypto/aes.ts";
 import { toBase64 } from "../../src/services/crypto/bytes.ts";
 import { canonicalAnswer, combineAnswers } from "../../src/services/crypto/canonical.ts";
-import { derivedItemId } from "../../src/services/crypto/hash.ts";
+import { derivedItemId, sha256 } from "../../src/services/crypto/hash.ts";
 import { deriveBits, SALT_BYTES } from "../../src/services/crypto/kdf.ts";
 import { createLock } from "../../src/services/crypto/locks.ts";
-import type { SourceContent, SourceEnding, SourceItem, SourceQuestion, SourceSheet } from "./source.ts";
+import type { SourceContent, SourceDeleted, SourceEnding, SourceItem, SourceQuestion, SourceSheet } from "./source.ts";
 
 export type Sealing = { random: (length: number) => Uint8Array; iterations: number };
 
@@ -32,6 +32,42 @@ export async function contentBytes(content: SourceContent, sealing: Sealing): Pr
       ...sealing,
     },
   );
+}
+
+const concat = (parts: Uint8Array[]) => new Uint8Array(parts.flatMap((part) => [...part]));
+
+export async function sealDeleted(
+  { pieces, order, ...file }: SourceDeleted,
+  sealing: Sealing,
+): Promise<DeletedFile> {
+  const refuse = (reason: string) => new Error(`Invalid case: ${file.id} ${reason}`);
+  const isText = pieces.every((one) => typeof one === "string" || (typeof one === "object" && "lost" in one));
+  if (order && !isText) throw refuse("has pieces to order that are not text");
+  // A lost part goes along with the piece before it, or after it at the start of the file.
+  const joined: Uint8Array[] = [];
+  let start: Uint8Array = new Uint8Array();
+  let lostBytes = 0;
+  for (const piece of pieces) {
+    if (typeof piece === "object" && "lost" in piece) {
+      lostBytes += piece.lost;
+      const gap = isText ? encode("▒".repeat(piece.lost)) : new Uint8Array(piece.lost);
+      const last = joined.pop();
+      if (last) joined.push(concat([last, gap]));
+      else start = concat([start, gap]);
+    } else {
+      joined.push(concat([start, await contentBytes(piece, sealing)]));
+      start = new Uint8Array();
+    }
+  }
+  if (joined.length === 0) throw refuse("has nothing left");
+  const whole = concat(joined);
+  const isShuffled =
+    order?.length === joined.length &&
+    joined.every((_, index) => order.includes(index)) &&
+    toBase64(concat(order.map((index) => joined[index] ?? start))) !== toBase64(whole);
+  if (order && !isShuffled) throw refuse("needs an order that is wrong and has every piece once");
+  const found = order ? order.map((index) => joined[index] ?? start) : [whole];
+  return { ...file, pieces: found.map(toBase64), lostBytes, sha256: await sha256(whole) };
 }
 
 export async function resolveItem(item: SourceItem): Promise<string> {

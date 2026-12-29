@@ -317,6 +317,32 @@ pages: [
 - `image` takes a small PNG, JPEG or WebP as a data address, up to about 500 KB. Give `alt` what a person would see.
 - An open page counts as `opened` and may be evidence, the `item` of a fact and part of a `contradiction`.
 
+## Deleted files
+
+`deleted` in `source.ts` holds what the devices no longer list. The player finds it in the Recuperador, and the
+recovered file goes to the case folder as an item of its device.
+
+```ts
+deleted: [
+  {
+    id: "f-0200",
+    deviceId: "dev-0001",
+    name: "...",
+    path: "Documentos",
+    deletedAt: "2026-03-01T16:00:00Z",
+    pieces: ["The start of the text, which stops in the mid", "dle of a word. ", { lost: 40 }, " The end."],
+    order: [2, 0, 1],
+  },
+],
+```
+
+- `{ lost: 40 }` is what was written over. Those bytes are not in the package. Never write the lost words anywhere.
+- `order` makes the player put the pieces in order. It says how they are found, counting only what was not lost. Cut in
+  the middle of a word or a sentence, so that the order can be deduced. Three to five pieces, and only for text.
+- Without `order` the file comes out at once. It may be a photo, a ZIP or a protected file.
+- When it was deleted is a clue too. So is what is still there with a similar name.
+- A recovered file is a normal item: it may be opened, analyzed, saved, and be the `item` of a fact.
+
 ## Tables: the police archive and what devices registered
 
 `tables` in `source.ts` holds rows. Without `deviceId` a table is in the police archive, where the player must search.

@@ -34,6 +34,7 @@ export type CustodyAction =
   | "copied"
   | "extracted"
   | "decrypted"
+  | "recovered"
   | "analyzed"
   | "reported";
 

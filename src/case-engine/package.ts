@@ -118,6 +118,7 @@ async function open(data: Uint8Array): Promise<CasePackage> {
   const requests = readOptional("requests.json");
   const pages = readOptional("web.json");
   const tables = readOptional("records.json");
+  const deleted = readOptional("deleted.json");
   const { devices, volumes, entries } = read("devices.json");
   const content: CaseContent = {
     briefing: read("briefing.json"),
@@ -135,6 +136,7 @@ async function open(data: Uint8Array): Promise<CasePackage> {
     ...(requests && { requests }),
     ...(pages && { pages }),
     ...(tables && { tables }),
+    ...(deleted && { deleted }),
   };
   const blobs = new Map<string, Uint8Array>();
   for (const [name, bytes] of Object.entries(inner)) {
@@ -172,6 +174,7 @@ export async function writePackage({ manifest, content, blobs }: CasePackage): P
     "report.json": json(content.report),
     ...(content.sheets && { "sheets.json": json(content.sheets) }),
     ...(content.interviews && { "interviews.json": json(content.interviews) }),
+    ...(content.deleted && { "deleted.json": json(content.deleted) }),
     ...(content.tables && { "records.json": json(content.tables) }),
     ...(content.pages && { "web.json": json(content.pages) }),
     ...(content.requests && { "requests.json": json(content.requests) }),

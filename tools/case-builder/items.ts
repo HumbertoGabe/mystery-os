@@ -16,6 +16,8 @@ const isLocked = (content: SourceContent | undefined) =>
 function contentOf(source: CaseSource, item: SourceItem): SourceContent | undefined {
   if (typeof item === "string") {
     const roots = source.devices.flatMap(({ volumes }) => volumes.flatMap(({ children }) => children));
+    const deleted = source.deleted?.find(({ id }) => id === item)?.pieces[0];
+    if (deleted !== undefined && !(typeof deleted === "object" && "lost" in deleted)) return deleted;
     return [...filesOf(roots)].find(({ id }) => id === item)?.content;
   }
   if ("decryptedFrom" in item) return isLocked(contentOf(source, item.decryptedFrom))?.content;
@@ -40,6 +42,8 @@ export function nameItem(source: CaseSource, item: SourceItem): string {
   const roots = source.devices.flatMap(({ volumes }) => volumes.flatMap(({ children }) => children));
   const file = [...filesOf(roots)].find(({ id }) => id === item);
   if (file) return file.name;
+  const deleted = source.deleted?.find(({ id }) => id === item);
+  if (deleted) return deleted.name;
   const mail = source.mail.find(({ id }) => id === item);
   if (mail) return mail.subject;
   const message = source.conversations.flatMap(({ messages }) => messages).find(({ id }) => id === item);

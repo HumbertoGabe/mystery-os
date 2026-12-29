@@ -111,6 +111,14 @@ aparelho que você recebeu tem esses registros.
 - Cada aparelho mostra os horários no fuso dele, que está escrito no alto.
 - Um endereço de página abre no Navegador com um clique.
 
+### Recuperador
+
+Mostra o que foi apagado dos aparelhos que você recebeu, quando algum deles ainda guarda esses arquivos.
+
+- **Recuperar** põe o arquivo na pasta do caso. De lá, ele funciona como qualquer outro.
+- Se parte foi gravada por cima, o trecho perdido aparece como ▒▒▒ em um texto. Ele não volta.
+- Um texto em pedaços precisa ser posto na ordem com as setas. Olhe onde cada frase para e onde a outra continua.
+
 ### Fichas
 
 Aparece nos casos em que você precisa descobrir quem é quem. Cada ficha tem uma pergunta e, às vezes, um trecho de foto.

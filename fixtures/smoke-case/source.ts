@@ -17,7 +17,7 @@ const encoded = new TextDecoder().decode(encodeSteps(new TextEncoder().encode("�
 const source: CaseSource = {
   manifest: {
     id: "smoke-case",
-    version: "1.12.0",
+    version: "1.13.0",
     title: "Caso de teste",
     summary: "Dados técnicos para testar a plataforma. Não tem história.",
     estimatedMinutes: 5,
@@ -442,6 +442,25 @@ const source: CaseSource = {
       accepted: ["PD-55"],
       acceptedEvidence: ["f-0101"],
       minimumEvidence: 1,
+    },
+  ],
+  deleted: [
+    {
+      id: "f-0400",
+      deviceId: "dev-0001",
+      name: "sequência.txt",
+      path: "Documentos",
+      deletedAt: "2026-03-01T16:00:00Z",
+      pieces: ["A primeira parte termina no me", "io de uma palavra, e a segunda ter", "mina aqui: código TUCANO."],
+      order: [2, 0, 1],
+    },
+    {
+      id: "f-0401",
+      deviceId: "dev-0001",
+      name: "incompleto.txt",
+      path: "Documentos/Antigos",
+      deletedAt: "2026-02-27T16:00:00Z",
+      pieces: ["O começo está aqui. ", { lost: 30 }, " O fim também."],
     },
   ],
   tables: [

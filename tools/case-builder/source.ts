@@ -3,6 +3,7 @@ import type { FileFormat } from "../../src/services/forensics/signatures.ts";
 import type {
   Briefing,
   Conversation,
+  DeletedFile,
   Device,
   EndingBody,
   Hint,
@@ -126,6 +127,16 @@ export type SourceRequest = Omit<OfficialRequest, "startsHidden" | "accepts"> & 
   accepts: SourceItem[];
 };
 
+/** Where the file was written over. */
+export type LostPart = { lost: number };
+
+export type SourceDeleted = Pick<DeletedFile, "id" | "deviceId" | "name" | "path" | "deletedAt"> & {
+  /** From the start of the file to its end. */
+  pieces: (SourceContent | LostPart)[];
+  /** How the pieces are found, by position in `pieces`, without counting the lost parts. */
+  order?: number[];
+};
+
 export type SourceTable = Omit<RecordTable, "startsHidden"> & { startsHidden?: boolean };
 
 /** What a case author writes. `source.ts` in the case folder exports one as default. */
@@ -143,6 +154,8 @@ export type CaseSource = {
   sheets?: { lists: SheetList[]; sheets: SourceSheet[] };
   interviews?: SourceInterview[];
   requests?: SourceRequest[];
+  /** What the player may recover. */
+  deleted?: SourceDeleted[];
   /** The police archive and what the devices registered. */
   tables?: SourceTable[];
   /** The internet of the case. */

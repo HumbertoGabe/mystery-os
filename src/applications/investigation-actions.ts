@@ -1,3 +1,4 @@
+import { openEntry } from "../desktop/entries.tsx";
 import { investigation } from "../case-engine/workspace.ts";
 import { applicationIds } from "../desktop/application.ts";
 import { earn } from "../desktop/minigames/earn.ts";
@@ -85,5 +86,16 @@ export async function extractArchive(file: VirtualEntry): Promise<void> {
   useDesktop.getState().open(applicationIds.explorer, {
     title: directory.name,
     params: { directoryId: directory.id },
+  });
+}
+
+
+export async function recoverFile(caseId: string, itemId: string, order: number[]): Promise<void> {
+  const file = await settle(investigation.recover(caseId, itemId, order));
+  if (!file) return;
+  notify("Arquivo recuperado", `${file.name} está na pasta do caso.`, {
+    onOpen: () => {
+      openEntry(file);
+    },
   });
 }

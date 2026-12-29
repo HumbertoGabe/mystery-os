@@ -119,5 +119,9 @@ export const investigationErrorMessages: Record<InvestigationErrorCode, Message>
     title: "Este arquivo não tem proteção",
     body: "Este não é um arquivo protegido que o Cofre conheça.",
   },
+  WRONG_ORDER: {
+    title: "Os pedaços não se encaixam",
+    body: "Nesta ordem o arquivo não fecha. Olhe onde cada frase para e onde a outra continua.",
+  },
   WRONG_PASSWORD: { title: "O arquivo não abriu", body: "Essa senha não funcionou." },
 };

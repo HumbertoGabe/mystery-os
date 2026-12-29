@@ -8,6 +8,7 @@ const actionLabels: Record<CustodyAction, string> = {
   copied: "Copiado para a estação de trabalho",
   extracted: "Extraído do arquivo de origem",
   decrypted: "Aberto com senha",
+  recovered: "Recuperado depois de apagado",
   analyzed: "Analisado",
   reported: "Anexado ao laudo",
 };

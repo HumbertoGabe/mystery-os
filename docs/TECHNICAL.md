@@ -294,6 +294,14 @@ This differs from the blueprint, where a delivery always closes the case: the pl
 - `MarkdownView` makes links only when it receives `onFollow`. They are buttons that call it, never real anchors.
 - The visited pages are the ones in `openedIds`. Back and forward belong to the window and are lost on reload.
 
+## Deleted files
+
+- They are in `content.deleted`, not in the file system, so listing, search and the terminal cannot show them.
+- The package has the pieces and the hash of the whole file, never the right order. `investigation.recover` joins the
+  pieces and compares the hash.
+- The recovered file has the ID of the deleted one as its origin, with the method `recover`. The custody log says so.
+- That it was recovered is read from the action log.
+
 ## Tables
 
 - One format serves the police archive and the records of devices. `deviceId` is the only difference, and `tables.ts`

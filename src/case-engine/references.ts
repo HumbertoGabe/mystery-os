@@ -15,7 +15,7 @@ export function findBrokenReferences(
 ): string[] {
   const problems: string[] = [];
   const { devices, volumes, entries, mail, conversations, rules, hints, report } = content;
-  const { interviews = [], requests = [], pages = [], tables = [] } = content;
+  const { interviews = [], requests = [], pages = [], tables = [], deleted = [] } = content;
 
   const seen = new Set<string>();
   const messages = conversations.flatMap((conversation) => conversation.messages);
@@ -31,6 +31,7 @@ export function findBrokenReferences(
     ...report.questions,
     ...report.endings,
     ...(content.sheets?.sheets ?? []),
+    ...deleted,
     ...tables,
     ...tables.flatMap(({ rows }) => rows),
     ...pages,
@@ -58,10 +59,14 @@ export function findBrokenReferences(
     ...messages.map(({ id }) => id),
     ...interviews.flatMap(statementsOf).map(({ id }) => id),
     ...pages.map(({ id }) => id),
+    ...deleted.map(({ id }) => id),
     ...tables.flatMap(({ rows }) => rows.map(({ id }) => id)),
   ]);
   for (const id of [WEB, ARCHIVE]) {
     if (deviceIds.has(id)) problems.push(`${id} is a reserved id`);
+  }
+  for (const { id, deviceId } of deleted) {
+    if (!deviceIds.has(deviceId)) problems.push(`${id} refers to missing ${deviceId}`);
   }
   const tableIds = new Set(tables.flatMap(({ id, deviceId }) => (deviceId ? [] : [id])));
   for (const { id, deviceId, startsHidden, columns, rows } of tables) {

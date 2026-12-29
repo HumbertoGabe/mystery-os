@@ -26,7 +26,7 @@ export type VirtualDirectory = EntryBase & { kind: "directory" };
 
 export type FileOrigin = {
   itemId: string;
-  method: "copy" | "extract" | "decrypt";
+  method: "copy" | "extract" | "decrypt" | "recover";
   parentItemId?: string;
   innerPath?: string;
   initialBlobId: string;

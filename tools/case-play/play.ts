@@ -16,6 +16,7 @@ import { codecs, decodeSteps, type CodecStep } from "../../src/services/forensic
 import { readMetadata } from "../../src/services/forensics/metadata.ts";
 import { createSearch } from "../../src/services/search/search.ts";
 import { showCell } from "../../src/case-engine/places.ts";
+import { createRecovery } from "../../src/case-engine/recovery.ts";
 import { createTables } from "../../src/case-engine/tables.ts";
 import { createWeb } from "../../src/case-engine/web.ts";
 import { createTerminal } from "../../src/services/terminal/terminal.ts";
@@ -59,6 +60,8 @@ const HELP = `Commands:
   collect trace <table> <row>   save a row as evidence
   collect record <table> <text>...
                                 save the only row of the archive that these fields find
+  deleted                       deleted files of the devices, numbered, with their pieces
+  recover <file> [<piece>...]   put one in the case folder; with pieces, in the right order
   web <words>                   search the internet of the case; five results at most
   open <address>                open a page
   collect page <address>        save an opened page as evidence
@@ -113,6 +116,7 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
   const sheets = createSheets(db, clock);
   const web = createWeb(db);
   const tables = createTables(db);
+  const recovery = createRecovery(db);
   const requests = createRequests(db, clock);
   const interviews = createInterviews(db, clock);
   const communications = createCommunications(db);
@@ -482,6 +486,24 @@ export async function createPlayer(packed: Uint8Array): Promise<Player> {
           }),
         ].join("\n"),
       );
+    },
+
+    deleted: async () => {
+      const list = await recovery.list(caseId);
+      const lines = list.map(({ name, path, deviceName, deletedAt, timeZone, lostBytes, pieces }, index) =>
+        [
+          `${String(index + 1)}. ${name} (${deviceName}, ${path}), ${formatDateTime(deletedAt, timeZone)}, ${String(lostBytes)} bytes perdidos`,
+          ...(pieces ?? []).map((text, at) => `   pedaço ${String(at + 1)}: ${text}`),
+        ].join("\n"),
+      );
+      return reply(lines.join("\n") || "Nenhum arquivo apagado.");
+    },
+
+    recover: async ([position, ...pieces]) => {
+      const { id } = (await recovery.list(caseId))[Number(position) - 1] ?? usage();
+      const order = pieces.length === 0 ? [0] : pieces.map((piece) => Number(piece) - 1);
+      const file = need(await investigation.recover(caseId, id, order));
+      return changed(`${file.name} está na pasta do caso.`);
     },
 
     collect: async ([path, position, message, ...more]) => {

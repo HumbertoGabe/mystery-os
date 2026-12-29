@@ -1,3 +1,4 @@
+import { joinPieces } from "../../case-engine/recovery.ts";
 import { splitStoredId, storedId } from "../../case-engine/ids.ts";
 import type { ToolId } from "../../case-engine/schemas.ts";
 import {
@@ -31,6 +32,7 @@ export type InvestigationErrorCode =
   | "CASE_NOT_OPEN"
   | "CASE_CLOSED"
   | "NOT_PROTECTED"
+  | "WRONG_ORDER"
   | "WRONG_PASSWORD";
 
 export type InvestigationResult<T> = Promise<Result<T, { code: InvestigationErrorCode }>>;
@@ -80,6 +82,8 @@ export interface Investigation {
   /** Into a new folder: beside the archive or, for a device, in the case folder. */
   extract(fileId: string): InvestigationResult<VirtualDirectory>;
   unlock(fileId: string, password: string): InvestigationResult<VirtualFile>;
+  /** Puts a deleted file in the case folder. The order has the position of each piece. */
+  recover(caseId: string, itemId: string, order: number[]): InvestigationResult<VirtualFile>;
   passwords(caseId: string): Promise<string[]>;
   addPassword(caseId: string, text: string): Promise<void>;
   removePassword(caseId: string, text: string): Promise<void>;
@@ -489,6 +493,28 @@ export function createInvestigation(
             await saveDerived(progress, directoryId, path.slice(cut + 1), bytes, derived);
           }
           return root;
+        });
+      }),
+
+    recover: (caseId, itemId, order) =>
+      attempt(async () => {
+        const stored = await db.cases.get(caseId);
+        const deleted = stored?.content.deleted?.find(({ id }) => id === itemId);
+        if (!deleted) throw new InvestigationFailure("NOT_FOUND");
+        const bytes = joinPieces(deleted, order);
+        const isRight = bytes && (await sha256(bytes)) === deleted.sha256;
+        return transact("rw", async () => {
+          const progress = await needProgress(caseId);
+          if (!progress.revealedDeviceIds.includes(deleted.deviceId)) {
+            throw new InvestigationFailure("NO_ORIGIN");
+          }
+          if (!isRight) throw new InvestigationFailure("WRONG_ORDER");
+          const folderId = `${CASE_FOLDER_PREFIX}${caseId}`;
+          const name = await freeNameIn(folderId, deleted.name);
+          const origin = { itemId: storedId(caseId, itemId), method: "recover" as const };
+          const file = await need(vfs.createFile(folderId, name, bytes, origin));
+          await record(db, progress, itemId, "recovered");
+          return file;
         });
       }),
 

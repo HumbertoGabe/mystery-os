@@ -470,3 +470,14 @@ export const TracesObject = object(
     <circle cx="52" cy="70" r="4.5" fill="#8A5638" />
   </>,
 );
+
+export const ShredderObject = object(
+  <>
+    <path d="M24 8h36v30H24z" fill="#F5ECD6" />
+    <path d="M31 17h22M31 25h16" stroke="#8A5638" strokeWidth="3" strokeLinecap="round" />
+    <rect x="12" y="34" width="60" height="18" rx="5" fill="#4C5F69" />
+    <path d="M20 39h44" stroke="#2C3A41" strokeWidth="4" strokeLinecap="round" />
+    <circle cx="63" cy="46" r="2.500" fill="#E0A94F" />
+    <path d="M22 52h6v24l-6 5zM31 52h6v30l-6-4zM40 52h6v22l-6 6zM49 52h6v29l-6-5zM58 52h5v21l-5 5z" fill="#F5ECD6" />
+  </>,
+);
