@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { applicationIds, type ApplicationProps } from "../../desktop/application.ts";
 import { useDesktop } from "../../desktop/store.ts";
 import { useWindowFile } from "../../desktop/use-window-file.ts";
@@ -8,9 +9,33 @@ import { errorMessages } from "../../shared/errors.ts";
 import { decodeText } from "../../shared/text.ts";
 import { saveCrop } from "../investigation-actions.ts";
 import { imageExtensions } from "./extensions.ts";
+import { readRecording } from "../../services/forensics/recording.ts";
+import type { VirtualFile } from "../../services/vfs/types.ts";
 import { ImageView } from "./ImageView.tsx";
+import { RecordingView } from "./RecordingView.tsx";
 import { MarkdownView } from "../../shared/markdown/MarkdownView.tsx";
 import { TableView } from "./TableView.tsx";
+
+type RecordingFileProps = { windowId: string; file: VirtualFile; bytes: Uint8Array };
+
+function RecordingFile({ windowId, file, bytes }: RecordingFileProps) {
+  const minutes = useDesktop((state) => state.windows[windowId]?.params?.minutes) ?? "";
+  // The bytes are read again whenever something in the case changes.
+  const [recording] = useState(() => readRecording(bytes));
+  if (!recording) {
+    return <Message art={SpilledCupObject}>{errorMessages.recordingUnreadable}</Message>;
+  }
+  return (
+    <RecordingView
+      recording={recording}
+      minutes={minutes}
+      onMinutes={(next) => {
+        useDesktop.getState().setDetails(windowId, { params: { fileId: file.id, minutes: next } });
+      }}
+      onCrop={(image, note) => void saveCrop(file.id, image, note)}
+    />
+  );
+}
 
 export function Viewer({ windowId }: ApplicationProps) {
   const source = useWindowFile(windowId);
@@ -22,7 +47,7 @@ export function Viewer({ windowId }: ApplicationProps) {
   if (source.status === "none") {
     return (
       <Message art={PictureObject}>
-        <p>Escolha um arquivo para ver: texto, Markdown, imagem ou tabela CSV.</p>
+        <p>Escolha um arquivo para ver: texto, Markdown, imagem, tabela CSV ou gravação de câmera.</p>
         <Button
           tone="primary"
           onClick={() => {
@@ -46,6 +71,9 @@ export function Viewer({ windowId }: ApplicationProps) {
         onCrop={(image) => void saveCrop(file.id, image)}
       />
     );
+  }
+  if (extension === "cam") {
+    return <RecordingFile key={file.blobId} {...{ windowId, file, bytes }} />;
   }
   const text = decodeText(bytes);
   if (extension === "md") {

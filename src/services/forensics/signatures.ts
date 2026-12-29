@@ -15,7 +15,7 @@ const formats: Record<FileFormat, Omit<Signature, "format">> = {
   webp: { label: "Imagem WebP", extensions: ["webp"] },
   bmp: { label: "Imagem BMP", extensions: ["bmp"] },
   pdf: { label: "Documento PDF", extensions: ["pdf"] },
-  zip: { label: "Arquivo ZIP", extensions: ["zip", "docx", "xlsx", "pptx", "odt"] },
+  zip: { label: "Arquivo ZIP", extensions: ["zip", "docx", "xlsx", "pptx", "odt", "cam"] },
   gzip: { label: "Arquivo GZIP", extensions: ["gz", "tgz"] },
   "7z": { label: "Arquivo 7-Zip", extensions: ["7z"] },
   rar: { label: "Arquivo RAR", extensions: ["rar"] },

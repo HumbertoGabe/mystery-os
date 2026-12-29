@@ -3,7 +3,12 @@ import { encodeSteps, type CodecStep } from "../../src/services/forensics/codecs
 import { withMetadata } from "../../tools/case-builder/exif.ts";
 import { resolveItem } from "../../tools/case-builder/seal.ts";
 import type { CaseSource, SourceItem } from "../../tools/case-builder/source.ts";
+import { recording } from "../../tools/case-builder/recording.ts";
 import { photo } from "./photo.ts";
+
+/** A square that crosses the picture. */
+const frame = (step: number) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#31403c"/><path d="M0 270h640v90H0z" fill="#52615a"/><rect x="${String(40 + step * 130)}" y="190" width="70" height="110" fill="#c9b27c"/></svg>`;
 
 const TIME = "2026-03-02T12:00:00Z";
 const note: SourceItem = { extractedFrom: "f-0007", path: "leia.txt" };
@@ -17,7 +22,7 @@ const encoded = new TextDecoder().decode(encodeSteps(new TextEncoder().encode("�
 const source: CaseSource = {
   manifest: {
     id: "smoke-case",
-    version: "1.13.0",
+    version: "1.14.0",
     title: "Caso de teste",
     summary: "Dados técnicos para testar a plataforma. Não tem história.",
     estimatedMinutes: 5,
@@ -66,6 +71,18 @@ const source: CaseSource = {
                     takenAt: "2026:02:27 22:41:09",
                     gps: { latitude: -3.1, longitude: -60.025 },
                   }),
+                },
+                {
+                  id: "f-0009",
+                  name: "portao.cam",
+                  content: recording(
+                    "Câmera de teste",
+                    ["22:14:03", "22:14:08", "22:14:13", "22:31:40", "22:31:45"].map((clock, step) => ({
+                      at: `2026-03-01 ${clock}`,
+                      image: frame(step),
+                      extension: "svg",
+                    })),
+                  ),
                 },
                 {
                   // A ZIP with the wrong extension, on purpose.

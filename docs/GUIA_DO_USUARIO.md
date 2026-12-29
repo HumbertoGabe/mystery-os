@@ -111,6 +111,14 @@ aparelho que você recebeu tem esses registros.
 - Cada aparelho mostra os horários no fuso dele, que está escrito no alto.
 - Um endereço de página abre no Navegador com um clique.
 
+### Gravações de câmera
+
+Arquivos `.cam` abrem no Visualizador, quadro a quadro.
+
+- Use as setas, a barra ou **Reproduzir**. Zoom, luz e recorte funcionam como em uma foto.
+- A hora no alto é a do relógio da câmera, que pode estar errado. Se descobrir a diferença, escreva os minutos em
+  **Corrigir o relógio em**, com `-` para atrasar. A hora corrigida aparece ao lado e vai junto no recorte.
+
 ### Recuperador
 
 Mostra o que foi apagado dos aparelhos que você recebeu, quando algum deles ainda guarda esses arquivos.

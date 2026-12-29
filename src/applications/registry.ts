@@ -378,7 +378,7 @@ export const applications: Application[] = [
     isListed: true,
     opens: viewerExtensions,
     help: {
-      does: "Abre fotos, textos e tabelas.",
+      does: "Abre fotos, gravações de câmera, textos e tabelas.",
       when: "Em uma foto, use a roda do mouse para aproximar e arraste para olhar em volta. Em uma tabela, clique no título de uma coluna para ordenar.",
       example: "em uma foto escura, use Luz para clarear, aproxime o detalhe e salve o recorte.",
     },

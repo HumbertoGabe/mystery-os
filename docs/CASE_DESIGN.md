@@ -317,6 +317,28 @@ pages: [
 - `image` takes a small PNG, JPEG or WebP as a data address, up to about 500 KB. Give `alt` what a person would see.
 - An open page counts as `opened` and may be evidence, the `item` of a fact and part of a `contradiction`.
 
+## Security cameras
+
+A file with the extension `.cam` opens in the viewer as a recording. It is a ZIP with the frames and an index, so it can
+also be extracted, and each frame examined alone. Make its content with `recording` from `tools/case-builder/recording.ts`:
+
+```ts
+{
+  id: "f-0009",
+  name: "portao.cam",
+  content: recording("Portão da rua", [
+    { at: "2026-03-01 22:14:03", image: bytesOfTheFirstFrame },
+    { at: "2026-03-01 22:14:08", image: bytesOfTheSecondFrame },
+  ]),
+}
+```
+
+- `at` is what the clock of the camera showed. Real cameras are often wrong. If this one is, let something that also
+  appears elsewhere with the right time, such as a delivery, give the difference. The player can type it in the viewer.
+- Cameras that record only movement leave gaps. The viewer says how long after the last frame each one is.
+- Six to forty frames, up to 1280 pixels wide. Check the size of the package.
+- A clue in a frame has `check: "visual"`. The times are text of the index, in the extracted `gravacao.json`.
+
 ## Deleted files
 
 `deleted` in `source.ts` holds what the devices no longer list. The player finds it in the Recuperador, and the

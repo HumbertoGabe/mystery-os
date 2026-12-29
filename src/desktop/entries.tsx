@@ -6,6 +6,7 @@ import { vfs } from "../services/vfs/workspace.ts";
 import type { IconProps } from "../shared/components/icons.tsx";
 import {
   BlankPageObject,
+  CameraObject,
   FolderObject,
   PackageObject,
   PageObject,
@@ -39,6 +40,7 @@ const fileTypes: Partial<Record<string, FileType>> = {
   webp: image,
   bmp: image,
   svg: image,
+  cam: { label: "Gravação de câmera", icon: CameraObject },
 };
 
 /** Judged by the name alone, as a desktop would. The bytes may tell another story. */

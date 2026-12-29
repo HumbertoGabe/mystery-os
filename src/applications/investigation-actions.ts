@@ -65,8 +65,8 @@ export async function saveFinding(fileId: string, finding: Finding): Promise<voi
   announceFinding(await settle(investigation.addFinding(fileId, finding)));
 }
 
-export async function saveCrop(fileId: string, image: string): Promise<void> {
-  const collected = await settle(investigation.addCrop(fileId, image));
+export async function saveCrop(fileId: string, image: string, note?: string): Promise<void> {
+  const collected = await settle(investigation.addCrop(fileId, image, note));
   if (!collected) return;
   notify("Recorte salvo", `${nameOf(collected)}: ${collected.evidence.title}`, showing(collected));
 }

@@ -59,7 +59,8 @@ export interface Investigation {
   /** Collects the item first if needed. */
   addFinding(fileId: string, finding: Finding): InvestigationResult<Collected>;
   /** Collects the item first if needed. */
-  addCrop(fileId: string, image: string): InvestigationResult<Collected>;
+  /** The note says what the picture shows, such as the time of a frame. */
+  addCrop(fileId: string, image: string, note?: string): InvestigationResult<Collected>;
   /** For what is not a file, such as a message, and was already collected. */
   addFindingTo(evidenceId: string, finding: Finding): InvestigationResult<Collected>;
   removeFinding(evidenceId: string, index: number): Promise<void>;
@@ -328,7 +329,7 @@ export function createInvestigation(
         });
       }),
 
-    addCrop: (fileId, image) =>
+    addCrop: (fileId, image, note) =>
       attempt(async () => {
         const { identity, hash } = await prepareCollect(fileId);
         return transact("rw", async () => {
@@ -336,7 +337,8 @@ export function createInvestigation(
           const { evidence } = collected;
           const crops: Crop[] = evidence.crops ?? [];
           if (crops.some((crop) => crop.image === image)) return collected;
-          evidence.crops = [...crops, { label: `Recorte ${String(crops.length + 1)}`, image }];
+          const label = `Recorte ${String(crops.length + 1)}${note === undefined ? "" : `, ${note}`}`;
+          evidence.crops = [...crops, { label, image }];
           await db.evidence.put(evidence);
           return collected;
         });

@@ -294,6 +294,11 @@ This differs from the blueprint, where a delivery always closes the case: the pl
 - `MarkdownView` makes links only when it receives `onFollow`. They are buttons that call it, never real anchors.
 - The visited pages are the ones in `openedIds`. Back and forward belong to the window and are lost on reload.
 
+## Recordings
+
+- `services/forensics/recording.ts` reads a `.cam`, which is a ZIP with frames and `gravacao.json`. There is no video codec.
+- `RecordingView` gives each frame to `ImageView`, so zoom, light and turns stay when the frame changes.
+
 ## Deleted files
 
 - They are in `content.deleted`, not in the file system, so listing, search and the terminal cannot show them.

@@ -481,3 +481,14 @@ export const ShredderObject = object(
     <path d="M22 52h6v24l-6 5zM31 52h6v30l-6-4zM40 52h6v22l-6 6zM49 52h6v29l-6-5zM58 52h5v21l-5 5z" fill="#F5ECD6" />
   </>,
 );
+
+export const CameraObject = object(
+  <>
+    <path d="M10 14h9v44h-9z" fill="#8FA5A0" />
+    <path d="M19 40h14l8-10" fill="none" stroke="#6E8580" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M24 17 70 30l-6 23-46-13z" fill="#F5ECD6" />
+    <path d="m66 28 9 3-7 25-9-3z" fill="#4C5F69" />
+    <circle cx="67" cy="42" r="5" fill="#7FB2B5" />
+    <circle cx="31" cy="28" r="3" fill="#C2414F" />
+  </>,
+);
