@@ -137,6 +137,14 @@ has received, and only for that case. `vfs.volumes()` lists mounted volumes only
 **Case folder.** Opening a case for the first time creates its folder inside Casos, with the fixed ID
 `case-folder:<case>`. Resetting deletes it, what was deleted from it, and the progress.
 
+**Deleting.** `cases.remove` does what a reset does and also takes out the case and its devices. Delivered reports
+and copies outside the case folder stay. The page cannot delete files, so the `.mystery` file stays in `casos`:
+`ignoreFilesOf` marks it in the remembered list and it is not installed again until it changes or leaves the folder
+and returns. **Importar caso** ignores the mark, and restoring a backup clears all of them.
+
+**Desktop icon.** `assets/mystery-os.ico` is for a Windows shortcut to `Jogar Mystery OS.cmd`. It was drawn from
+`mystery-os.svg`, with a simpler fingerprint up to 32 px. The shortcut itself is not in the repository.
+
 **Clock.** While a case is open, the taskbar shows its fixed date and time.
 
 **Building.** `buildCase` ends by running the game's own reader on the result. The fixture uses predictable random

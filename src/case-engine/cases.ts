@@ -112,6 +112,8 @@ export interface Cases {
   markBriefingRead(caseId: string): Promise<void>;
   /** Back to the state right after importing. */
   reset(caseId: string): Promise<void>;
+  /** Uninstalls the case. Like a reset, it keeps the delivered reports. */
+  remove(caseId: string): Promise<void>;
 }
 
 type Prepared = {
@@ -483,6 +485,14 @@ export function createCases(db: MysteryDatabase): Cases {
     reset: (caseId) =>
       run("rw", async () => {
         await removeProgress(caseId);
+        await mountDevices(db);
+      }),
+
+    remove: (caseId) =>
+      run("rw", async () => {
+        await removeProgress(caseId);
+        await removeDevices(caseId);
+        await db.cases.delete(caseId);
         await mountDevices(db);
       }),
   };

@@ -102,3 +102,47 @@ test("installs what is in the case folder, once, and explains what it cannot", a
   await expect(page.getByText("Aberto agora")).toBeVisible();
   expect(reads).toBe(3);
 });
+
+test("a deleted case stays away while its file is in the folder, and can be imported", async ({
+  page,
+}) => {
+  let files = [{ name: "teste.mystery", stamp: "1" }];
+  await page.route("**/casos/", (route) => route.fulfill({ json: files }));
+  await page.route("**/casos/*.mystery", (route) =>
+    route.fulfill({ body: readFileSync(fixture) }),
+  );
+  const lookAtFolder = async () => {
+    const answered = page.waitForResponse("**/casos/");
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await answered;
+  };
+  await page.reload();
+  await page.getByRole("button", { name: "Iniciar caso" }).click();
+  await expect(page.getByText("Aberto agora")).toBeVisible();
+
+  const dialog = page.getByRole("alertdialog", { name: "Confirmar exclusão" });
+  await page.getByRole("button", { name: "Apagar" }).click();
+  await expect(dialog).toContainText("Os laudos entregues ficam");
+  await dialog.getByRole("button", { name: "Cancelar" }).click();
+  await expect(page.getByText("Aberto agora")).toBeVisible();
+
+  await page.getByRole("button", { name: "Apagar" }).click();
+  await dialog.getByRole("button", { name: "Apagar" }).click();
+  const empty = page.getByText("Nenhum caso instalado");
+  await expect(empty).toBeVisible();
+  await lookAtFolder();
+  await page.reload();
+  await lookAtFolder();
+  await expect(empty).toBeVisible();
+
+  await page.getByLabel("Arquivo do caso").setInputFiles(fixture);
+  await expect(page.getByRole("button", { name: "Iniciar caso" })).toBeVisible();
+  await page.getByRole("button", { name: "Apagar" }).click();
+  await dialog.getByRole("button", { name: "Apagar" }).click();
+  await expect(empty).toBeVisible();
+
+  // A new version of the file is a new case to install.
+  files = [{ name: "teste.mystery", stamp: "2" }];
+  await lookAtFolder();
+  await expect(page.getByRole("button", { name: "Iniciar caso" })).toBeVisible();
+});

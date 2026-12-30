@@ -14,6 +14,7 @@ import { deviceKinds, groupByKind } from "../../shared/device-kinds.ts";
 import { MarkdownView } from "../../shared/markdown/MarkdownView.tsx";
 import { playMusic } from "../../desktop/sound/music.ts";
 import { settleNotes } from "../notepad/autosave.ts";
+import { ignoreFilesOf } from "./case-folder.ts";
 import { importData, importFile, type ImportOutcome } from "./import-case.ts";
 
 const statusLabels = { new: "Novo", active: "Em andamento", closed: "Encerrado" };
@@ -30,6 +31,7 @@ async function openCase(caseId: string): Promise<void> {
   playMusic("opening");
 }
 
+/** For whatever takes the progress away. */
 async function resetCase(caseId: string, reset: () => Promise<unknown>): Promise<void> {
   // A note saved later would come back in a case that no longer has it.
   await settleNotes();
@@ -138,7 +140,8 @@ function BriefingEnd({ caseId }: { caseId: string }) {
   return <div ref={ref} className="h-px" />;
 }
 
-function Details({ details, onReset }: { details: CaseDetails; onReset: () => void }) {
+function Details(props: { details: CaseDetails; onReset: () => void; onDelete: () => void }) {
+  const { details, onReset, onDelete } = props;
   const open = useDesktop((state) => state.open);
   const { id, title, summary, status, isActive, briefing, people, devices, folderId, notices } =
     details;
@@ -277,6 +280,9 @@ function Details({ details, onReset }: { details: CaseDetails; onReset: () => vo
           </Button>
         )}
         {status !== "new" && <Button onClick={onReset}>Reiniciar</Button>}
+        <Button className="ml-auto" onClick={onDelete}>
+          Apagar
+        </Button>
       </footer>
     </article>
   );
@@ -337,7 +343,7 @@ function CaseList(props: {
 export function CaseCenter({ windowId }: ApplicationProps) {
   const chosenId = useDesktop((state) => state.windows[windowId]?.params?.caseId);
   const setDetails = useDesktop((state) => state.setDetails);
-  const [isResetting, setIsResetting] = useState(false);
+  const [asking, setAsking] = useState<"reset" | "delete" | null>(null);
   const [update, setUpdate] = useState<{ caseId: string; data: Uint8Array } | null>(null);
 
   const items = useLive("cases", () => cases.list());
@@ -383,13 +389,16 @@ export function CaseCenter({ windowId }: ApplicationProps) {
               key={details.id}
               details={details}
               onReset={() => {
-                setIsResetting(true);
+                setAsking("reset");
+              }}
+              onDelete={() => {
+                setAsking("delete");
               }}
             />
           )}
         </>
       )}
-      {isResetting && details && (
+      {asking === "reset" && details && (
         <ConfirmDialog
           label="Confirmar reinício"
           text={`Reiniciar ${details.title}?`}
@@ -399,7 +408,28 @@ export function CaseCenter({ windowId }: ApplicationProps) {
             resetCase(details.id, () => cases.reset(details.id)).catch(reportStorageFailure);
           }}
           onClose={() => {
-            setIsResetting(false);
+            setAsking(null);
+          }}
+        />
+      )}
+      {asking === "delete" && details && (
+        <ConfirmDialog
+          label="Confirmar exclusão"
+          text={`Apagar ${details.title}?`}
+          detail={`${
+            details.status === "new"
+              ? "O caso sai da Central."
+              : "O caso sai da Central, com o progresso, a pasta do caso e as anotações feitas nele. Os laudos entregues ficam."
+          } Para jogar de novo, use Importar caso.`}
+          action="Apagar"
+          onConfirm={() => {
+            resetCase(details.id, async () => {
+              await ignoreFilesOf(details.id);
+              await cases.remove(details.id);
+            }).catch(reportStorageFailure);
+          }}
+          onClose={() => {
+            setAsking(null);
           }}
         />
       )}

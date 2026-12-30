@@ -9,6 +9,9 @@ import { reportImportError } from "./import-case.ts";
 const FOLDER = "/casos/";
 const STORAGE_KEY = "mystery-os.case-folder";
 
+/** In place of the case ID, for a file whose case the player deleted. */
+const DELETED = "";
+
 type CaseFile = { name: string; stamp: string };
 
 /** Case ID by file, so that a file is read again only if it changed or its case is gone. */
@@ -18,6 +21,14 @@ function readKnown(): Record<string, string> {
     return typeof value === "object" && value !== null ? (value as Record<string, string>) : {};
   } catch {
     return {};
+  }
+}
+
+function writeKnown(known: Record<string, string>): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(known));
+  } catch {
+    // Without the list, the files are only read again next time.
   }
 }
 
@@ -70,22 +81,33 @@ async function sync(): Promise<void> {
     const key = keyOf(file);
     const before = known[key];
     const caseId =
-      before !== undefined && installed.has(before)
+      before !== undefined && (before === DELETED || installed.has(before))
         ? before
         : failed.has(key)
           ? null
           : await install(file);
     if (caseId !== null) next[key] = caseId;
   }
-  if (JSON.stringify(next) === JSON.stringify(known)) return;
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    // Without the list, the files are only read again next time.
-  }
+  if (JSON.stringify(next) !== JSON.stringify(known)) writeKnown(next);
 }
 
 let running: Promise<void> | null = null;
+
+/**
+ * Call before deleting a case: its files stay in the folder, and would install it again. A file that
+ * changes, or leaves the folder and returns, counts as new.
+ */
+export async function ignoreFilesOf(caseId: string): Promise<void> {
+  // It would write its own list at the end.
+  await running;
+  const known = Object.entries(readKnown());
+  writeKnown(Object.fromEntries(known.map(([key, id]) => [key, id === caseId ? DELETED : id])));
+}
+
+/** A restored backup may have progress in a case that was deleted since. */
+export function readFolderAgain(): void {
+  writeKnown({});
+}
 
 /** Installs what the player put in the folder, now and each time the game is seen again. */
 export function watchCaseFolder(): void {

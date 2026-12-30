@@ -16,6 +16,10 @@ pessoas para examinar.
 O botão **Importar caso** continua lá, para escolher um arquivo de outro lugar. Pode deixar os arquivos na
 pasta: o jogo não instala o mesmo duas vezes nem mexe no seu progresso.
 
+Para tirar um caso da Central, abra-o na lista e clique em **Apagar**. O progresso, a pasta do caso e as anotações
+feitas nele vão junto, e isso não tem volta. Os laudos entregues ficam. O arquivo `.mystery` continua na pasta
+`casos`, mas o jogo não instala de novo sozinho: para jogar outra vez, use **Importar caso**.
+
 Depois de uma atualização, feche a janela do jogo e abra de novo para receber a versão nova.
 
 ## Sem saber o que fazer?

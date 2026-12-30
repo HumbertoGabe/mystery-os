@@ -11,6 +11,7 @@ import { backupErrorMessages } from "../../shared/errors.ts";
 import { saveFile, today } from "../../shared/save-file.ts";
 import { version } from "../../shared/version.ts";
 import { readBackup, restoreBackup, writeBackup, type Backup } from "../../storage/backup.ts";
+import { readFolderAgain } from "../cases/case-folder.ts";
 import { settleNotes } from "../notepad/autosave.ts";
 
 export async function exportBackup(hasCases: boolean): Promise<void> {
@@ -42,6 +43,7 @@ export async function applyBackup(backup: Backup): Promise<void> {
     // A note saved later could land on the restored files.
     await settleNotes();
     await restoreBackup(database, backup);
+    readFolderAgain();
   } catch (error) {
     reportStorageFailure(error);
     return;

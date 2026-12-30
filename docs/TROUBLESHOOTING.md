@@ -112,6 +112,8 @@ with `case import`, with the error code and an ID or field path, never case cont
 - A game started before this folder existed must be closed and opened again.
 - An older version than the installed one is ignored. A new version that needs a reset is not installed by
   itself: use **Importar caso**, which asks first.
+- A case that was deleted in the Case center does not come back by itself while its file stays in the folder. Use
+  **Importar caso**, or take the file out, go to the game, and put it back.
 - A notification explains any other problem, once each time the game opens. The codes are above.
 
 ## A test says the fixture is out of date

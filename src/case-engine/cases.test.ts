@@ -219,6 +219,57 @@ describe("resetting", () => {
   });
 });
 
+describe("removing", () => {
+  it("leaves nothing of the case, and lets it be installed again", async () => {
+    await db.open();
+    const before = await snapshot();
+    await cases.importPackage(packed);
+    const fresh = await cases.list();
+    await cases.open("smoke-case");
+    const folderId = caseFolderId("smoke-case");
+    const fileId = await idAt(device, "/Documentos/leia-me.txt");
+    await vfs.copy(fileId, folderId);
+    const second = await vfs.copy(fileId, folderId);
+    if (second.ok) await vfs.trash(second.value.id);
+    await createInvestigation(db, vfs, { take: () => 0 }).collect(fileId);
+
+    await cases.remove("smoke-case");
+    expect(await snapshot()).toEqual(before);
+    await cases.remove("smoke-case");
+    expect(await snapshot()).toEqual(before);
+
+    expect(await cases.importPackage(packed)).toMatchObject({ ok: true });
+    expect(await cases.list()).toEqual(fresh);
+  });
+
+  it("keeps copies outside the case folder", async () => {
+    await cases.importPackage(packed);
+    await cases.open("smoke-case");
+    const copy = await vfs.copy(
+      await idAt(device, "/Documentos/leia-me.txt"),
+      WORKSTATION.documentsId,
+    );
+    await cases.remove("smoke-case");
+    const read = copy.ok && (await vfs.read(copy.value.id));
+    expect(read && read.ok && new TextDecoder().decode(read.value)).toBe(
+      "Arquivo de texto de teste.\n",
+    );
+  });
+
+  it("does not touch the case that is open", async () => {
+    const second = await buildCase(
+      { ...source, manifest: { ...source.manifest, id: "second-case", title: "Segundo caso" } },
+      { kdfIterations: 1 },
+    );
+    await cases.importPackage(second);
+    await cases.open("second-case");
+    const before = await snapshot();
+    await cases.importPackage(packed);
+    await cases.remove("smoke-case");
+    expect(await snapshot()).toEqual(before);
+  });
+});
+
 describe("updating", () => {
   it("keeps progress and copies when every item still exists", async () => {
     await cases.importPackage(packed);
