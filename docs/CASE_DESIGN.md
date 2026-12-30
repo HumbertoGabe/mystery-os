@@ -159,6 +159,9 @@ Never write:
 - people who explain what both already know: "Como você sabe, sou seu irmão e trabalho no porto";
 - feelings by name in place of what the person does: "estou tomado por uma angústia profunda";
 - words that nobody says: "crucial", "meticuloso", "ressoar", "tapeçaria", "um misto de", "em meio a", "vale ressaltar";
+- clever short lines, dry and with the meaning left out, as in the dialogue of a film. The player pointed at this one:
+  "Pode, mas volta marrom". Nobody answers a friend like that. A person says what comes back, and why, with words to
+  spare: "pode sim, só q vai voltar toda suja de barro kkk depois n reclama". One character may be witty, never all;
 - vague menace: "algumas verdades deveriam ficar enterradas", "você não sabe com quem está lidando";
 - dashes in chats, perfect punctuation for everybody, or lists and titles in a message between friends;
 - names that come first to an AI. Choose by the age, the region and the family of the person.
@@ -171,6 +174,9 @@ Write:
   five messages in a row. Without the name on top, the player still knows who it is;
 - concrete things: the price, the bus line, the brand of the coffee (invented), the neighbour's dog;
 - official documents that are dry and bureaucratic, as real ones are, and summaries that go straight to the fact.
+
+For each line of a conversation, imagine it arriving on your phone from a cousin. If it sounds rehearsed, or if you would
+have to ask "como assim?", write it again. Short is fine ("blz", "to indo"). Short and brilliant is not.
 
 Then read every text again, in a new agent that receives only the texts and this section. It marks each sentence that
 sounds written by an AI, or that could be of any other person. Rewrite those by thinking of who writes and to whom, not
