@@ -7,6 +7,7 @@ import { DesktopIcons } from "./DesktopIcons.tsx";
 import { Menu } from "./Menu.tsx";
 import { MiniGameDialog } from "./minigames/MiniGameDialog.tsx";
 import { Notifications } from "./notifications.tsx";
+import { guardSecondClicks } from "./opening.ts";
 import { listenToShortcuts } from "./shortcuts.ts";
 import { StuckNudge } from "./StuckNudge.tsx";
 import { SnapPreview } from "./SnapPreview.tsx";
@@ -33,6 +34,8 @@ export function Desktop() {
   const listed = useListedApplications();
   const { open, unfocus, minimizeAll } = useDesktop.getState();
   const badges = useBadges();
+
+  useEffect(guardSecondClicks, []);
 
   const closeStart = useCallback(() => {
     setIsStartOpen(false);

@@ -11,6 +11,8 @@ const schema = z.object({
   accent: z.enum(["lamp", "green", "sky", "lilac", "rose"]).catch("lamp"),
   /** Percent. */
   scale: z.union([z.literal(90), z.literal(100), z.literal(110), z.literal(125)]).catch(100),
+  /** Files, folders and the icons of the desktop. */
+  opensWith: z.enum(["single", "double"]).catch("single"),
   isMuted: z.boolean().catch(false),
   /** From 0 to 100. */
   ambienceVolume: volume.catch(50),

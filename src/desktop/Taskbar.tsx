@@ -9,6 +9,7 @@ import { openContextMenu } from "./ContextMenu.tsx";
 import { useHasStamp } from "./notifications.tsx";
 import { setPreferences, usePreferences } from "./preferences.ts";
 import { TASKBAR_HEIGHT, useDesktop } from "./store.ts";
+import { PINNED, taskbarSlots } from "./taskbar-order.ts";
 import { windowMenu } from "./window-menu.ts";
 
 type TaskbarProps = {
@@ -27,6 +28,8 @@ export function Taskbar({ startRef, isStartOpen, onToggleStart, badges, news }: 
   const hasStamp = useHasStamp();
   const isMuted = usePreferences((state) => state.isMuted);
   const { open, focus, minimize } = useDesktop.getState();
+  const slots = taskbarSlots(Object.values(windows));
+  const newsOf = (appId: string) => (badges[appId]?.isNews ? badges[appId] : undefined);
 
   return (
     <nav
@@ -50,21 +53,72 @@ export function Taskbar({ startRef, isStartOpen, onToggleStart, badges, news }: 
         <BrandObject className="size-8" />
         {news && <Badge badge={news} className="absolute -top-1 -right-1.5 ring-2 ring-bar" />}
       </button>
-      <ul className="flex min-w-0 flex-1 gap-2">
-        {Object.values(windows).map((window) => {
-          const isActive = window.id === focusedId;
-          const badge = badges[window.appId]?.isNews ? badges[window.appId] : undefined;
-          const Icon = applications.find(({ id }) => id === window.appId)?.icon;
+      <ul aria-label="Acesso rápido" className="flex shrink-0 gap-0.5">
+        {slots.slice(0, PINNED.length).map(({ appId, windowId }) => {
+          const application = applications.find(({ id }) => id === appId);
+          if (!application) return null;
+          const { title, icon: Icon } = application;
+          const window = windowId === undefined ? undefined : windows[windowId];
+          const isActive = window !== undefined && windowId === focusedId;
+          const badge = newsOf(appId);
           return (
-            <li key={window.id} className="arrive max-w-52 min-w-0 flex-1">
+            <li key={appId}>
+              <button
+                type="button"
+                aria-label={title}
+                title={title}
+                aria-current={isActive}
+                aria-description={badge?.description}
+                onClick={() => {
+                  if (isActive) minimize(window.id);
+                  else open(appId);
+                }}
+                onContextMenu={(event) => {
+                  const openItem = {
+                    label: "Abrir",
+                    onSelect: () => {
+                      open(appId);
+                    },
+                  };
+                  openContextMenu(event, window ? windowMenu(window) : [openItem]);
+                }}
+                className={`relative grid size-11 place-content-center rounded-xl ${
+                  isActive ? "bg-bar-active" : "hover:bg-elevated"
+                } ${hasStamp && appId === applicationIds.evidence ? "pulse ring-2 ring-accent" : ""}`}
+              >
+                <Icon className="size-8" />
+                {window && !isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-3.5 bottom-0.5 h-0.75 rounded-full bg-accent"
+                  />
+                )}
+                {badge && (
+                  <Badge badge={badge} className="absolute -top-1 -right-0.5 ring-2 ring-bar" />
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <span aria-hidden="true" className="h-7 w-px shrink-0 bg-border" />
+      <ul aria-label="Janelas abertas" className="flex min-w-0 flex-1 gap-2">
+        {slots.slice(PINNED.length).map(({ appId, windowId = "" }) => {
+          const window = windows[windowId];
+          if (!window) return null;
+          const isActive = windowId === focusedId;
+          const badge = newsOf(appId);
+          const Icon = applications.find(({ id }) => id === appId)?.icon;
+          return (
+            <li key={windowId} className="arrive max-w-52 min-w-0 flex-1">
               <button
                 type="button"
                 title={window.title}
                 aria-current={isActive}
                 aria-description={badge?.description}
                 onClick={() => {
-                  if (isActive) minimize(window.id);
-                  else focus(window.id);
+                  if (isActive) minimize(windowId);
+                  else focus(windowId);
                 }}
                 onContextMenu={(event) => {
                   openContextMenu(event, windowMenu(window));
@@ -73,7 +127,7 @@ export function Taskbar({ startRef, isStartOpen, onToggleStart, badges, news }: 
                   isActive
                     ? "bg-bar-active font-semibold text-bar-active-text"
                     : "bg-title text-text-primary hover:bg-elevated"
-                } ${hasStamp && window.appId === "evidence" ? "pulse ring-2 ring-accent" : ""}`}
+                }`}
               >
                 {Icon && <Icon className="size-6 shrink-0" />}
                 <span className="min-w-0 flex-1 truncate text-left">{window.title}</span>

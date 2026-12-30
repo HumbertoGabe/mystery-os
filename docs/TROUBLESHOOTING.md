@@ -198,6 +198,20 @@ react, look for its rule with `node tools/case-play/cli.ts` on a public case onl
 
 Its evidence was removed in Evidências. Saving it again makes new evidence, which must be put on the board again.
 
+## A file only gets selected, or opens when it should be selected
+
+The preference is in Configurações, "Uso". With one click, Ctrl and a click selects. With two, a click selects.
+
+## Dragging a window is slow
+
+Something draws every window again on each move. Check that the props of `Window` and `Contents` in
+`src/desktop/Window.tsx` keep the same identity, and run `npx playwright test comfort`.
+
+## The soundtrack does not play
+
+It needs an open case, a click on the page, "Trilha sonora durante a investigação" on, and the music volume above zero. It
+stops during the key pieces and the audio of the case, and rests for a while on purpose.
+
 ## The game still has the old look
 
 The game open in the browser was started before the change. Close the window of `Jogar Mystery OS.cmd`,

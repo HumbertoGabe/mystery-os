@@ -57,6 +57,19 @@ The launcher runs `npm ci` if Vite is not installed, then `npm run play -- --ope
 `registry.ts` with ID, title, icon, component, default and minimum size, and whether it allows
 several windows. The desktop icon, start menu and taskbar come from that entry.
 
+**Clicks.** `useOpening` in `opening.ts` gives an icon or a list item its clicks, by the preference `opensWith`. With one
+click, `guardSecondClicks` swallows the second click of a habitual double click, which would hit what has just opened.
+It watches only the first press after an opening, in the same place, and never the keyboard.
+
+**Taskbar.** `taskbarSlots` puts the `PINNED` applications first, open or not, then the other windows. The taskbar and Alt
+with a number share it. A pinned application must allow a single window.
+
+**Drawing.** `Window` and its `Contents` are memoized, so moving a window draws neither the other windows nor what is
+inside it. Pass them only values that stay the same. A browser test counts the changes during a drag.
+
+**Files around.** `neighboursOf` gives `Examination` the previous and next files of the folder. It never offers a hidden
+file.
+
 **Coordinates** are relative to the usable area, which is the viewport without the taskbar.
 `bounds` always holds what is on screen. `restoreBounds` exists only while a window is maximized or on
 one side of the screen, and is not changed by a browser resize; it is adjusted on restore, only if it no longer fits.

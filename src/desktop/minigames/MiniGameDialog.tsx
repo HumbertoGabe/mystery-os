@@ -10,7 +10,6 @@ import { WiresGame } from "./WiresGame.tsx";
 
 /** The result stays in sight for a moment. */
 const WIN_MS = 1000;
-const SKIP_AFTER_MS = 25_000;
 
 type Game = { title: string; goal: string; won: string; play: ComponentType<GameProps> };
 
@@ -45,16 +44,9 @@ function Playing({ game, finish }: { game: GameId; finish: (isWon: boolean) => v
   const { title, goal, won, play: Play } = games[game];
   const dialog = useRef<HTMLDialogElement>(null);
   const [isWon, setIsWon] = useState(false);
-  const [canSkip, setCanSkip] = useState(false);
 
   useEffect(() => {
     if (dialog.current?.open === false) dialog.current.showModal();
-    const timer = setTimeout(() => {
-      setCanSkip(true);
-    }, SKIP_AFTER_MS);
-    return () => {
-      clearTimeout(timer);
-    };
   }, []);
 
   useEffect(() => {
@@ -109,7 +101,7 @@ function Playing({ game, finish }: { game: GameId; finish: (isWon: boolean) => v
         </div>
       </div>
       <footer className="flex min-h-13 items-center justify-end gap-2 border-t border-border px-4 py-2">
-        {canSkip && !isWon && (
+        {!isWon && (
           <Button
             onClick={() => {
               finish(true);

@@ -6,18 +6,21 @@ import { useLive } from "../desktop/use-live.ts";
 import { useWindowFile, type WindowFile } from "../desktop/use-window-file.ts";
 import type { VirtualFile } from "../services/vfs/types.ts";
 import { vfs } from "../services/vfs/workspace.ts";
-import { Button, Message } from "../shared/components/controls.tsx";
-import type { IconProps } from "../shared/components/icons.tsx";
+import { Button, IconButton, Message } from "../shared/components/controls.tsx";
+import { BackIcon, ForwardIcon, type IconProps } from "../shared/components/icons.tsx";
 import { SpilledCupObject } from "../shared/components/objects.tsx";
 import { errorMessages } from "../shared/errors.ts";
 import { formatSize } from "../shared/text.ts";
 import { EvidenceChip, useCollected } from "./collected.tsx";
 import { FilePicker } from "./FilePicker.tsx";
+import { neighboursOf } from "./neighbours.ts";
 import { saveEvidence } from "./investigation-actions.ts";
 
 /** What is being examined, where it came from, and what can be done with it. */
 export function ExaminedFile({ windowId, file }: { windowId: string; file: VirtualFile }) {
   const appId = useDesktop((state) => state.windows[windowId]?.appId);
+  const extensions =
+    useDesktop((state) => state.applications.find(({ id }) => id === appId)?.opens) ?? [];
   const collected = useCollected().ofEntry(file);
   const place = useLive(`place:${file.id}`, async () => {
     const [above, volumes] = [await vfs.ancestors(file.id), await vfs.volumes()];
@@ -25,6 +28,10 @@ export function ExaminedFile({ windowId, file }: { windowId: string; file: Virtu
     // The root has no name of its own. The player knows it by the name of the volume.
     const volume = volumes.value.find(({ id }) => id === file.volumeId)?.name ?? "";
     return [volume, ...above.value.slice(1).map(({ name }) => name)].join(" › ");
+  });
+  const around = useLive(`around:${file.id}`, async () => {
+    const siblings = file.parentId === null ? null : await vfs.list(file.parentId);
+    return siblings?.ok ? neighboursOf(siblings.value, file.id, extensions) : null;
   });
   const { icon: Icon } = typeOf(file);
   return (
@@ -42,6 +49,31 @@ export function ExaminedFile({ windowId, file }: { windowId: string; file: Virtu
           {place !== undefined && place !== "" && `, em ${place}`}
         </p>
       </div>
+      {around && around.count > 1 && (
+        <div className="flex items-center gap-0.5" role="group" aria-label="Arquivos desta pasta">
+          <IconButton
+            label={around.previous ? `Voltar para ${around.previous.name}` : "Não há arquivo antes"}
+            disabled={!around.previous}
+            onClick={() => {
+              if (around.previous) examineIn(windowId, around.previous);
+            }}
+          >
+            <BackIcon />
+          </IconButton>
+          <span className="text-xs text-text-secondary tabular-nums">
+            {around.place} de {around.count}
+          </span>
+          <IconButton
+            label={around.next ? `Ir para ${around.next.name}` : "Não há arquivo depois"}
+            disabled={!around.next}
+            onClick={() => {
+              if (around.next) examineIn(windowId, around.next);
+            }}
+          >
+            <ForwardIcon />
+          </IconButton>
+        </div>
+      )}
       {collected === undefined ? (
         <Button onClick={() => void saveEvidence(file.id)}>Salvar como evidência</Button>
       ) : (

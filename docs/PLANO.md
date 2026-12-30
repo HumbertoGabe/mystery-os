@@ -169,6 +169,14 @@ cor, ordem, ícone, contador ou mensagem.
 | F1 (feita) | Toda ferramenta abre todo arquivo, diz o que examinou e salva o resultado |
 | F2, F3 e F4 (feitas) | Guia do autor e verificador: mundo com vida própria, senhas da pessoa e travas com motivo |
 
+## D1 a D3. Pedidos depois de jogar
+
+| Etapa | O que entra |
+|---|---|
+| D1 (feita) | Aplicativo Dicas, botão "Preso?" e uma oferta de ajuda depois de um tempo sem novidade |
+| D2 (feita) | Trilha sonora gerada pelo jogo, sons da sala e efeitos. Falta o Delicinha ouvir |
+| D3 (feita) | Um clique para abrir, acesso rápido, setas entre arquivos, menu por digitação e arrasto leve |
+
 ## N3. Coisas novas para descobrir
 
 - Recuperar arquivos apagados, com pedaços faltando.

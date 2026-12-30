@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import {
   CloseIcon,
   HelpIcon,
@@ -89,7 +89,18 @@ function selectionMenu(container: Element): MenuItem[] | null {
 
 type WindowProps = { window: WindowState; application: Application };
 
-export function Window({ window, application }: WindowProps) {
+/** Moving or resizing a window does not change what is inside it, which may be a lot. */
+const Contents = memo(function Contents({ id, application }: { id: string; application: Application }) {
+  const { component: Content } = application;
+  return (
+    <AppBoundary appId={application.id}>
+      <Content windowId={id} />
+    </AppBoundary>
+  );
+});
+
+/** Drawn again only when it changes, and not when another window does. */
+export const Window = memo(function Window({ window, application }: WindowProps) {
   const { id, title, bounds, mode, isMinimized } = window;
   const isFocused = useDesktop((state) => state.focusedId === id);
   const layer = useDesktop((state) => state.stack.indexOf(id));
@@ -97,7 +108,7 @@ export function Window({ window, application }: WindowProps) {
   const ref = useRef<HTMLElement>(null);
   const isMaximized = mode === "maximized";
   const isSide = mode === "left" || mode === "right";
-  const { icon: Icon, component: Content, help, isTechnical = false } = application;
+  const { icon: Icon, help, isTechnical = false } = application;
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const isFirstTime = usePreferences(({ seenCards }) => !seenCards.includes(application.id));
   const showsHelp = isHelpOpen || isFirstTime;
@@ -238,9 +249,7 @@ export function Window({ window, application }: WindowProps) {
           />
         )}
         <div className="min-h-0 flex-1 overflow-auto">
-          <AppBoundary appId={application.id}>
-            <Content windowId={id} />
-          </AppBoundary>
+          <Contents id={id} application={application} />
         </div>
       </div>
       {edgesIn[mode].map((edge) => (
@@ -248,4 +257,4 @@ export function Window({ window, application }: WindowProps) {
       ))}
     </section>
   );
-}
+});

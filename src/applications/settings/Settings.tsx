@@ -92,6 +92,10 @@ const scales: Option<Preferences["scale"]>[] = [
   { value: 110, label: "110%" },
   { value: 125, label: "125%" },
 ];
+const clicks: Option<Preferences["opensWith"]>[] = [
+  { value: "single", label: "Um clique", detail: "Ctrl + clique só seleciona" },
+  { value: "double", label: "Dois cliques" },
+];
 const difficulties: Option<Preferences["difficulty"]>[] = [
   {
     value: "relaxed",
@@ -269,11 +273,21 @@ function SoundSection() {
 }
 
 export function Settings() {
-  const { theme, wallpaper, accent, scale, hasMiniGames, difficulty, lastBackupAt } =
+  const { opensWith, theme, wallpaper, accent, scale, hasMiniGames, difficulty, lastBackupAt } =
     usePreferences();
   return (
     <div className="relative h-full">
       <div className="flex h-full flex-col gap-3 overflow-auto p-4 text-sm *:shrink-0">
+        <Section title="Uso">
+          <Choice
+            name="Abrir arquivos, pastas e ícones com"
+            value={opensWith}
+            options={clicks}
+            onChange={(value) => {
+              setPreferences({ opensWith: value });
+            }}
+          />
+        </Section>
         <Section title="Investigação">
           <Choice
             name="Dificuldade"
@@ -354,7 +368,7 @@ export function Settings() {
             <dd className="text-text-secondary">Menu iniciar</dd>
             <dt>Alt + 1 a 9</dt>
             <dd className="text-text-secondary">
-              Mostrar ou minimizar uma janela, na ordem da barra de tarefas
+              Abrir, mostrar ou minimizar, na ordem da barra de tarefas
             </dd>
             <dt>Shift + F10</dt>
             <dd className="text-text-secondary">Menu do botão direito no item em foco</dd>

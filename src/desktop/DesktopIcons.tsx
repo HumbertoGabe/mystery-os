@@ -7,6 +7,7 @@ import type { AppBadge, Badges } from "./badges.ts";
 import { openContextMenu } from "./ContextMenu.tsx";
 import { openEntry, openMenuItems, propertiesMenuItem, trashEntry, typeOf } from "./entries.tsx";
 import type { MenuItem } from "./Menu.tsx";
+import { useOpening } from "./opening.ts";
 import { usePreferences } from "./preferences.ts";
 import { arrangeShelves, SHELF_MARGIN } from "./shelves.ts";
 import { useDesktop } from "./store.ts";
@@ -22,16 +23,13 @@ type DesktopIconProps = {
 };
 
 function DesktopIcon({ title, icon: Icon, badge, onOpen, menu }: DesktopIconProps) {
+  const opening = useOpening();
   return (
     <button
       type="button"
       title={title}
       aria-description={badge?.description}
-      onDoubleClick={onOpen}
-      onClick={(event) => {
-        // Zero clicks means the keyboard or a screen reader activated it.
-        if (event.detail === 0) onOpen();
-      }}
+      {...opening(onOpen)}
       onContextMenu={(event: MouseEvent) => {
         openContextMenu(event, menu());
       }}

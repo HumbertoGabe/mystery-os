@@ -52,8 +52,6 @@ test.beforeEach(async ({ page }) => {
 
 test("opens applications from the desktop, the start menu and the keyboard", async ({ page }) => {
   await desktopIcon(page, TEXT_APP).click();
-  await expect(appWindow(page, TEXT_APP)).toBeHidden();
-  await desktopIcon(page, TEXT_APP).dblclick();
   await expect(appWindow(page, TEXT_APP)).toBeVisible();
 
   await page.getByRole("button", { name: "Menu iniciar" }).click();

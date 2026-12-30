@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { typeOf } from "../../desktop/entries.tsx";
+import { useOpening } from "../../desktop/opening.ts";
 import type { VirtualEntry } from "../../services/vfs/types.ts";
 import { formatDateTime, formatSize } from "../../shared/text.ts";
 import { EvidenceChip, SeenMark, useCollected } from "../collected.tsx";
@@ -80,6 +81,7 @@ export function EntryList(props: EntryListProps) {
   const { entries, isGrid, sort, selectedId, renamingId, places, timeZone } = props;
   const { onSort, onSelect, onOpen, onMenu, onRename } = props;
   const collected = useCollected();
+  const opening = useOpening();
   const ref = useRef<HTMLDivElement>(null);
 
   const moveSelection = (event: KeyboardEvent) => {
@@ -171,12 +173,14 @@ export function EntryList(props: EntryListProps) {
               aria-label={entry.name}
               data-id={entry.id}
               tabIndex={isSelected ? 0 : -1}
-              onClick={() => {
-                onSelect(entry.id);
-              }}
-              onDoubleClick={() => {
-                onOpen(entry);
-              }}
+              {...opening(
+                () => {
+                  if (entry.id !== renamingId) onOpen(entry);
+                },
+                () => {
+                  onSelect(entry.id);
+                },
+              )}
               onContextMenu={(event) => {
                 onSelect(entry.id);
                 onMenu(event, entry);

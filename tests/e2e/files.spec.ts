@@ -5,6 +5,9 @@ const desktopIcon = (page: Page, title: string) =>
 const appWindow = (page: Page, title: string) =>
   page.getByRole("dialog", { name: title, exact: true });
 const item = (page: Page, name: string) => page.getByRole("option", { name, exact: true });
+/** One click opens, so this is how to only choose. */
+const select = (page: Page, name: string) =>
+  item(page, name).click({ modifiers: ["Control"] });
 const textbox = (page: Page) => page.getByRole("textbox", { name: "Texto" });
 
 /** From the start menu, since a window may cover the desktop icon. */
@@ -35,7 +38,7 @@ async function openDocuments(page: Page) {
 }
 
 async function rename(page: Page, from: string, to: string) {
-  await item(page, from).click();
+  await select(page, from);
   await page.keyboard.press("F2");
   await page.getByRole("textbox", { name: "Novo nome" }).fill(to);
   await page.keyboard.press("Enter");
@@ -97,7 +100,7 @@ test("folders can be created, renamed, opened and left", async ({ page }) => {
 test("refuses an invalid or repeated name with an explanation", async ({ page }) => {
   await writeNote(page, "a", "a.txt");
   await writeNote(page, "b", "b.txt");
-  await item(page, "b.txt").click();
+  await select(page, "b.txt");
   await page.keyboard.press("F2");
   await page.getByRole("textbox", { name: "Novo nome" }).fill("a.txt");
   await page.keyboard.press("Enter");
@@ -107,7 +110,7 @@ test("refuses an invalid or repeated name with an explanation", async ({ page })
 
 test("copies, moves, trashes, restores and deletes", async ({ page }) => {
   await writeNote(page, "conteúdo", "a.txt");
-  await item(page, "a.txt").click();
+  await select(page, "a.txt");
   await page.keyboard.press("Control+c");
   await page.keyboard.press("Control+v");
   await expect(item(page, "a (2).txt")).toBeVisible();
@@ -120,7 +123,7 @@ test("copies, moves, trashes, restores and deletes", async ({ page }) => {
   await expect(item(page, "a (2).txt")).toBeVisible();
   await expect(desktopIcon(page, "a (2).txt")).toBeVisible();
 
-  await item(page, "a (2).txt").click();
+  await select(page, "a (2).txt");
   await page.keyboard.press("Delete");
   await expect(item(page, "a (2).txt")).toBeHidden();
   await page.getByRole("button", { name: "Lixeira" }).click();
@@ -218,7 +221,7 @@ test("a window explains when its file no longer exists", async ({ page }) => {
     .getByRole("navigation", { name: "Barra de tarefas" })
     .getByRole("button", { name: "Documentos" })
     .click();
-  await item(page, "a.txt").click();
+  await select(page, "a.txt");
   await page.keyboard.press("Delete");
   await page.getByRole("button", { name: "Lixeira" }).click();
   await page.getByRole("button", { name: "Esvaziar lixeira" }).click();

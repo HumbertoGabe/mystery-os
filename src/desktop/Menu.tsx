@@ -8,7 +8,11 @@ import {
 } from "react";
 import type { IconProps } from "../shared/components/icons.tsx";
 import { Badge } from "./Badge.tsx";
+import { findByTyping } from "./typeahead.ts";
 import type { AppBadge } from "./badges.ts";
+
+/** Letters typed closer than this make one word. */
+const TYPING_MS = 900;
 
 export type MenuItem = {
   label: string;
@@ -56,6 +60,15 @@ export function Menu({ label, items, onClose, triggerRef, columns = 1 }: MenuPro
     };
   }, [onClose, triggerRef]);
 
+  const typed = useRef({ text: "", at: 0 });
+  const focusByTyping = (letter: string) => {
+    const now = performance.now();
+    const text = now - typed.current.at < TYPING_MS ? typed.current.text + letter : letter;
+    typed.current = { text, at: now };
+    const buttons = enabledItems();
+    buttons[findByTyping(buttons.map(({ textContent }) => textContent), text)]?.focus();
+  };
+
   const closeAndReturnFocus = () => {
     if (previousFocus instanceof HTMLElement) previousFocus.focus({ preventScroll: true });
     onClose();
@@ -78,7 +91,9 @@ export function Menu({ label, items, onClose, triggerRef, columns = 1 }: MenuPro
     const target = targets[event.key];
     if (target !== undefined) buttons[target]?.focus();
     else if (event.key === "Escape" || event.key === "Tab") closeAndReturnFocus();
-    else return;
+    else if (event.key.length === 1 && event.key !== " " && !event.ctrlKey && !event.altKey) {
+      focusByTyping(event.key);
+    } else return;
     event.preventDefault();
   };
 

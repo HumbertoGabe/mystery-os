@@ -216,11 +216,12 @@ test("windows and the start menu work from the keyboard", async ({ page }) => {
   await page.keyboard.press("Escape");
   await openApp(page, "Terminal");
   await openApp(page, "Configurações");
-  await page.keyboard.press("Alt+Digit2");
+  // The first six are the ones that are always there.
+  await page.keyboard.press("Alt+Digit8");
   await expect(settings(page)).toBeHidden();
-  await page.keyboard.press("Alt+Digit2");
+  await page.keyboard.press("Alt+Digit8");
   await expect(settings(page)).toBeVisible();
-  await page.keyboard.press("Alt+Digit1");
+  await page.keyboard.press("Alt+Digit7");
   await expect(appWindow(page, "Terminal").getByRole("textbox")).toBeVisible();
   const taskbar = page.getByRole("navigation", { name: "Barra de tarefas" });
   await expect(taskbar.getByRole("button", { name: "Terminal" })).toHaveAttribute(

@@ -1,6 +1,6 @@
 # Guia do Mystery OS
 
-**Atualizado no:** D2, som
+**Atualizado no:** D3, conforto
 
 Você é perito digital. A tela é o seu computador de trabalho, e cada caso traz dispositivos de outras
 pessoas para examinar.
@@ -212,6 +212,16 @@ e voltam quando você voltar para ele.
 - As pastas dos outros casos ficam ocultas em **Casos**. O botão "Mostrar itens ocultos" mostra todas.
 - O laudo mostra primeiro os do caso aberto, e depois os de **Outros casos**.
 
+### Abrir e trocar de janela
+
+- **Um clique** abre ícones, pastas e arquivos. **Ctrl + clique** só seleciona, para copiar, renomear ou apagar. Se
+  preferir dois cliques, mude em Configurações, **Uso**.
+- **Barra de tarefas:** Dispositivos, E-mail, Mensagens, Evidências, Quadro e Laudo ficam sempre à mão. Um traço marca os
+  que estão abertos. Clicar no que está na frente minimiza.
+- **Menu iniciar:** digite o começo do nome e aperte Enter.
+- **Setas ao lado do nome do arquivo:** passam para o anterior e o próximo da pasta, na mesma janela. Só entram os
+  arquivos que a ferramenta abre. Itens ocultos não entram.
+
 ### Dois aplicativos na tela
 
 Arraste uma janela pelo título até a borda esquerda ou direita. Uma moldura mostra onde ela vai ficar, e soltar
@@ -272,7 +282,7 @@ Extrair um arquivo ou decodificar um texto pede um jogo rápido antes. Eles se r
 | Alinhe os discos | Decodificar | Girar os discos, de dentro para fora, até as linhas se encontrarem |
 
 - O mesmo arquivo ou texto só pede uma vez em cada caso. Trocar as etapas do Decodificador não pede de novo.
-- **Agora não** fecha o jogo sem abrir nada. Depois de 25 segundos aparece **Pular este**.
+- **Agora não** fecha o jogo sem abrir nada. **Pular este** abre o arquivo sem jogar.
 - Para desligar todos: Configurações, **Mini jogos ao extrair e decodificar**.
 - A trava não aparece se o Windows estiver com as animações desligadas.
 
@@ -364,7 +374,8 @@ quando. O jogo lembra você depois de uma semana.
 | Tecla | O que faz |
 |---|---|
 | Ctrl + Espaço | Menu iniciar |
-| Alt + 1 a 9 | Mostra ou minimiza a janela, na ordem da barra de tarefas |
+| Alt + 1 a 9 | Abre, mostra ou minimiza, na ordem da barra de tarefas |
+| Letras, no menu iniciar | Ir para o aplicativo com esse nome |
 | Setas, Enter | Andar pelos itens e abrir |
 | Backspace | Pasta acima, no Explorador |
 | F2, Delete | Renomear e mandar para a lixeira, na estação de trabalho |

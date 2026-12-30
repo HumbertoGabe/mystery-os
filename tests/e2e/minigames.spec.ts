@@ -171,16 +171,10 @@ test("decoding asks for one game for each text, and they take turns", async ({ p
   await expect(app.getByLabel("Resultado").getByText("Hola")).toBeVisible();
 });
 
-test("the player may skip a game after a while", async ({ page }) => {
-  await page.clock.install();
+test("the player may skip a game", async ({ page }) => {
   await start(page);
   await extract(page, "imagem.jpg");
-  const game = appWindow(page, "Ligue o cabo");
-  const skip = game.getByRole("button", { name: "Pular este" });
-  await expect(game).toBeVisible();
-  await expect(skip).toHaveCount(0);
-  await page.clock.fastForward(26_000);
-  await skip.click();
+  await appWindow(page, "Ligue o cabo").getByRole("button", { name: "Pular este" }).click();
   await expect(item(page, "leia.txt")).toBeVisible();
 });
 
