@@ -19,11 +19,12 @@ same change after the files exist costs the whole case.
    explanation and what refutes it; three to six questions; and a table with one line per discovery: what the
    player does, what they find, what they now believe, what they want to know next.
 3. **Critique of the outline.** An agent that did not write it reads only the outline and lists what is boring, easy
-   to foresee, only reading, or solvable by a shortcut. Fix the outline and repeat until nothing serious is left.
-   Do not create files before that.
+   to foresee, only reading, solvable by a shortcut, or confusing (see "Easy to follow"). Fix the outline and repeat
+   until nothing serious is left. Do not create files before that.
 4. **Facts first.** In `source.ts`, write facts, questions, rules and endings before the content. Then write the
    files that they need, and only then the few that give life to the devices.
-5. **Build often.** `build` answers in a few lines. Repair the part that failed, never the whole case.
+5. **Build often.** `build` answers in a few lines. Repair the part that failed, never the whole case. When the texts
+   are ready, do the reading of "Texts that a person wrote" before the pictures.
 6. **Pictures** one at a time, each looked at. Keep the finished files in the folder and read them in `source.ts`,
    so that a change of text does not draw them again.
 7. **Blind playthrough** with a new agent. After a correction, repeat only if the way to solve the case changed.
@@ -106,6 +107,75 @@ the wall, but only the author can give the first step.
 
 In the blind playthrough, ask the player what they would do next after the summary and after each discovery. An answer
 like "I do not know" is a defect of the case.
+
+### Easy to follow
+
+The player asked for less confusing stories. The mystery is in what happened, never in understanding what was said.
+
+- The whole truth fits in five sentences that a friend would understand on the first telling. If it does not, cut a
+  person, a motive or a twist before writing any file.
+- One crime and one central question. A second plot exists only if it explains the first.
+- Four to six people matter, and each one has a clear role from the first mention. Their names differ in the first
+  letter and in the sound. A person has one name everywhere, and a nickname only after something shows whose it is.
+- One false trail, or two in a long case. What refutes it is as clear as what suggested it.
+- One twist changes what the player believes. Several in a row make them stop believing in anything.
+- Few dates and times matter, and they are easy to compare. Different time zones or wrong clocks appear only when they
+  are the puzzle, and one at a time.
+- Each discovery can be told in one sentence: "Ela mentiu sobre onde estava." If it needs a paragraph, split it.
+- When something important changes, somebody says it in plain words soon after, in a message or a notice, without
+  concluding for the player.
+- Everyday material does not open questions. No strange name, unexplained number or secret that leads nowhere.
+- The resolution leaves no loose end: every strange thing that the player saw is explained.
+
+In the blind playthrough, ask three times, at the beginning, middle and end: who is who, what happened so far, and what
+is still missing. Wrong or vague answers about what was already shown are a defect of the case, not of the player.
+
+## Heavier themes
+
+The player allows them. Murder, kidnapping, abuse, domestic violence, addiction, corruption, organized crime, revenge,
+grief and suicide may be at the center of a case. Do not soften a story that needs weight.
+
+- Weight comes from what it does to people: who was left, who knew and said nothing, what someone would give to undo
+  it. Not from descriptions of wounds.
+- The victim is a person before being a victim: the devices show a life, with humor and defects.
+- Whoever did it has a reason that the player understands without accepting. No monsters without a motive.
+- Violence is found by its traces, such as a message, a report or a silence. Show no detail that the story can do without.
+- Suicide and self-harm never come with a method in detail, nor as a solution to anything.
+- No sexual scenes. Sexual violence may exist as a fact of the story and is never described. Nothing sexual involves a
+  minor, in any form.
+- Lighter moments stay: people joke in bad times too, and without them the weight stops being felt.
+
+Not every case has to be heavy. Vary, as with the place and the crime.
+
+## Texts that a person wrote
+
+The player notices texts that sound like an AI, and they break the story. Every text of the case is in Brazilian
+Portuguese and is written by somebody, in a hurry or not, to somebody, for a reason.
+
+Never write:
+
+- a contrast that nobody needs: "não é apenas X, é Y", "mais do que X, Y";
+- groups of three by habit, sentences of the same length, or a paragraph that ends in a line of effect;
+- people who explain what both already know: "Como você sabe, sou seu irmão e trabalho no porto";
+- feelings by name in place of what the person does: "estou tomado por uma angústia profunda";
+- words that nobody says: "crucial", "meticuloso", "ressoar", "tapeçaria", "um misto de", "em meio a", "vale ressaltar";
+- vague menace: "algumas verdades deveriam ficar enterradas", "você não sabe com quem está lidando";
+- dashes in chats, perfect punctuation for everybody, or lists and titles in a message between friends;
+- names that come first to an AI. Choose by the age, the region and the family of the person.
+
+Write:
+
+- conversations with short messages, sent in pieces, with "vc", "tá", "kkk", typing mistakes, audio that nobody
+  transcribes, questions that stay without an answer and subjects that change in the middle;
+- a different way of writing for each person: who uses a full stop, who writes in capitals, who answers "ok", who sends
+  five messages in a row. Without the name on top, the player still knows who it is;
+- concrete things: the price, the bus line, the brand of the coffee (invented), the neighbour's dog;
+- official documents that are dry and bureaucratic, as real ones are, and summaries that go straight to the fact.
+
+Then read every text again, in a new agent that receives only the texts and this section. It marks each sentence that
+sounds written by an AI, or that could be of any other person. Rewrite those by thinking of who writes and to whom, not
+by changing words. Repeat until it marks none that matters. The summary, the notices, the interviews, the hints and the
+resolution go through it too: they are what the player reads most.
 
 ## Variety
 

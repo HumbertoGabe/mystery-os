@@ -177,6 +177,7 @@ cor, ordem, ícone, contador ou mensagem.
 | D2 (feita) | Trilha sonora gerada pelo jogo, sons da sala e efeitos. Falta o Delicinha ouvir |
 | D3 (feita) | Um clique para abrir, acesso rápido, setas entre arquivos, menu por digitação e arrasto leve |
 | D4 (feita) | Saber o que fazer: quesitos e próximo passo na parede, gavetas, busca de ferramentas, menus por intenção, primeiros passos e regra de começo claro para os casos novos. Falta o Delicinha jogar |
+| D5 (feita) | Guia do autor: histórias mais fáceis de seguir, temas mais pesados permitidos e textos sem cara de IA. Falta usar em um caso novo |
 
 ## N3. Coisas novas para descobrir
 
