@@ -21,6 +21,19 @@ export const BrandObject = object(
   </>,
 );
 
+export const LanternObject = object(
+  <>
+    <circle cx="42" cy="50" r="33" fill="#EDB765" opacity=".18" />
+    <path d="M27 26q0-17 15-17t15 17" fill="none" stroke="#5A3A2C" strokeWidth="4.5" strokeLinecap="round" />
+    <path d="M30 24h24l6 10H24z" fill="#B97C54" />
+    <rect x="26" y="34" width="32" height="38" fill="#F6DFA6" />
+    <path d="M42 41q9 10 9 17a9 9 0 0 1-18 0q0-7 9-17z" fill="#EDA24F" />
+    <path d="M42 51q4 5 4 9a4 4 0 0 1-8 0q0-4 4-9z" fill="#FFF3CF" />
+    <path d="M26 34v38M58 34v38" fill="none" stroke="#8A5638" strokeWidth="4" />
+    <rect x="21" y="71" width="42" height="11" rx="3" fill="#A56B47" />
+  </>,
+);
+
 export const BriefcaseObject = object(
   <>
     <path d="M30 32v-8q0-5 5-5h14q5 0 5 5v8" fill="none" stroke="#5A3A2C" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />

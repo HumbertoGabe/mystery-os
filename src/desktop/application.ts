@@ -34,6 +34,7 @@ export const applicationIds = {
   mail: "mail",
   messages: "messages",
   evidence: "evidence",
+  hints: "hints",
   explorer: "explorer",
   properties: "properties",
   report: "report",

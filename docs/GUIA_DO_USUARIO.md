@@ -1,6 +1,6 @@
 # Guia do Mystery OS
 
-**Atualizado no:** J2, mini jogos
+**Atualizado no:** D2, som
 
 Você é perito digital. A tela é o seu computador de trabalho, e cada caso traz dispositivos de outras
 pessoas para examinar.
@@ -299,10 +299,20 @@ certa sem prova não conta como comprovada, e isso pode mudar o final.
 
 ## Dicas
 
-Cada quesito tem o botão **Pedir uma dica**. A primeira diz onde olhar, a segunda diz o que usar e a terceira
+Clique na lanterna **Preso?**, ao lado do relógio, ou abra **Dicas** no menu iniciar.
+
+- **Me dê uma direção** serve para quando você não sabe nem o que perguntar. Ele nunca entrega a resposta.
+- **Ou escolha o que quer descobrir** mostra as dicas de cada quesito.
+- **Ainda não aberto** conta os arquivos, e-mails e conversas de cada aparelho que você ainda não viu. O que está
+  oculto não entra na conta, e nem tudo ali importa.
+- Nas pastas, o sinal de visto marca os arquivos que você já abriu.
+
+Se você passar uns oito minutos investigando sem achar nada novo, o jogo oferece uma dica, uma vez só.
+
+As mesmas dicas estão no laudo: cada quesito tem o botão **Pedir uma dica**. A primeira diz onde olhar, a segunda diz o que usar e a terceira
 entrega a resposta daquele ponto, depois de confirmar. O jogo não dá dica do que você já encontrou.
 
-Um caso feito antes das dicas não mostra o botão.
+Um caso feito antes das dicas não mostra o botão. A janela **Dicas** ainda conta o que falta abrir.
 
 ## Configurações
 
@@ -320,11 +330,18 @@ Também dá para mudar:
 - **Papel de parede:** a sala de perícia ou uma cor lisa.
 - Os mini jogos, ligados ou desligados.
 - A cor de destaque e o tamanho da interface.
-- **Som:** ambiente, efeitos e música têm volumes separados.
+- **Som:** ambiente, efeitos e música têm volumes separados. **Trilha sonora durante a investigação** liga e desliga só
+  a trilha.
 
-O ambiente toca com um caso aberto: chuva à noite, vento de manhã. A música toca quando você abre um caso, entrega
-o laudo e lê o final. Os sons são sempre os mesmos e não dizem se você acertou. Quando você ouve um áudio do caso,
-o ambiente e a música se calam.
+Com um caso aberto você ouve:
+
+- **Ambiente:** à noite, chuva, gotas e trovões. De manhã, vento e pássaros. O gato ronrona de vez em quando.
+- **Trilha:** música calma, composta na hora, então nunca toca duas vezes igual. Às vezes ela para um pouco, de
+  propósito, para não cansar.
+- **Efeitos:** botões, janelas, carimbo ao salvar evidência, câmera ao salvar recorte, cofre, e alfinete e fio no Quadro.
+
+Uma música própria toca quando você abre um caso, entrega o laudo e lê o final. Os sons não dizem se algo é importante
+nem se você acertou. Quando você ouve um áudio do caso, o ambiente e a música se calam.
 
 Para calar tudo de uma vez, clique no alto-falante ao lado do relógio.
 

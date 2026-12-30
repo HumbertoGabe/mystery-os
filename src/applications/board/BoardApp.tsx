@@ -3,6 +3,7 @@ import type { CaseDetails } from "../../case-engine/cases.ts";
 import { cases, investigation, reports } from "../../case-engine/workspace.ts";
 import { applicationIds, type ApplicationProps } from "../../desktop/application.ts";
 import { isEditable, openMenuUnder } from "../../desktop/ContextMenu.tsx";
+import { playEffect } from "../../desktop/sound/effects.ts";
 import { useDesktop } from "../../desktop/store.ts";
 import { useLive } from "../../desktop/use-live.ts";
 import {
@@ -86,6 +87,7 @@ function Workspace({ windowId, details, items, isReadOnly }: WorkspaceProps) {
   };
   const pin = (...cards: Unplaced[]) => {
     change((now) => cards.reduce((next, card) => pinNear(next, card, selection.cardId), now));
+    playEffect("pin");
     const last = cards.at(-1);
     if (last && cards.length === 1) select({ cardId: last.id });
     else showAll();
@@ -93,6 +95,7 @@ function Workspace({ windowId, details, items, isReadOnly }: WorkspaceProps) {
   const link = (from: string, to: string) => {
     const id = crypto.randomUUID();
     change((now) => addLink(now, { id, from, to }));
+    playEffect("thread");
     select({ linkId: id });
   };
   const remove = (id: string) => {

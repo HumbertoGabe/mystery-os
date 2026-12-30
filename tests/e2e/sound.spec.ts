@@ -19,11 +19,11 @@ async function listen(page: Page) {
         const start = source.start.bind(source);
         const stop = source.stop.bind(source);
         source.start = (...times) => {
-          heard.loops += 1;
+          if (source.loop) heard.loops += 1;
           start(...times);
         };
         source.stop = (...times) => {
-          heard.loops -= 1;
+          if (source.loop) heard.loops -= 1;
           stop(...times);
         };
         return source;
@@ -58,6 +58,33 @@ test("the room is heard only during a case, and can be silenced", async ({ page 
   await page.reload();
   await page.getByRole("button", { name: "Ligar o som" }).click();
   await expect.poll(heard.loops).toBe(2);
+});
+
+test("the soundtrack goes on during a case, and can be turned off alone", async ({ page }) => {
+  const heard = await listen(page);
+  await page.goto("/");
+  await openApp(page, "Configurações");
+  const track = page.getByLabel("Trilha sonora durante a investigação");
+  await expect(track).toBeChecked();
+  await track.uncheck();
+  await openApp(page, "Central de casos");
+  await page.getByLabel("Arquivo do caso").setInputFiles("fixtures/smoke-case/smoke-case.mystery");
+  await page.getByRole("button", { name: "Iniciar caso" }).click();
+  await expect.poll(heard.loops).toBe(2);
+  await openApp(page, "Configurações");
+  const quiet = (await heard.notes()) ?? 0;
+  await track.check();
+  await expect.poll(heard.notes).toBeGreaterThan(quiet + 20);
+  await expect.poll(heard.loops).toBe(2);
+});
+
+test("windows and buttons make a sound", async ({ page }) => {
+  const heard = await listen(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Menu iniciar" }).click();
+  const before = (await heard.notes()) ?? 0;
+  await page.getByRole("menuitem", { name: "Terminal" }).click();
+  await expect.poll(heard.notes).toBeGreaterThan(before);
 });
 
 test("each sound has its own volume, and they are kept", async ({ page }) => {

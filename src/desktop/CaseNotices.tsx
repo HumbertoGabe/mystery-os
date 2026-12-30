@@ -3,7 +3,7 @@ import { cases } from "../case-engine/workspace.ts";
 import { notify } from "./notifications.tsx";
 import { openTarget } from "./open-target.ts";
 import { reportStorageFailure } from "./report-error.ts";
-import { playChime } from "./sound/effects.ts";
+import { playEffect } from "./sound/effects.ts";
 import { useLive } from "./use-live.ts";
 
 /** Shows what the open case tells the player, as it happens. Central de casos keeps the list. */
@@ -26,7 +26,7 @@ export function CaseNotices() {
       const onOpen = target && (() => void openTarget(target).catch(reportStorageFailure));
       notify(title, body, onOpen && { onOpen });
     }
-    if (news.length > 0) playChime();
+    if (news.length > 0) playEffect("chime");
   }, [active]);
 
   return null;

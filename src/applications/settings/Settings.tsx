@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { accentColors, setPreferences, usePreferences } from "../../desktop/preferences.ts";
-import { playChime } from "../../desktop/sound/effects.ts";
+import { playEffect } from "../../desktop/sound/effects.ts";
 import { playMusic } from "../../desktop/sound/music.ts";
 import type { Preferences } from "../../services/settings/preferences.ts";
 import { ConfirmDialog } from "../../shared/components/ConfirmDialog.tsx";
@@ -175,18 +175,20 @@ const channels = [
   {
     name: "ambienceVolume",
     label: "Ambiente",
-    detail: "Chuva à noite e vento de manhã, com um caso aberto",
+    detail: "Chuva e trovões à noite, vento e pássaros de manhã, com um caso aberto",
   },
   {
     name: "effectsVolume",
     label: "Efeitos",
-    detail: "Avisos do caso e mini jogos",
-    listen: playChime,
+    detail: "Botões, janelas, carimbo, cofre, avisos e mini jogos",
+    listen: () => {
+      playEffect("stamp");
+    },
   },
   {
     name: "musicVolume",
     label: "Música",
-    detail: "Ao abrir um caso, entregar o laudo e ler o final",
+    detail: "A trilha da investigação e os momentos marcantes do caso",
     listen: () => {
       playMusic("submitted");
     },
@@ -208,6 +210,18 @@ function SoundSection() {
           className="accent-accent"
         />
         Sem som
+      </label>
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          checked={preferences.hasSoundtrack}
+          disabled={isMuted}
+          onChange={(event) => {
+            setPreferences({ hasSoundtrack: event.target.checked });
+          }}
+          className="accent-accent"
+        />
+        Trilha sonora durante a investigação
       </label>
       <div
         className={`grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-4 ${isMuted ? "opacity-60" : ""}`}

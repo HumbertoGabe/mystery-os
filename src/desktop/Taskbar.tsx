@@ -1,6 +1,7 @@
 import type { RefObject } from "react";
 import { MutedIcon, SpeakerIcon } from "../shared/components/icons.tsx";
-import { BrandObject } from "../shared/components/objects.tsx";
+import { BrandObject, LanternObject } from "../shared/components/objects.tsx";
+import { applicationIds } from "./application.ts";
 import { Badge } from "./Badge.tsx";
 import type { AppBadge, Badges } from "./badges.ts";
 import { Clock } from "./Clock.tsx";
@@ -25,7 +26,7 @@ export function Taskbar({ startRef, isStartOpen, onToggleStart, badges, news }: 
   const applications = useDesktop((state) => state.applications);
   const hasStamp = useHasStamp();
   const isMuted = usePreferences((state) => state.isMuted);
-  const { focus, minimize } = useDesktop.getState();
+  const { open, focus, minimize } = useDesktop.getState();
 
   return (
     <nav
@@ -82,6 +83,17 @@ export function Taskbar({ startRef, isStartOpen, onToggleStart, badges, news }: 
           );
         })}
       </ul>
+      <button
+        type="button"
+        title="Pedir uma dica"
+        onClick={() => {
+          open(applicationIds.hints);
+        }}
+        className="flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-medium hover:bg-elevated"
+      >
+        <LanternObject className="size-7" />
+        Preso?
+      </button>
       <button
         type="button"
         aria-label={isMuted ? "Ligar o som" : "Desligar o som"}

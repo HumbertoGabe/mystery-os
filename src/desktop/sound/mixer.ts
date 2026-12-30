@@ -6,6 +6,8 @@ type Mixer = {
   context: AudioContext;
   /** Where each kind of sound goes in. The volume of the player comes after it. */
   inputs: Record<Channel, GainNode>;
+  /** The music under the investigation. It has the volume of the music, and stops for the pieces. */
+  soundtrack: GainNode;
 };
 
 const channels: Channel[] = ["ambience", "effects", "music"];
@@ -34,10 +36,12 @@ function create(): Mixer {
     outputs[channel].gain.value = levelOf(usePreferences.getState(), channel);
     inputs[channel].connect(outputs[channel]).connect(context.destination);
   }
+  const soundtrack = context.createGain();
+  soundtrack.connect(outputs.music);
   usePreferences.subscribe((now: Preferences) => {
     for (const channel of channels) fade(outputs[channel], levelOf(now, channel), 0.15);
   });
-  return { context, inputs };
+  return { context, inputs, soundtrack };
 }
 
 /**
@@ -70,6 +74,7 @@ export function getMixer(): Mixer | undefined {
 function balance(): void {
   if (!mixer) return;
   const { ambience, music } = mixer.inputs;
+  fade(mixer.soundtrack, listeners > 0 || isMusicOn ? 0 : 1, 0.8);
   fade(ambience, listeners > 0 ? 0 : isMusicOn ? UNDER_MUSIC : 1, 0.8);
   fade(music, listeners > 0 ? 0 : 1);
 }

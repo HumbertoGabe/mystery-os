@@ -1,6 +1,8 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultPreferences } from "../../services/settings/preferences.ts";
+import { effects, type Effect } from "./effects.ts";
+import { soundOfChange } from "./interface-sounds.ts";
 import { levelOf } from "./levels.ts";
 import { loopingNoise } from "./noise.ts";
 import { frequencyOf, lengthOf, pieces } from "./score.ts";
@@ -12,6 +14,33 @@ describe("levels", () => {
     expect(levelOf(own, "effects")).toBe(0.25);
     expect(levelOf(own, "music")).toBe(1);
     expect(levelOf({ ...own, isMuted: true }, "music")).toBe(0);
+  });
+});
+
+describe("effects", () => {
+  it("are short, and never loud enough to hurt when a few play together", () => {
+    for (const { notes = [], bursts = [] } of Object.values<Effect>(effects)) {
+      const parts = [...notes, ...bursts];
+      expect(parts.length).toBeGreaterThan(0);
+      for (const { frequency, to = frequency, after, seconds, volume } of parts) {
+        expect(Math.min(frequency, to)).toBeGreaterThan(40);
+        expect(after + seconds).toBeLessThan(1.5);
+        expect(volume).toBeLessThanOrEqual(0.45);
+      }
+    }
+  });
+
+  it("follow the windows that appear and go away, and not the ones that only move", () => {
+    const shown = { isMinimized: false };
+    const away = { isMinimized: true };
+    expect(soundOfChange({}, { a: shown })).toBe("open");
+    expect(soundOfChange({ a: away }, { a: shown })).toBe("open");
+    expect(soundOfChange({ a: shown }, { a: away })).toBe("close");
+    expect(soundOfChange({ a: shown }, {})).toBe("close");
+    expect(soundOfChange({ a: shown }, { a: { ...shown } })).toBeNull();
+    expect(soundOfChange({ a: away }, {})).toBeNull();
+    // Another case brings its own windows.
+    expect(soundOfChange({ a: shown }, { b: shown })).toBe("open");
   });
 });
 

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { cases, investigation } from "../../case-engine/workspace.ts";
 import type { ApplicationProps } from "../../desktop/application.ts";
 import { openEntry } from "../../desktop/entries.tsx";
+import { playEffect } from "../../desktop/sound/effects.ts";
 import { useLive } from "../../desktop/use-live.ts";
 import { readLock } from "../../services/crypto/locks.ts";
 import type { VirtualFile } from "../../services/vfs/types.ts";
@@ -25,9 +26,14 @@ function UnlockForm(props: {
     setState("busy");
     setOpened(null);
     const result = await investigation.unlock(file.id, password);
-    if (result.ok) setOpened(result.value);
-    else if (result.error.code !== "WRONG_PASSWORD") reportInvestigationError(result.error);
-    setState(!result.ok && result.error.code === "WRONG_PASSWORD" ? "wrong" : "idle");
+    if (result.ok) {
+      playEffect("unlock");
+      setOpened(result.value);
+    }
+    const isWrong = !result.ok && result.error.code === "WRONG_PASSWORD";
+    if (isWrong) playEffect("locked");
+    else if (!result.ok) reportInvestigationError(result.error);
+    setState(isWrong ? "wrong" : "idle");
   };
 
   return (

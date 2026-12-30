@@ -2,13 +2,14 @@ import { Fragment, useState } from "react";
 import type { QuestionHints } from "../../case-engine/hints.ts";
 import type { StoredAnswer } from "../../case-engine/report-types.ts";
 import type { ReportDraft, ReportError } from "../../case-engine/reports.ts";
-import { hints as hintService, reports } from "../../case-engine/workspace.ts";
+import { reports } from "../../case-engine/workspace.ts";
 import { reportStorageFailure } from "../../desktop/report-error.ts";
 import { playMusic } from "../../desktop/sound/music.ts";
 import type { EvidenceItem } from "../../services/evidence/types.ts";
 import { ConfirmDialog } from "../../shared/components/ConfirmDialog.tsx";
 import { Button } from "../../shared/components/controls.tsx";
 import { isAnswered } from "./answers.ts";
+import { useAsking } from "../hints/use-asking.tsx";
 import { DecisionForm } from "./DecisionForm.tsx";
 import { GroupCheck } from "./GroupCheck.tsx";
 import { QuestionForm } from "./QuestionForm.tsx";
@@ -47,13 +48,9 @@ export function ReportForm(props: ReportFormProps) {
   const [isBusy, setIsBusy] = useState(false);
   const [failure, setFailure] = useState<ReportError | null>(null);
   const [isGivingUp, setIsGivingUp] = useState(false);
-  const [answerHintFor, setAnswerHintFor] = useState<string | null>(null);
+  const { ask, dialog } = useAsking(caseId);
 
   const giveUp = hasResolution ? "Desistir e ver a resolução" : "Desistir e ver o final";
-
-  const takeHint = (questionId: string) => {
-    hintService.take(caseId, questionId).catch(reportStorageFailure);
-  };
 
   const answerTo = (questionId: string): StoredAnswer =>
     answers[questionId] ?? { caseId, questionId, explanation: "", evidenceIds: [] };
@@ -118,8 +115,7 @@ export function ReportForm(props: ReportFormProps) {
                   evidence={evidence}
                   hints={hints?.[question.id]}
                   onHint={() => {
-                    if (hints?.[question.id]?.nextLevel === 3) setAnswerHintFor(question.id);
-                    else takeHint(question.id);
+                    ask(question.id, hints?.[question.id]?.nextLevel ?? null);
                   }}
                   onChange={change}
                 />
@@ -185,20 +181,7 @@ export function ReportForm(props: ReportFormProps) {
           {isBusy ? "Entregando…" : "Entregar laudo"}
         </Button>
       </footer>
-      {answerHintFor !== null && (
-        <ConfirmDialog
-          label="Confirmar dica"
-          text="A próxima dica entrega a resposta deste ponto."
-          detail="As duas primeiras continuam aqui, se você quiser tentar mais um pouco."
-          action="Quero a resposta"
-          onConfirm={() => {
-            takeHint(answerHintFor);
-          }}
-          onClose={() => {
-            setAnswerHintFor(null);
-          }}
-        />
-      )}
+      {dialog}
       {failure && (
         <ConfirmDialog
           label="Laudo não confirmado"

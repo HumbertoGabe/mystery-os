@@ -3,6 +3,7 @@ import { investigation } from "../case-engine/workspace.ts";
 import { applicationIds } from "../desktop/application.ts";
 import { earn } from "../desktop/minigames/earn.ts";
 import { notify } from "../desktop/notifications.tsx";
+import { playEffect } from "../desktop/sound/effects.ts";
 import { useDesktop } from "../desktop/store.ts";
 import { logError } from "../services/diagnostics/errors.ts";
 import type {
@@ -41,6 +42,7 @@ const showing = ({ evidence }: Collected) => ({
 function announce(collected: Collected | null): void {
   if (!collected) return;
   const { evidence, isNew, isModified } = collected;
+  if (isNew) playEffect("stamp");
   notify(
     isNew ? `${nameOf(collected)} salva` : `Já é a ${nameOf(collected).toLowerCase()}`,
     isModified ? warning : evidence.title,
@@ -58,6 +60,7 @@ export async function saveMessage(caseId: string, itemId: string): Promise<void>
 
 function announceFinding(collected: Collected | null): void {
   if (!collected) return;
+  playEffect("stamp");
   notify("Achado salvo", `${nameOf(collected)}: ${collected.evidence.title}`, showing(collected));
 }
 
@@ -68,6 +71,7 @@ export async function saveFinding(fileId: string, finding: Finding): Promise<voi
 export async function saveCrop(fileId: string, image: string, note?: string): Promise<void> {
   const collected = await settle(investigation.addCrop(fileId, image, note));
   if (!collected) return;
+  playEffect("shutter");
   notify("Recorte salvo", `${nameOf(collected)}: ${collected.evidence.title}`, showing(collected));
 }
 

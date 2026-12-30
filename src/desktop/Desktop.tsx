@@ -8,6 +8,7 @@ import { Menu } from "./Menu.tsx";
 import { MiniGameDialog } from "./minigames/MiniGameDialog.tsx";
 import { Notifications } from "./notifications.tsx";
 import { listenToShortcuts } from "./shortcuts.ts";
+import { StuckNudge } from "./StuckNudge.tsx";
 import { SnapPreview } from "./SnapPreview.tsx";
 import { isAnyWindowVisible, TASKBAR_HEIGHT, useDesktop } from "./store.ts";
 import { RoomSound } from "./sound/RoomSound.tsx";
@@ -95,6 +96,7 @@ export function Desktop() {
         className="pointer-events-none absolute inset-x-0 top-0"
       >
         <CaseNotices />
+        <StuckNudge />
         <Notifications />
         {isStartOpen && (
           <div className="pointer-events-auto absolute bottom-3 left-3 w-132 max-w-[calc(100vw-1.5rem)]">

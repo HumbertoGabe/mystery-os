@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from
 import { typeOf } from "../../desktop/entries.tsx";
 import type { VirtualEntry } from "../../services/vfs/types.ts";
 import { formatDateTime, formatSize } from "../../shared/text.ts";
-import { EvidenceChip, useCollected } from "../collected.tsx";
+import { EvidenceChip, SeenMark, useCollected } from "../collected.tsx";
 import type { SortKey } from "./sorting.ts";
 
 const COLUMNS = "grid grid-cols-[minmax(8rem,1fr)_9rem_7rem_5rem] items-center gap-3";
@@ -191,6 +191,7 @@ export function EntryList(props: EntryListProps) {
                 <>
                   <Icon className="size-12 shrink-0" />
                   {name}
+                  {collected.isExamined(entry) && <SeenMark />}
                   <EvidenceChip number={collected.ofEntry(entry)} />
                 </>
               ) : (
@@ -198,6 +199,7 @@ export function EntryList(props: EntryListProps) {
                   <span className="flex min-w-0 items-center gap-2">
                     <Icon className="size-7 shrink-0" />
                     {name}
+                    {collected.isExamined(entry) && <SeenMark />}
                     <EvidenceChip number={collected.ofEntry(entry)} />
                     {place && <span className="truncate text-xs text-text-secondary">{place}</span>}
                   </span>

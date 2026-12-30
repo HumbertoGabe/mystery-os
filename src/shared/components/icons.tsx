@@ -162,6 +162,7 @@ export const HistoryIcon = icon(
   <path d="M4 12a8 8 0 1 0 2.500-5.800L4 8.500M4 4v4.500h4.500M12 8v4.500l3 2" />,
 );
 
+export const SeenIcon = icon(<path d="m5 12.500 4.500 4.500L19 7.500" />);
 export const SpeakerIcon = icon(
   <path d="M4 9.500v5h3.500l4.500 4v-13l-4.500 4zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11" />,
 );

@@ -1,6 +1,7 @@
 import { applicationIds, type Application } from "../desktop/application.ts";
 import {
   BadgeObject,
+  LanternObject,
   BriefcaseObject,
   CalculatorObject,
   CardIndexObject,
@@ -36,6 +37,7 @@ import { DevicesApp } from "./devices/DevicesApp.tsx";
 import { Evidence } from "./evidence/Evidence.tsx";
 import { Explorer } from "./explorer/Explorer.tsx";
 import { HashCalculator } from "./hash/HashCalculator.tsx";
+import { HintsApp } from "./hints/HintsApp.tsx";
 import { HexViewer } from "./hex/HexViewer.tsx";
 import { MailApp } from "./mail/MailApp.tsx";
 import { MessagesApp } from "./messages/MessagesApp.tsx";
@@ -400,6 +402,16 @@ export const applications: Application[] = [
     component: Report,
     defaultSize: { width: 960, height: 650 },
     minSize: { width: 600, height: 380 },
+    allowsMultiple: false,
+    isListed: true,
+  },
+  {
+    id: applicationIds.hints,
+    title: "Dicas",
+    icon: LanternObject,
+    component: HintsApp,
+    defaultSize: { width: 620, height: 640 },
+    minSize: { width: 380, height: 320 },
     allowsMultiple: false,
     isListed: true,
   },

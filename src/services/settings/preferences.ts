@@ -16,6 +16,8 @@ const schema = z.object({
   ambienceVolume: volume.catch(50),
   effectsVolume: volume.catch(70),
   musicVolume: volume.catch(65),
+  /** Music while a case is open, besides the pieces of the key moments. */
+  hasSoundtrack: z.boolean().catch(true),
   hasMiniGames: z.boolean().catch(true),
   /** Applications whose card the player already closed. */
   seenCards: z.array(z.string()).catch([]),

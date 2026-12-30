@@ -4,7 +4,8 @@ import type { QuestionHints } from "../../case-engine/hints.ts";
 import type { StoredAnswer, VisibleQuestion } from "../../case-engine/report-types.ts";
 import type { Answer } from "../../services/crypto/canonical.ts";
 import type { EvidenceItem } from "../../services/evidence/types.ts";
-import { Button, inputStyle, NewMark } from "../../shared/components/controls.tsx";
+import { inputStyle, NewMark } from "../../shared/components/controls.tsx";
+import { HintBox } from "../hints/HintBox.tsx";
 import { precisionLabels } from "./answers.ts";
 
 type FieldProps = {
@@ -213,24 +214,9 @@ export function QuestionForm(props: {
         </label>
       </fieldset>
       {hints && !isConfirmed && (
-        <section aria-label="Dicas" className="mt-4">
-          {hints.texts.length > 0 && (
-            <ol className="mb-3 flex flex-col gap-1 border-l-2 border-accent pl-3 select-text">
-              {hints.texts.map((text, index) => (
-                <li key={index}>{text}</li>
-              ))}
-            </ol>
-          )}
-          {hints.nextLevel === null ? (
-            <p className="text-xs text-text-secondary">
-              Não há dica nova: você já passou pelo que responde a este quesito.
-            </p>
-          ) : (
-            <Button onClick={onHint}>
-              {hints.texts.length === 0 ? "Pedir uma dica" : "Pedir outra dica"}
-            </Button>
-          )}
-        </section>
+        <div className="mt-4">
+          <HintBox hints={hints} onAsk={onHint} />
+        </div>
       )}
     </fieldset>
   );

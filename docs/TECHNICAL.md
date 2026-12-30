@@ -252,6 +252,18 @@ The player asked for it. The blueprint had left it for phase 2.
 - `shared/device-kinds.ts` defines the name, order and pictures of each kind of device for every screen.
 - Dispositivos and Mensagens never mention a linked conversation until its device was received.
 
+## Guidance for a stuck player
+
+`src/case-engine/guidance.ts` feeds the application "Dicas". It adds nothing to the case format.
+
+- `suggestQuestion` picks the vaguest hint left, in the order of the report. It never returns a third hint, so the
+  button "Me dê uma direção" cannot give an answer away.
+- `places` counts what was not opened in each device. It is a count and not a list, and it says so on the screen,
+  because the game must not suggest that an item matters. Hidden items are left out: finding them is the player's work.
+- An item counts as examined when it is in `openedIds` or in the custody log. The marks in the lists use the same rule.
+- `pace` adds up what only grows with discoveries. `followPace` offers help once when it stands still for `STALL_MS`
+  of investigation time. Opening the same file again does not count as progress.
+
 ## Hints and difficulty
 
 `chooseHint` in `src/case-engine/hints.ts` picks the first fact, in the author's order, that the player lacks
@@ -416,6 +428,14 @@ That text must never refer to a case.
   Both used to happen inside the first click and stopped the page for up to two seconds.
 - `score.ts` has the pieces as data. A piece, like the chime, is the same for every case, answer and ending: sound must
   never say whether something is important or right.
+- `soundtrack.ts` writes the music of the investigation, one bar at a time, from chords, layers and chance. It is pure and
+  returns notes. `track-player.ts` schedules them three seconds ahead, and `instruments.ts` turns them into sound. Every
+  sixth section is silent on purpose. It has the volume of the music, its own input, and stops during the pieces.
+- `moments.ts` has the sounds of the room that come by chance: thunder, drops, birds and the cat.
+- `effects.ts` has the effects as data. `interface-sounds.ts` gives a sound to buttons and windows from two places, the
+  document and the store of windows, so an application never asks for those. Only the sound of the safe answers to
+  what the player tried, as the text on the screen already does.
+- Measured on 2026-12-29 with an offline render: the soundtrack takes about 5% of one core, in the audio thread.
 - `listenToEvidence` silences the room and the music while a sound of the case plays.
 - Preferences from before the volumes had `hasSound`. When it was off, the game starts muted.
 
