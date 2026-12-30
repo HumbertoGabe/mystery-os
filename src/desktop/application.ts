@@ -11,6 +11,10 @@ export type ToolHelp = { does: string; when: string; example: string };
 /** What an application declares so the desktop can list, open and render it. */
 export type Application = WindowRules & {
   icon: ComponentType<IconProps>;
+  /** What the player gets from it, in a few words that start with a verb. */
+  purpose: string;
+  /** Other words that a player could use when looking for it. */
+  words: string;
   component: ComponentType<ApplicationProps>;
   /**
    * Extensions it opens by default, lowercase and without the dot. An empty list means that it

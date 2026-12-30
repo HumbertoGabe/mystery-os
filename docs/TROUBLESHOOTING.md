@@ -202,6 +202,20 @@ Its evidence was removed in Evidências. Saving it again makes new evidence, whi
 
 The preference is in Configurações, "Uso". With one click, Ctrl and a click selects. With two, a click selects.
 
+## A tool disappeared from the desktop
+
+It is in a drawer, or in the start menu. The pin beside it, inside the drawer, leaves it on the desktop. Tools such as Mapa
+and Fichas exist only in the cases that use them.
+
+## The tool search does not find a tool by some word
+
+Add the word to `words` of that tool in `src/applications/registry.ts`, and a line to `src/desktop/tool-finder.test.ts`.
+
+## The card on the wall shows no questions
+
+The case is closed, or no case is open. "O que faço agora?" is also hidden in the realistic mode, and "Primeiros passos"
+by the option in Configurações, Investigação.
+
 ## Dragging a window is slow
 
 Something draws every window again on each move. Check that the props of `Window` and `Contents` in
@@ -216,6 +230,10 @@ stops during the key pieces and the audio of the case, and rests for a while on 
 
 The game open in the browser was started before the change. Close the window of `Jogar Mystery OS.cmd`,
 open it again and reload the page. The progress stays.
+
+## Browser tests fail only because the game is open
+
+`npm run check` needs the ports 4190 and 5190. Close the window of `Jogar Mystery OS.cmd` first.
 
 ## Finding the cause of any other failure
 

@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentType } from "react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
 import type { CaseDetails, CaseSummary } from "../../case-engine/cases.ts";
 import { cases, investigation } from "../../case-engine/workspace.ts";
 import { applicationIds, type ApplicationProps } from "../../desktop/application.ts";
@@ -120,6 +120,24 @@ function PlaceButton(props: {
 
 const sectionTitle = "mb-2 font-serif text-lg font-bold";
 
+/** After the summary. Seeing it means that the player got there. */
+function BriefingEnd({ caseId }: { caseId: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!ref.current) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some(({ isIntersecting }) => isIntersecting)) return;
+      observer.disconnect();
+      cases.markBriefingRead(caseId).catch(reportStorageFailure);
+    });
+    observer.observe(ref.current);
+    return () => {
+      observer.disconnect();
+    };
+  }, [caseId]);
+  return <div ref={ref} className="h-px" />;
+}
+
 function Details({ details, onReset }: { details: CaseDetails; onReset: () => void }) {
   const open = useDesktop((state) => state.open);
   const { id, title, summary, status, isActive, briefing, people, devices, folderId, notices } =
@@ -190,6 +208,7 @@ function Details({ details, onReset }: { details: CaseDetails; onReset: () => vo
           <div className="*:mx-0">
             <MarkdownView text={briefing.body} />
           </div>
+          {isActive && status === "active" && <BriefingEnd caseId={id} />}
           {isActive && (
             <section className="border-t border-border px-6 py-4">
               <h4 className={sectionTitle}>Dispositivos e arquivos</h4>

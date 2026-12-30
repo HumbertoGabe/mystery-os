@@ -21,6 +21,10 @@ const schema = z.object({
   /** Music while a case is open, besides the pieces of the key moments. */
   hasSoundtrack: z.boolean().catch(true),
   hasMiniGames: z.boolean().catch(true),
+  /** Applications that the player took out of a drawer and left on the desk, by ID. */
+  pinnedApps: z.array(z.string()).catch([]),
+  /** The short list on the wall in the beginning of each case. */
+  showsFirstSteps: z.boolean().catch(true),
   /** Applications whose card the player already closed. */
   seenCards: z.array(z.string()).catch([]),
   lastBackupAt: z.iso.datetime().nullable().catch(null),

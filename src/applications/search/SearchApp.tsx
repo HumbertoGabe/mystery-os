@@ -139,6 +139,12 @@ const kindOptions = Object.entries(kinds).map(([id, name]) => ({ id, name }));
 export function SearchApp({ windowId }: ApplicationProps) {
   const text = useDesktop((state) => state.windows[windowId]?.params?.text) ?? "";
   const [typed, setTyped] = useState(text);
+  const [shownText, setShownText] = useState(text);
+  // The start menu may ask for something else while the window is open.
+  if (shownText !== text) {
+    setShownText(text);
+    setTyped(text);
+  }
   const [chosen, setChosen] = useState<Record<string, string | undefined>>({});
   const [order, setOrder] = useState<SearchOrder>("newest");
   const choices = useLive("search-choices", () => search.choices());

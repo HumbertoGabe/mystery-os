@@ -22,6 +22,7 @@ import type { MenuItem } from "./Menu.tsx";
 import { notify } from "./notifications.tsx";
 import { reportStorageFailure, reportVfsError } from "./report-error.ts";
 import { useDesktop } from "./store.ts";
+import { orderByTask, taskOf } from "./tasks.ts";
 
 type FileType = { label: string; icon: ComponentType<IconProps> };
 
@@ -84,19 +85,19 @@ export function examineIn(windowId: string, file: VirtualFile | null): void {
   setDetails(windowId, { title, params: file ? { fileId: file.id } : {} });
 }
 
-const toolsFor = (entry: VirtualEntry, label: (title: string) => string, except?: string) =>
-  useDesktop
+/** By what each tool does for that kind of file. All of them are always there. */
+export function otherToolItems(entry: VirtualEntry, except?: string): MenuItem[] {
+  const tools = useDesktop
     .getState()
-    .applications.filter(({ id, opens }) => opens && id !== except)
-    .map(({ id, title }) => ({
-      label: label(title),
-      onSelect: () => {
-        openWith(id, entry);
-      },
-    }));
-
-export const otherToolItems = (file: VirtualFile, appId: string | undefined): MenuItem[] =>
-  toolsFor(file, (title) => title, appId);
+    .applications.filter(({ id, opens }) => opens && id !== except);
+  return orderByTask(tools, entry.name).map(({ id, title }) => ({
+    label: taskOf(id, entry.name),
+    tool: title,
+    onSelect: () => {
+      openWith(id, entry);
+    },
+  }));
+}
 
 export function openEntry(entry: VirtualEntry): void {
   const { applications, open } = useDesktop.getState();
@@ -119,7 +120,7 @@ export function openMenuItems(entry: VirtualEntry): MenuItem[] {
     },
   ];
   if (entry.kind === "directory") return items;
-  return [...items, ...toolsFor(entry, (title) => `Abrir com ${title}`)];
+  return [...items, ...otherToolItems(entry)];
 }
 
 export function propertiesMenuItem(entry: VirtualEntry): MenuItem {

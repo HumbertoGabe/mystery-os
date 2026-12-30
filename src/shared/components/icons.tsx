@@ -137,6 +137,8 @@ export const HelpIcon = icon(
     <path d="M12 17.5v.1" />
   </>,
 );
+export const PinIcon = icon(<path d="M9 4h6l-1 6 3.5 3.500h-11L10 10zM12 13.500V20" />);
+export const DeskIcon = icon(<path d="M3.500 8.500h17M5.500 8.500V19M18.500 8.500V19M12 8.500v5h6.500" />);
 export const SearchIcon = icon(
   <>
     <circle cx="10.5" cy="10.5" r="6" />

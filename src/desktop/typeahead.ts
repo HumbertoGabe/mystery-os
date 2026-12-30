@@ -1,4 +1,5 @@
-const simplify = (text: string) =>
+/** Without accents or capitals. */
+export const simplify = (text: string) =>
   text
     .normalize("NFD")
     .replace(/\p{M}/gu, "")

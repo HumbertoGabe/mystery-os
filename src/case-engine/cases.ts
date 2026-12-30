@@ -109,6 +109,7 @@ export interface Cases {
   mount(): Promise<void>;
   /** Devices and questions that the player looked at. */
   markSeen(caseId: string, ids: string[]): Promise<void>;
+  markBriefingRead(caseId: string): Promise<void>;
   /** Back to the state right after importing. */
   reset(caseId: string): Promise<void>;
 }
@@ -469,6 +470,14 @@ export function createCases(db: MysteryDatabase): Cases {
         // Every write wakes the screens that follow the progress.
         if (!progress || unseenIds?.length === progress.unseenIds?.length) return;
         await db.progress.put({ ...progress, unseenIds: unseenIds ?? [] });
+      }),
+
+    markBriefingRead: (caseId) =>
+      run("rw", async () => {
+        const progress = await db.progress.get(caseId);
+        if (progress && !progress.hasReadBriefing) {
+          await db.progress.update(caseId, { hasReadBriefing: true });
+        }
       }),
 
     reset: (caseId) =>

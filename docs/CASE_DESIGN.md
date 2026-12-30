@@ -90,6 +90,23 @@ sentAt: localTime("2026-03-01 14:30", "America/Manaus"),
 Write in one sentence what the player will be dying to know. If the sentence is about a file or a
 number instead of a person, find another case.
 
+### A clear way in
+
+The player asked for it: a good story still stops whoever does not know where to begin. The game shows the questions on
+the wall, but only the author can give the first step.
+
+- The summary ends with one concrete thing to look at first: a place, a device or a person, and why. "Comece pelo
+  celular: a última ligação foi às 23h12" is a way in. "Investigue o caso" is not.
+- That first thing can be opened at once, without a password or a technical tool, and leads to a second one. By the
+  third discovery the player chooses the way alone.
+- Each visible question names what is to be found out, in one sentence that makes sense before any file is opened.
+- At any point there are at least two things to try, so that being stuck in one does not stop the case.
+- The first step says where to begin, never that an item is the important one: what it means is still the player's to
+  find out.
+
+In the blind playthrough, ask the player what they would do next after the summary and after each discovery. An answer
+like "I do not know" is a defect of the case.
+
 ## Variety
 
 - Never ask for the same kind of action twice in a row.

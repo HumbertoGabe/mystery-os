@@ -58,7 +58,10 @@ test("each case keeps its windows, notes and folder", async ({ page }) => {
   await expect(page.getByRole("dialog")).toHaveCount(2);
   await expect(text(page)).toHaveValue("Placa do primeiro");
   await openApp(page, "Explorador de arquivos");
-  await page.getByRole("button", { name: "Pasta do caso", exact: true }).last().click();
+  await page
+    .getByRole("navigation", { name: "Locais" })
+    .getByRole("button", { name: "Pasta do caso", exact: true })
+    .click();
   await expect(item(page, "Anotação.txt")).toBeVisible();
 });
 

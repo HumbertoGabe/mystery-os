@@ -203,7 +203,7 @@ for (const timezoneId of ["Asia/Tokyo", "America/Los_Angeles"]) {
 
     test("photo and file dates stay the same", async ({ page }) => {
       await startCase(page);
-      await choose(page, "foto.jpg", "Abrir com Metadados");
+      await choose(page, "foto.jpg", "Procurar data, lugar e aparelho Abrir com Metadados");
       const metadata = appWindow(page, "foto.jpg");
       await expect(metadata.getByRole("region", { name: /embutidos/ })).toContainText(
         "2026:02:27 22:41:09",
@@ -224,7 +224,7 @@ test("explains what cannot be extracted or opened", async ({ page }) => {
   await startCase(page);
   await choose(page, "leia-me.txt", "Extrair para a pasta do caso");
   await expect(page.getByRole("status")).toContainText("Não há nada para extrair");
-  await choose(page, "leia-me.txt", "Abrir com Cofre");
+  await choose(page, "leia-me.txt", "Tentar abrir com senha Abrir com Cofre");
   await expect(appWindow(page, "leia-me.txt")).toContainText("Este não é um arquivo protegido");
 });
 

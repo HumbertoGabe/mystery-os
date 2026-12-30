@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { totalNews, useBadges } from "./badges.ts";
 import { CaseCard } from "./CaseCard.tsx";
 import { CaseNotices } from "./CaseNotices.tsx";
 import { ContextMenu, openContextMenu } from "./ContextMenu.tsx";
 import { DesktopIcons } from "./DesktopIcons.tsx";
-import { Menu } from "./Menu.tsx";
+import { DrawerPanel } from "./DrawerPanel.tsx";
+import { arrangeDesk, type DrawerId } from "./drawers.ts";
 import { MiniGameDialog } from "./minigames/MiniGameDialog.tsx";
 import { Notifications } from "./notifications.tsx";
 import { guardSecondClicks } from "./opening.ts";
 import { listenToShortcuts } from "./shortcuts.ts";
+import { StartMenu } from "./StartMenu.tsx";
 import { StuckNudge } from "./StuckNudge.tsx";
 import { SnapPreview } from "./SnapPreview.tsx";
 import { isAnyWindowVisible, TASKBAR_HEIGHT, useDesktop } from "./store.ts";
@@ -30,15 +32,24 @@ function Windows() {
 
 export function Desktop() {
   const [isStartOpen, setIsStartOpen] = useState(false);
-  const startRef = useRef<HTMLButtonElement>(null);
   const listed = useListedApplications();
-  const { open, unfocus, minimizeAll } = useDesktop.getState();
+  const [openDrawer, setOpenDrawer] = useState<DrawerId | null>(null);
+  const { drawers } = arrangeDesk(listed, []);
+  const drawer = drawers.find(({ id }) => id === openDrawer);
+  const { unfocus, minimizeAll } = useDesktop.getState();
   const badges = useBadges();
 
   useEffect(guardSecondClicks, []);
 
   const closeStart = useCallback(() => {
     setIsStartOpen(false);
+  }, []);
+  const isStartTrigger = useCallback(
+    (target: Element) => target.closest("[data-opens-start]") !== null,
+    [],
+  );
+  const closeDrawer = useCallback(() => {
+    setOpenDrawer(null);
   }, []);
 
   useEffect(
@@ -75,8 +86,14 @@ export function Desktop() {
       >
         <div className="absolute inset-0" onPointerDown={unfocus}>
           <Wallpaper />
-          <DesktopIcons badges={badges} />
-          <CaseCard />
+          <DesktopIcons
+            badges={badges}
+            openDrawer={openDrawer}
+            onToggleDrawer={(id) => {
+              setOpenDrawer((current) => (current === id ? null : id));
+            }}
+          />
+          <CaseCard badges={badges} />
           <Dimmer />
         </div>
         {/* Keeps window layers below the taskbar, menus and notifications. */}
@@ -86,7 +103,6 @@ export function Desktop() {
         </div>
       </main>
       <Taskbar
-        startRef={startRef}
         isStartOpen={isStartOpen}
         badges={badges}
         news={totalNews(badges)}
@@ -102,21 +118,18 @@ export function Desktop() {
         <StuckNudge />
         <Notifications />
         {isStartOpen && (
-          <div className="pointer-events-auto absolute bottom-3 left-3 w-132 max-w-[calc(100vw-1.5rem)]">
-            <Menu
-              label="Menu iniciar"
-              columns={2}
-              triggerRef={startRef}
+          <div className="absolute top-3 bottom-3 left-3 flex w-220 max-w-[calc(100vw-1.5rem)] flex-col justify-end *:pointer-events-auto">
+            <StartMenu
+              listed={listed}
+              badges={badges}
               onClose={closeStart}
-              items={listed.map(({ id, title, icon }) => ({
-                  label: title,
-                  icon,
-                  badge: badges[id]?.isNews ? badges[id] : undefined,
-                  onSelect: () => {
-                    open(id);
-                  },
-                }))}
+              isTrigger={isStartTrigger}
             />
+          </div>
+        )}
+        {drawer && (
+          <div className="absolute top-3 bottom-3 left-90 w-160 max-w-[calc(100vw-23.5rem)] *:pointer-events-auto">
+            <DrawerPanel key={drawer.id} drawer={drawer} badges={badges} onClose={closeDrawer} />
           </div>
         )}
         <div className="pointer-events-auto">

@@ -65,6 +65,8 @@ export const applications: Application[] = [
   {
     id: applicationIds.cases,
     title: "Central de casos",
+    purpose: "Ler o resumo do caso e trocar de caso",
+    words: "começar iniciar abrir importar instalar resumo história pessoas novidades reiniciar",
     icon: BriefcaseObject,
     component: CaseCenter,
     defaultSize: { width: 1060, height: 640 },
@@ -75,6 +77,8 @@ export const applications: Application[] = [
   {
     id: applicationIds.explorer,
     title: "Explorador de arquivos",
+    purpose: "Andar pelas pastas e pelos arquivos",
+    words: "pasta copiar colar mover renomear extrair zip oculto lixeira documentos",
     icon: FileBoxObject,
     component: Explorer,
     defaultSize: { width: 940, height: 580 },
@@ -85,6 +89,8 @@ export const applications: Application[] = [
   {
     id: applicationIds.devices,
     title: "Dispositivos",
+    purpose: "Ver tudo o que há em cada aparelho",
+    words: "celular notebook computador pen drive telefone ligações contatos galeria fotos",
     icon: DevicesObject,
     component: DevicesApp,
     defaultSize: { width: 940, height: 620 },
@@ -95,6 +101,8 @@ export const applications: Application[] = [
   {
     id: "search",
     title: "Busca",
+    purpose: "Procurar um nome ou número em tudo",
+    words: "achar encontrar pesquisar palavra texto",
     icon: CardIndexObject,
     component: SearchApp,
     defaultSize: { width: 680, height: 560 },
@@ -105,6 +113,8 @@ export const applications: Application[] = [
   {
     id: applicationIds.mail,
     title: "E-mail",
+    purpose: "Ler os e-mails do caso e os seus",
+    words: "correio carta caixa entrada remetente cabeçalho",
     icon: LetterObject,
     component: MailApp,
     defaultSize: { width: 1080, height: 620 },
@@ -115,6 +125,8 @@ export const applications: Application[] = [
   {
     id: applicationIds.messages,
     title: "Mensagens",
+    purpose: "Ler as conversas dos aparelhos",
+    words: "chat bate-papo recado whatsapp sms conversa",
     icon: PhoneObject,
     component: MessagesApp,
     defaultSize: { width: 900, height: 620 },
@@ -125,6 +137,8 @@ export const applications: Application[] = [
   {
     id: applicationIds.evidence,
     title: "Evidências",
+    purpose: "Rever as provas que você salvou",
+    words: "prova custódia etiqueta recorte achado",
     icon: EvidenceBagObject,
     component: Evidence,
     defaultSize: { width: 1140, height: 650 },
@@ -140,6 +154,8 @@ export const applications: Application[] = [
   {
     id: applicationIds.board,
     title: "Quadro",
+    purpose: "Ligar pessoas, provas e ideias",
+    words: "mural pistas suspeitos fio contradição linha tempo cronologia organizar pensar",
     icon: CorkboardObject,
     component: BoardApp,
     defaultSize: { width: 1180, height: 680 },
@@ -155,6 +171,8 @@ export const applications: Application[] = [
   {
     id: applicationIds.compare,
     title: "Comparador",
+    purpose: "Achar o que mudou entre dois arquivos",
+    words: "comparar diferença versões iguais lado dois contratos fotos documentos",
     icon: ScalesObject,
     component: CompareApp,
     defaultSize: { width: 1040, height: 640 },
@@ -171,6 +189,8 @@ export const applications: Application[] = [
   {
     id: applicationIds.map,
     title: "Mapa",
+    purpose: "Achar lugares e medir caminhos",
+    words: "rua endereço coordenadas gps distância localização trajeto percurso",
     icon: MapObject,
     component: MapApp,
     defaultSize: { width: 1060, height: 680 },
@@ -187,6 +207,8 @@ export const applications: Application[] = [
   {
     id: "recovery",
     title: "Recuperador",
+    purpose: "Trazer de volta arquivos apagados",
+    words: "recuperar apagado deletado excluído pedaços restaurar",
     icon: ShredderObject,
     component: RecoveryApp,
     defaultSize: { width: 860, height: 620 },
@@ -203,6 +225,8 @@ export const applications: Application[] = [
   {
     id: applicationIds.traces,
     title: "Vestígios",
+    purpose: "Ver o que os aparelhos registraram sozinhos",
+    words: "histórico navegação sites visitados registros log usb pen drive conectado",
     icon: TracesObject,
     component: TracesApp,
     defaultSize: { width: 1040, height: 620 },
@@ -219,6 +243,8 @@ export const applications: Application[] = [
   {
     id: applicationIds.archive,
     title: "Arquivo policial",
+    purpose: "Consultar veículos, telefones e ocorrências",
+    words: "placa carro dono registro polícia ficha criminal consulta",
     icon: CabinetObject,
     component: ArchiveApp,
     defaultSize: { width: 980, height: 640 },
@@ -235,6 +261,8 @@ export const applications: Application[] = [
   {
     id: applicationIds.browser,
     title: "Navegador",
+    purpose: "Visitar os sites do caso",
+    words: "internet web página site link endereço",
     icon: GlobeObject,
     component: BrowserApp,
     defaultSize: { width: 1000, height: 660 },
@@ -251,6 +279,8 @@ export const applications: Application[] = [
   {
     id: applicationIds.interviews,
     title: "Interrogatório",
+    purpose: "Fazer perguntas às pessoas do caso",
+    words: "falar conversar suspeito testemunha depoimento mentira confrontar",
     icon: InterviewObject,
     component: InterviewsApp,
     defaultSize: { width: 1060, height: 660 },
@@ -267,6 +297,8 @@ export const applications: Application[] = [
   {
     id: applicationIds.requests,
     title: "Pedidos",
+    purpose: "Pedir autorização para obter algo",
+    words: "mandado juiz autorização solicitar extrato quebra sigilo",
     icon: RequestObject,
     component: RequestsApp,
     defaultSize: { width: 980, height: 640 },
@@ -283,6 +315,8 @@ export const applications: Application[] = [
   {
     id: applicationIds.sheets,
     title: "Fichas",
+    purpose: "Dizer quem é quem",
+    words: "identificar pessoa nome rosto identidade",
     icon: SheetsObject,
     component: SheetsApp,
     defaultSize: { width: 1020, height: 640 },
@@ -299,6 +333,8 @@ export const applications: Application[] = [
   {
     id: "metadata",
     title: "Metadados",
+    purpose: "Descobrir quando, onde e com que aparelho",
+    words: "data hora lugar local foto tirada quando exif autor câmera gps escondido",
     icon: LabelObject,
     component: Metadata,
     defaultSize: { width: 720, height: 560 },
@@ -315,6 +351,8 @@ export const applications: Application[] = [
   {
     id: "vault",
     title: "Cofre",
+    purpose: "Abrir arquivos com senha",
+    words: "senha protegido trancado cadeado bloqueado criptografado",
     icon: SafeObject,
     component: Vault,
     defaultSize: { width: 720, height: 470 },
@@ -331,6 +369,8 @@ export const applications: Application[] = [
   {
     id: "hash",
     title: "Calculadora de hash",
+    purpose: "Conferir se dois arquivos são iguais",
+    words: "sha256 impressão digital igual alterado cópia",
     icon: CalculatorObject,
     component: HashCalculator,
     isTechnical: true,
@@ -348,6 +388,8 @@ export const applications: Application[] = [
   {
     id: "hex",
     title: "Visualizador hexadecimal",
+    purpose: "Descobrir o tipo verdadeiro de um arquivo",
+    words: "arquivo abre corrompido disfarçado extensão falso bytes assinatura não",
     icon: MicroscopeObject,
     component: HexViewer,
     isTechnical: true,
@@ -365,6 +407,8 @@ export const applications: Application[] = [
   {
     id: "decoder",
     title: "Decodificador",
+    purpose: "Ler um texto embaralhado",
+    words: "código cifra base64 cesar decifrar traduzir codificado criptografia símbolos",
     icon: CipherWheelObject,
     component: Decoder,
     isTechnical: true,
@@ -382,6 +426,8 @@ export const applications: Application[] = [
   {
     id: "terminal",
     title: "Terminal",
+    purpose: "Fazer tudo por comandos",
+    words: "comando grep linha console",
     icon: ComputerObject,
     component: TerminalApp,
     isTechnical: true,
@@ -398,6 +444,8 @@ export const applications: Application[] = [
   {
     id: applicationIds.report,
     title: "Laudo pericial",
+    purpose: "Responder às perguntas do caso",
+    words: "quesitos resposta entregar concluir final terminar resolver acusar culpado",
     icon: ClipboardObject,
     component: Report,
     defaultSize: { width: 960, height: 650 },
@@ -408,6 +456,8 @@ export const applications: Application[] = [
   {
     id: applicationIds.hints,
     title: "Dicas",
+    purpose: "Receber uma direção quando travar",
+    words: "ajuda preso perdido travado socorro dica próximo",
     icon: LanternObject,
     component: HintsApp,
     defaultSize: { width: 620, height: 640 },
@@ -418,6 +468,8 @@ export const applications: Application[] = [
   {
     id: applicationIds.viewer,
     title: "Visualizador",
+    purpose: "Ver fotos, áudios, vídeos e documentos",
+    words: "imagem foto zoom ouvir áudio gravação câmera pdf tabela planilha",
     icon: PictureObject,
     component: Viewer,
     defaultSize: { width: 780, height: 600 },
@@ -434,6 +486,8 @@ export const applications: Application[] = [
   {
     id: applicationIds.notepad,
     title: "Bloco de notas",
+    purpose: "Escrever as suas anotações",
+    words: "anotar nota escrever texto lembrete rascunho",
     icon: NotebookObject,
     component: Notepad,
     defaultSize: { width: 760, height: 520 },
@@ -446,6 +500,8 @@ export const applications: Application[] = [
   {
     id: applicationIds.settings,
     title: "Configurações",
+    purpose: "Mudar som, aparência e dificuldade",
+    words: "volume música tema cor tamanho letra backup opções preferências mini jogos ajustes",
     icon: ControlPanelObject,
     component: Settings,
     defaultSize: { width: 760, height: 620 },
@@ -456,6 +512,8 @@ export const applications: Application[] = [
   {
     id: applicationIds.properties,
     title: "Propriedades",
+    purpose: "Ver os detalhes de um item",
+    words: "tamanho data caminho",
     icon: BadgeObject,
     component: Properties,
     defaultSize: { width: 460, height: 480 },

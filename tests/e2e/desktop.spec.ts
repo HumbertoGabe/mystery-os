@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { leaveOnDesk } from "./desk.ts";
 
 const TEXT_APP = "Bloco de notas";
 const WINDOW_APP = "Explorador de arquivos";
@@ -48,6 +49,8 @@ async function expectTitleBarInside(page: Page, title: string) {
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
+  await leaveOnDesk(page, "Escritório", TEXT_APP);
+  await leaveOnDesk(page, "Escritório", WINDOW_APP);
 });
 
 test("opens applications from the desktop, the start menu and the keyboard", async ({ page }) => {
@@ -65,12 +68,16 @@ test("opens applications from the desktop, the start menu and the keyboard", asy
 
 test("start menu works with the keyboard and closes outside", async ({ page }) => {
   const start = page.getByRole("button", { name: "Menu iniciar" });
+  const field = page.getByRole("searchbox", { name: "O que você quer fazer?" });
   await start.press("Enter");
+  await expect(field).toBeFocused();
+  await page.keyboard.press("ArrowDown");
   await expect(page.getByRole("menuitem", { name: "Central de casos" })).toBeFocused();
   await page.keyboard.press("End");
   await expect(page.getByRole("menuitem", { name: "Configurações" })).toBeFocused();
-  await page.keyboard.press("ArrowDown");
-  await expect(page.getByRole("menuitem", { name: "Central de casos" })).toBeFocused();
+  await page.keyboard.press("Home");
+  await page.keyboard.press("ArrowUp");
+  await expect(field).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toBeHidden();
   await expect(start).toBeFocused();
@@ -81,7 +88,7 @@ test("start menu works with the keyboard and closes outside", async ({ page }) =
   await expect(page.getByRole("menu")).toBeHidden();
 
   await start.click();
-  await page.mouse.click(700, 500);
+  await taskbar(page).getByRole("time").click();
   await expect(page.getByRole("menu")).toBeHidden();
 });
 
@@ -89,8 +96,9 @@ test("allows several windows only where the application does", async ({ page }) 
   await desktopIcon(page, "Central de casos").dblclick();
   await desktopIcon(page, "Central de casos").dblclick();
   await expect(page.getByRole("dialog")).toHaveCount(1);
-  await desktopIcon(page, WINDOW_APP).dblclick();
-  await desktopIcon(page, WINDOW_APP).dblclick();
+  // By the keyboard, since a window may cover the icon.
+  await desktopIcon(page, WINDOW_APP).press("Enter");
+  await desktopIcon(page, WINDOW_APP).press("Enter");
   await expect(page.getByRole("dialog")).toHaveCount(3);
 });
 

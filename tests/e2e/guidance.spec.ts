@@ -212,7 +212,7 @@ test("windows and the start menu work from the keyboard", async ({ page }) => {
   await turnOffMiniGames(page);
   await expect(page.getByRole("button", { name: "Menu iniciar" })).toBeVisible();
   await page.keyboard.press("Control+Space");
-  await expect(page.getByRole("menuitem").first()).toBeFocused();
+  await expect(page.getByRole("searchbox", { name: "O que você quer fazer?" })).toBeFocused();
   await page.keyboard.press("Escape");
   await openApp(page, "Terminal");
   await openApp(page, "Configurações");

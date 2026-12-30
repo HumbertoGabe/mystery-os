@@ -273,7 +273,7 @@ function SoundSection() {
 }
 
 export function Settings() {
-  const { opensWith, theme, wallpaper, accent, scale, hasMiniGames, difficulty, lastBackupAt } =
+  const { opensWith, theme, wallpaper, accent, scale, hasMiniGames, showsFirstSteps, difficulty, lastBackupAt } =
     usePreferences();
   return (
     <div className="relative h-full">
@@ -307,6 +307,17 @@ export function Settings() {
               className="accent-accent"
             />
             Mini jogos ao extrair e decodificar
+          </label>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={showsFirstSteps}
+              onChange={(event) => {
+                setPreferences({ showsFirstSteps: event.target.checked });
+              }}
+              className="accent-accent"
+            />
+            Primeiros passos no começo de cada caso
           </label>
           <Button
             className="self-start"
@@ -365,7 +376,7 @@ export function Settings() {
         <Section title="Teclado">
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
             <dt>Ctrl + Espaço</dt>
-            <dd className="text-text-secondary">Menu iniciar</dd>
+            <dd className="text-text-secondary">Menu iniciar e busca de ferramentas</dd>
             <dt>Alt + 1 a 9</dt>
             <dd className="text-text-secondary">
               Abrir, mostrar ou minimizar, na ordem da barra de tarefas

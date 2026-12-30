@@ -58,6 +58,8 @@ export type CaseProgress = {
   failedAttempts?: number;
   /** Devices and questions that arrived and the player has not looked at. Missing means none. */
   unseenIds?: string[];
+  /** The player reached the end of the summary. Missing means not yet. */
+  hasReadBriefing?: boolean;
   /** Contents whose mini-game was solved. Missing means none. */
   solvedGames?: string[];
   /** Missing means empty. */

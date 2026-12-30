@@ -146,6 +146,28 @@ test("evidence filters by tag, and keeps notes at hand", async ({ page }) => {
   await expect(notes.getByRole("button", { name: /Desligar nota/ })).toHaveCount(0);
 });
 
+/** As saved, which is what the next visit reads. */
+const reminderDate = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<string>((resolve, reject) => {
+        const opening = indexedDB.open("mystery-os");
+        opening.onerror = () => {
+          reject(new Error("no database"));
+        };
+        opening.onsuccess = () => {
+          const db = opening.result;
+          const reading = db.transaction("settings").objectStore("settings").get("preferences");
+          reading.onsuccess = () => {
+            db.close();
+            const { value = "{}" } = (reading.result ?? {}) as { value?: string };
+            const { lastReminderAt } = JSON.parse(value) as { lastReminderAt?: string | null };
+            resolve(lastReminderAt ?? "");
+          };
+        };
+      }),
+  );
+
 test("reminds of the backup after a week, once", async ({ page }) => {
   await page.clock.install({ time: new Date("2026-05-01T12:00:00") });
   await startCase(page);
@@ -153,10 +175,13 @@ test("reminds of the backup after a week, once", async ({ page }) => {
   const reminder = page.getByText("Faça um backup");
   await expect(page.getByRole("button", { name: "Menu iniciar" })).toBeVisible();
   await expect(reminder).toHaveCount(0);
+  // The count starts after the desktop shows up, and leaving before that would lose it.
+  await expect.poll(() => reminderDate(page)).toContain("2026-05-01");
 
   await page.clock.setSystemTime(new Date("2026-05-10T12:00:00"));
   await page.reload();
   await expect(reminder).toBeVisible();
+  await expect.poll(() => reminderDate(page)).toContain("2026-05-10");
   await page.reload();
   await expect(page.getByRole("button", { name: "Menu iniciar" })).toBeVisible();
   await openApp(page, "Configurações");

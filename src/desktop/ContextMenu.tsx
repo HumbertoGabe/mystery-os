@@ -6,6 +6,8 @@ import { useDesktop } from "./store.ts";
 
 // Sizes in rem, as in Menu.tsx.
 const WIDTH = 19;
+/** With the name of a tool beside each label. */
+const WIDE = 25;
 const ITEM_HEIGHT = 2;
 const PADDING = 1.25;
 
@@ -43,7 +45,7 @@ export function ContextMenu() {
   const scale = usePreferences((state) => state.scale) / 100;
   if (!menu) return null;
   const rem = 16 * scale;
-  const width = WIDTH * rem;
+  const width = (menu.items.some(({ tool }) => tool !== undefined) ? WIDE : WIDTH) * rem;
   const height = (menu.items.length * ITEM_HEIGHT + PADDING) * rem;
   return (
     <div

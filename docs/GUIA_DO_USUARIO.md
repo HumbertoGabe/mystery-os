@@ -1,6 +1,6 @@
 # Guia do Mystery OS
 
-**Atualizado no:** D3, conforto
+**Atualizado no:** D4, saber o que fazer
 
 Você é perito digital. A tela é o seu computador de trabalho, e cada caso traz dispositivos de outras
 pessoas para examinar.
@@ -17,6 +17,34 @@ O botão **Importar caso** continua lá, para escolher um arquivo de outro lugar
 pasta: o jogo não instala o mesmo duas vezes nem mexe no seu progresso.
 
 Depois de uma atualização, feche a janela do jogo e abra de novo para receber a versão nova.
+
+## Sem saber o que fazer?
+
+Olhe o cartão preso na parede, à direita. O botão **Mostrar a mesa**, na barra de tarefas, tira as janelas da frente.
+
+- **O que descobrir** lista os quesitos do caso. Cada um diz se está sem resposta, se falta prova ou se já foi
+  respondido. Ele não diz se a resposta está certa. Clique para ir direto ao quesito no laudo.
+- **O que faço agora?** sugere um passo e leva até ele. **Outra ideia** mostra o próximo. Não gasta dica e não aponta o
+  que é importante. No modo Realista esse botão não aparece.
+- **Primeiros passos** aparece no começo de cada caso e some quando você termina os quatro. Para desligar, clique em
+  **Não mostrar**. Para voltar, use Configurações, **Investigação**.
+- **Último arquivo novo que você viu** ajuda a continuar de onde parou.
+
+### Mesa e gavetas
+
+Na mesa fica só o que todo caso usa. O resto está em gavetas: **Pesquisar**, **Examinar arquivos**, **Pessoas e pedidos** e
+**Escritório**. Clique em uma para ver cada ferramenta e para que ela serve.
+
+O alfinete ao lado de uma ferramenta deixa ela na mesa. Para tirar, clique nele de novo, ou use o botão direito no
+ícone, **Tirar da mesa**.
+
+### Achar uma ferramenta
+
+Clique na lupa da barra de tarefas, ou aperte Ctrl + Espaço, e escreva o que você quer fazer com as suas palavras: "senha",
+"arquivo apagado", "quando a foto foi tirada". Enter abre a primeira. A última linha, **Procurar no caso**, busca o mesmo
+texto nos arquivos, e-mails e conversas.
+
+O botão direito em um arquivo também diz o que cada ferramenta faz com ele.
 
 ## Investigar
 
@@ -144,7 +172,7 @@ Arquivos `.wav` e `.mp3` abrem no Visualizador.
 
 ### Comparador
 
-Clique em um arquivo com o botão direito e escolha **Abrir com Comparador**. Faça o mesmo com o outro.
+Clique em um arquivo com o botão direito e escolha **Comparar com outro arquivo**. Faça o mesmo com o outro.
 
 - Em textos, as palavras que mudaram ficam marcadas. **Só as diferenças** esconde o resto.
 - Em imagens, **Uma sobre a outra** e **Só o que mudou** ajudam a achar o detalhe. Preto quer dizer igual.
@@ -218,7 +246,7 @@ e voltam quando você voltar para ele.
   preferir dois cliques, mude em Configurações, **Uso**.
 - **Barra de tarefas:** Dispositivos, E-mail, Mensagens, Evidências, Quadro e Laudo ficam sempre à mão. Um traço marca os
   que estão abertos. Clicar no que está na frente minimiza.
-- **Menu iniciar:** digite o começo do nome e aperte Enter.
+- **Menu iniciar:** escreva o nome ou o que você quer fazer e aperte Enter.
 - **Setas ao lado do nome do arquivo:** passam para o anterior e o próximo da pasta, na mesma janela. Só entram os
   arquivos que a ferramenta abre. Itens ocultos não entram.
 
@@ -246,7 +274,7 @@ O caso reage ao que você faz. Pode chegar um aviso, um e-mail, um dispositivo o
 ## Ferramentas
 
 Toda ferramenta aceita qualquer arquivo que você consegue ver. Abra a ferramenta e escolha na lista, ou clique com o
-botão direito no arquivo e use **Abrir com**.
+botão direito no arquivo e escolha o que quer fazer. O nome da ferramenta fica ao lado.
 
 No alto da janela aparece o arquivo examinado e de onde ele veio. Ali você pode:
 
@@ -338,7 +366,7 @@ Também dá para mudar:
 
 - **Hora do dia na sala:** noite, escura e com chuva, ou manhã, clara e com sol.
 - **Papel de parede:** a sala de perícia ou uma cor lisa.
-- Os mini jogos, ligados ou desligados.
+- Os mini jogos e os primeiros passos, ligados ou desligados.
 - A cor de destaque e o tamanho da interface.
 - **Som:** ambiente, efeitos e música têm volumes separados. **Trilha sonora durante a investigação** liga e desliga só
   a trilha.
@@ -373,9 +401,9 @@ quando. O jogo lembra você depois de uma semana.
 
 | Tecla | O que faz |
 |---|---|
-| Ctrl + Espaço | Menu iniciar |
+| Ctrl + Espaço | Menu iniciar e busca de ferramentas |
 | Alt + 1 a 9 | Abre, mostra ou minimiza, na ordem da barra de tarefas |
-| Letras, no menu iniciar | Ir para o aplicativo com esse nome |
+| Letras, no menu iniciar | Achar a ferramenta |
 | Setas, Enter | Andar pelos itens e abrir |
 | Backspace | Pasta acima, no Explorador |
 | F2, Delete | Renomear e mandar para a lixeira, na estação de trabalho |

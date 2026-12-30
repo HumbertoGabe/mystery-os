@@ -3,7 +3,7 @@
 Describes what exists today. The full design is in
 [`Mystery_OS_Blueprint_v2.1.md`](Mystery_OS_Blueprint_v2.1.md).
 
-**Updated at:** N2, the investigation board
+**Updated at:** D4, knowing what to do
 
 ## Layout
 
@@ -55,7 +55,19 @@ The launcher runs `npm ci` if Vite is not installed, then `npm run play -- --ope
 
 **Adding an application:** create its folder in `src/applications/` and add an entry to
 `registry.ts` with ID, title, icon, component, default and minimum size, and whether it allows
-several windows. The desktop icon, start menu and taskbar come from that entry.
+several windows. The start menu, the drawers and the taskbar come from that entry. It also needs `purpose` and
+`words`, which the tool search reads. Put its ID in a drawer in `src/desktop/drawers.ts`: without one it stays on the desk.
+
+**Desk and drawers.** `arrangeDesk` decides what is on the shelves: what every case needs, the drawers, what the player
+pinned (`pinnedApps`) and the files of the desktop folder. An open drawer is drawn above the windows, by `Desktop`, while
+its icon is below them, so `data-drawer` tells a click on the icon from a click outside.
+
+**Start menu and tool search.** `findTools` ranks by how many of the typed words match, then by where: title, `words`,
+`purpose`. It ignores accents, common words and endings. It only knows the tools that the open case lists, so it never
+reveals that a case has something. The last item looks for the same text in the case.
+
+**Menus of files.** `tasks.ts` has what each tool does for each kind of file, and the order. It looks only at the
+extension and always offers every tool, because the menu must not give away a disguised file nor suggest that one matters.
 
 **Clicks.** `useOpening` in `opening.ts` gives an icon or a list item its clicks, by the preference `opensWith`. With one
 click, `guardSecondClicks` swallows the second click of a habitual double click, which would hit what has just opened.
@@ -276,6 +288,17 @@ The player asked for it. The blueprint had left it for phase 2.
 - An item counts as examined when it is in `openedIds` or in the custody log. The marks in the lists use the same rule.
 - `pace` adds up what only grows with discoveries. `followPace` offers help once when it stands still for `STALL_MS`
   of investigation time. Opening the same file again does not count as progress.
+
+## Objectives on the wall
+
+`src/case-engine/objectives.ts` feeds the card on the wall. It adds nothing to the case format.
+
+- The state of a question says what is missing: an answer or evidence. It never tells whether the answer is right, and
+  "Conferido" appears only after the player checked the group in the report.
+- `nextSteps` orders what could be done now, from what the screen already shows. It never uses hints, so it costs none.
+  The realistic mode hides it and keeps the questions.
+- The first steps come from the progress. `progress.hasReadBriefing` is optional and is set when the end of the summary
+  shows up in Central de casos. Whoever had already opened something counts as having read it.
 
 ## Hints and difficulty
 

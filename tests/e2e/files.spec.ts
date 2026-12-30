@@ -29,7 +29,8 @@ async function writeNote(page: Page, text: string, name: string) {
 
 async function openDocuments(page: Page) {
   if ((await appWindow(page, "Documentos").count()) > 0) return;
-  await desktopIcon(page, "Explorador de arquivos").dblclick();
+  await page.getByRole("button", { name: "Menu iniciar" }).click();
+  await page.getByRole("menuitem", { name: "Explorador de arquivos" }).click();
   await page
     .getByRole("navigation", { name: "Locais" })
     .getByRole("button", { name: "Documentos" })
@@ -152,7 +153,7 @@ test("files open in the application of their type", async ({ page }) => {
   await table.getByRole("button", { name: "Fechar" }).click();
 
   await rename(page, "dados.csv", "leia.md");
-  await choose(page, "leia.md", "Abrir com Bloco de notas");
+  await choose(page, "leia.md", "Ler e editar o texto Abrir com Bloco de notas");
   await textbox(page).fill("# Título\n\n**forte** <img src=x onerror=alert(1)>");
   await expect(page.getByText("Salvo", { exact: true })).toBeVisible();
   await appWindow(page, "leia.md").getByRole("button", { name: "Fechar" }).click();

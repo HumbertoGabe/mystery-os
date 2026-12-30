@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { leaveOnDesk } from "./desk.ts";
 
 const appWindow = (page: Page, title: string) =>
   page.getByRole("dialog", { name: title, exact: true });
@@ -31,6 +32,7 @@ test("one click opens icons, folders and files, and Ctrl only selects", async ({
 
 test("a double click out of habit opens only one thing", async ({ page }) => {
   await page.goto("/");
+  await leaveOnDesk(page, "Escritório", "Explorador de arquivos");
   await icon(page, "Explorador de arquivos").dblclick();
   await expect(page.getByRole("dialog")).toHaveCount(1);
   await expect(
@@ -43,6 +45,8 @@ test("a double click out of habit opens only one thing", async ({ page }) => {
 
 test("the player may go back to double clicks", async ({ page }) => {
   await page.goto("/");
+  await leaveOnDesk(page, "Escritório", "Configurações");
+  await leaveOnDesk(page, "Examinar arquivos", "Terminal");
   await icon(page, "Configurações").click();
   await page.getByRole("radio", { name: "Dois cliques" }).check();
   await icon(page, "Terminal").click();
@@ -68,7 +72,7 @@ test("typing in the start menu finds an application", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Menu iniciar" }).click();
   await page.keyboard.type("hash");
-  await expect(page.getByRole("menuitem", { name: "Calculadora de hash" })).toBeFocused();
+  await expect(page.getByRole("menuitem").first()).toHaveAccessibleName("Calculadora de hash");
   await page.keyboard.press("Enter");
   await expect(appWindow(page, "Calculadora de hash")).toBeVisible();
 });
@@ -123,6 +127,8 @@ test("dragging a window does not draw the others again", async ({ page }) => {
 
 test("the keyboard works right after a double click", async ({ page }) => {
   await page.goto("/");
+  await leaveOnDesk(page, "Escritório", "Explorador de arquivos");
+  await leaveOnDesk(page, "Examinar arquivos", "Terminal");
   await icon(page, "Explorador de arquivos").dblclick();
   await expect(page.getByRole("dialog")).toHaveCount(1);
   await icon(page, "Terminal").press("Enter");

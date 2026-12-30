@@ -1,5 +1,4 @@
-import type { RefObject } from "react";
-import { MutedIcon, SpeakerIcon } from "../shared/components/icons.tsx";
+import { DeskIcon, MutedIcon, SearchIcon, SpeakerIcon } from "../shared/components/icons.tsx";
 import { BrandObject, LanternObject } from "../shared/components/objects.tsx";
 import { applicationIds } from "./application.ts";
 import { Badge } from "./Badge.tsx";
@@ -8,12 +7,11 @@ import { Clock } from "./Clock.tsx";
 import { openContextMenu } from "./ContextMenu.tsx";
 import { useHasStamp } from "./notifications.tsx";
 import { setPreferences, usePreferences } from "./preferences.ts";
-import { TASKBAR_HEIGHT, useDesktop } from "./store.ts";
+import { isAnyWindowVisible, TASKBAR_HEIGHT, useDesktop } from "./store.ts";
 import { PINNED, taskbarSlots } from "./taskbar-order.ts";
 import { windowMenu } from "./window-menu.ts";
 
 type TaskbarProps = {
-  startRef: RefObject<HTMLButtonElement | null>;
   isStartOpen: boolean;
   onToggleStart: () => void;
   badges: Badges;
@@ -21,13 +19,14 @@ type TaskbarProps = {
   news: AppBadge | undefined;
 };
 
-export function Taskbar({ startRef, isStartOpen, onToggleStart, badges, news }: TaskbarProps) {
+export function Taskbar({ isStartOpen, onToggleStart, badges, news }: TaskbarProps) {
   const windows = useDesktop((state) => state.windows);
   const focusedId = useDesktop((state) => state.focusedId);
   const applications = useDesktop((state) => state.applications);
   const hasStamp = useHasStamp();
   const isMuted = usePreferences((state) => state.isMuted);
-  const { open, focus, minimize } = useDesktop.getState();
+  const isDeskHidden = useDesktop(isAnyWindowVisible);
+  const { open, focus, minimize, minimizeAll } = useDesktop.getState();
   const slots = taskbarSlots(Object.values(windows));
   const newsOf = (appId: string) => (badges[appId]?.isNews ? badges[appId] : undefined);
 
@@ -38,8 +37,8 @@ export function Taskbar({ startRef, isStartOpen, onToggleStart, badges, news }: 
       className="absolute inset-x-0 bottom-0 flex items-center gap-2 border-t border-border bg-bar px-2"
     >
       <button
-        ref={startRef}
         type="button"
+        data-opens-start
         aria-label="Menu iniciar"
         title="Menu iniciar"
         aria-description={news?.description}
@@ -52,6 +51,29 @@ export function Taskbar({ startRef, isStartOpen, onToggleStart, badges, news }: 
       >
         <BrandObject className="size-8" />
         {news && <Badge badge={news} className="absolute -top-1 -right-1.5 ring-2 ring-bar" />}
+      </button>
+      <button
+        type="button"
+        data-opens-start
+        aria-label="Achar ferramenta"
+        title="Achar ferramenta"
+        aria-haspopup="menu"
+        aria-expanded={isStartOpen}
+        onClick={onToggleStart}
+        className="flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-medium hover:bg-elevated"
+      >
+        <SearchIcon className="size-5" />
+        <span className="max-2xl:hidden">Achar ferramenta</span>
+      </button>
+      <button
+        type="button"
+        aria-label="Mostrar a mesa"
+        title="Mostrar a mesa"
+        disabled={!isDeskHidden}
+        onClick={minimizeAll}
+        className="grid size-11 shrink-0 place-content-center rounded-xl enabled:hover:bg-elevated disabled:opacity-35"
+      >
+        <DeskIcon className="size-6" />
       </button>
       <ul aria-label="Acesso rápido" className="flex shrink-0 gap-0.5">
         {slots.slice(0, PINNED.length).map(({ appId, windowId }) => {
